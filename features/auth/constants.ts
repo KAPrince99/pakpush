@@ -1,0 +1,38 @@
+export const APP_ROUTES = {
+  home: "/",
+  studio: "/studio",
+} as const;
+
+export const AUTH_ROUTES = {
+  signIn: "/sign-in",
+  signUp: "/sign-up",
+} as const;
+
+export const PUBLIC_ROUTES = [
+  APP_ROUTES.home,
+  AUTH_ROUTES.signIn,
+  AUTH_ROUTES.signUp,
+] as const;
+
+export const PROTECTED_ROUTE_PREFIXES = [APP_ROUTES.studio] as const;
+
+export function isPublicRoute(pathname: string) {
+  return PUBLIC_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
+export function isProtectedRoute(pathname: string) {
+  return PROTECTED_ROUTE_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
+  );
+}
+
+export function isAuthRoute(pathname: string) {
+  return (
+    pathname === AUTH_ROUTES.signIn ||
+    pathname.startsWith(`${AUTH_ROUTES.signIn}/`) ||
+    pathname === AUTH_ROUTES.signUp ||
+    pathname.startsWith(`${AUTH_ROUTES.signUp}/`)
+  );
+}
