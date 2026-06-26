@@ -5,7 +5,9 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
-          <span className="text-lg font-semibold tracking-tight">PakStudios</span>
+          <span className="text-lg font-semibold tracking-tight">
+            Pak Studios
+          </span>
           <nav className="flex items-center gap-4 text-sm">
             <Link
               href="/sign-in"

@@ -11,7 +11,7 @@ export function StudioHeader() {
             href={APP_ROUTES.studio}
             className="text-lg font-semibold tracking-tight"
           >
-            PakStudios
+            Pak Studios
           </Link>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Studio</p>
         </div>
