@@ -1,0 +1,21 @@
+export const STUDIO_STEPS = [
+  {
+    id: "model",
+    label: "Model",
+    description: "Upload or select a person image",
+  },
+  {
+    id: "product",
+    label: "Product",
+    description: "Choose glasses to try on",
+  },
+  {
+    id: "generate",
+    label: "Generate",
+    description: "Create your campaign photo",
+  },
+] as const;
+
+export type StudioStepId = (typeof STUDIO_STEPS)[number]["id"];
+
+export const DEFAULT_STUDIO_STEP: StudioStepId = "model";
