@@ -19,3 +19,10 @@ export const STUDIO_STEPS = [
 export type StudioStepId = (typeof STUDIO_STEPS)[number]["id"];
 
 export const DEFAULT_STUDIO_STEP: StudioStepId = "model";
+
+export function getNextStudioStep(step: StudioStepId): StudioStepId | null {
+  const index = STUDIO_STEPS.findIndex((studioStep) => studioStep.id === step);
+  const nextStep = STUDIO_STEPS[index + 1];
+
+  return nextStep?.id ?? null;
+}

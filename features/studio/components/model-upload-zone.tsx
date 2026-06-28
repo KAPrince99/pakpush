@@ -2,15 +2,25 @@
 
 import { useRef, useState } from "react";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
+import { getActiveModel } from "@/features/models/get-active-model";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function ModelUploadZone() {
+type ModelUploadZoneProps = {
+  fullPage?: boolean;
+};
+
+export function ModelUploadZone({ fullPage = false }: ModelUploadZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selectedModelId = useStudioStore((state) => state.selectedModelId);
+  const uploadedModel = useStudioStore((state) => state.uploadedModel);
   const setUploadedModel = useStudioStore((state) => state.setUploadedModel);
+
+  const activeModel = getActiveModel({ selectedModelId, uploadedModel });
+  const hasUpload = activeModel?.source === "upload";
 
   function handleFile(file: File) {
     const result = modelUploadSchema.safeParse(file);
@@ -22,6 +32,7 @@ export function ModelUploadZone() {
 
     setError(null);
     setUploadedModel({
+      file,
       previewUrl: URL.createObjectURL(file),
       fileName: file.name,
       fileSize: file.size,
@@ -48,25 +59,28 @@ export function ModelUploadZone() {
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-        Upload your own
-      </p>
-
+    <div
+      className={cn(
+        fullPage && "flex w-full max-w-xl flex-col items-center justify-center",
+      )}
+    >
       <div
         onDragEnter={() => setIsDragging(true)}
         onDragLeave={() => setIsDragging(false)}
         onDragOver={(event) => event.preventDefault()}
         onDrop={onDrop}
         className={cn(
-          "rounded-xl border border-dashed px-4 py-6 text-center transition-colors",
+          "rounded-xl border border-dashed text-center transition-colors",
+          fullPage ? "w-full px-6 py-12" : "px-4 py-6",
           isDragging
             ? "border-zinc-900 bg-zinc-100 dark:border-zinc-100 dark:bg-zinc-900"
             : "border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/50",
         )}
       >
         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-          Drag and drop a portrait photo
+          {hasUpload
+            ? "Drop a new photo to replace your upload"
+            : "Drag and drop a portrait photo"}
         </p>
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           JPG, PNG, WebP, AVIF, or JFIF up to 10MB
@@ -74,11 +88,11 @@ export function ModelUploadZone() {
         <Button
           type="button"
           variant="secondary"
-          size="sm"
+          size={fullPage ? "md" : "sm"}
           className="mt-4"
           onClick={() => inputRef.current?.click()}
         >
-          Browse files
+          {hasUpload ? "Replace photo" : "Browse files"}
         </Button>
         <input
           ref={inputRef}
@@ -90,7 +104,7 @@ export function ModelUploadZone() {
       </div>
 
       {error ? (
-        <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-3 text-xs text-red-600 dark:text-red-400">{error}</p>
       ) : null}
     </div>
   );

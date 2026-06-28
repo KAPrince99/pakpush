@@ -1,26 +1,16 @@
 import type { Model } from "@/features/models/types";
 
 export const MODEL_CATALOG: Model[] = [
-  {
-    id: "model-1",
-    name: "Model 01",
-    imageUrl: "/models/model_1.png",
-  },
-  {
-    id: "model-2",
-    name: "Model 02",
-    imageUrl: "/models/model_2.webp",
-  },
-  {
-    id: "model-3",
-    name: "Model 03",
-    imageUrl: "/models/model_3.jfif",
-  },
-  {
-    id: "model-4",
-    name: "Model 04",
-    imageUrl: "/models/model_4.jpg",
-  },
+  { id: "amani", name: "Amani", imageUrl: "/models/Amani.png" },
+  { id: "amara", name: "Amara", imageUrl: "/models/Amara.png" },
+  { id: "ayo", name: "Ayo", imageUrl: "/models/Ayo.png" },
+  { id: "diego", name: "Diego", imageUrl: "/models/Diego.png" },
+  { id: "iris", name: "Iris", imageUrl: "/models/Iris.png" },
+  { id: "ren", name: "Ren", imageUrl: "/models/Ren.png" },
+  { id: "sade", name: "Sade", imageUrl: "/models/Sade.png" },
+  { id: "zael", name: "Zael", imageUrl: "/models/Zael.png" },
+  { id: "zola", name: "Zola", imageUrl: "/models/Zola.png" },
+  { id: "zoya", name: "Zoya", imageUrl: "/models/Zoya.png" },
 ];
 
 export function getModelById(modelId: string): Model | undefined {

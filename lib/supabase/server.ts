@@ -7,7 +7,16 @@ import { clientEnv } from "@/lib/env/client";
 export async function createServerSupabaseClient() {
   const cookieStore = await cookies();
   const { getToken } = await auth();
-  const clerkToken = await getToken({ template: "supabase" });
+
+  let clerkToken: string | null = null;
+
+  try {
+    clerkToken = await getToken({ template: "supabase" });
+  } catch {
+    // Clerk JWT template not configured — RLS-backed queries need the
+    // "supabase" template in the Clerk dashboard. Server actions that
+    // require auth should use the admin client with explicit user scoping.
+  }
 
   return createServerClient<Database>(
     clientEnv.NEXT_PUBLIC_SUPABASE_URL,

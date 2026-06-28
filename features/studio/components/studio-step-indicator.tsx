@@ -25,7 +25,7 @@ export function StudioStepIndicator() {
                 onClick={() => setActiveStep(step.id as StudioStepId)}
                 aria-current={isActive ? "step" : undefined}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
+                  "flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
                   isActive
                     ? "border-zinc-900 bg-white shadow-sm dark:border-zinc-100 dark:bg-zinc-900"
                     : "border-transparent bg-transparent hover:border-zinc-200 hover:bg-white dark:hover:border-zinc-800 dark:hover:bg-zinc-900",

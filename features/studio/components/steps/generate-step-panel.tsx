@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -9,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { StudioEmptyState } from "@/features/studio/components/studio-empty-state";
+import { StudioGenerateButton } from "@/features/studio/components/studio-generate-button";
 import { studioIcons } from "@/features/studio/components/studio-icons";
 import {
   selectCanGenerate,
@@ -16,11 +16,13 @@ import {
   selectHasSelectedProduct,
   useStudioStore,
 } from "@/features/studio/store/studio-store";
+import { useStudioGenerate } from "@/hooks/generations/use-studio-generate";
 
 export function GenerateStepPanel() {
   const hasSelectedProduct = useStudioStore(selectHasSelectedProduct);
   const hasActiveModel = useStudioStore(selectHasActiveModel);
   const canGenerate = useStudioStore(selectCanGenerate);
+  const { error } = useStudioGenerate();
   const SparklesIcon = studioIcons.sparkles;
 
   const title = canGenerate
@@ -52,9 +54,14 @@ export function GenerateStepPanel() {
           title={title}
           description={description}
           action={
-            <Button disabled className="w-full sm:w-auto">
-              Generate campaign photo
-            </Button>
+            <div className="space-y-3">
+              {error ? (
+                <p className="text-sm text-red-600 dark:text-red-400">
+                  {error.message}
+                </p>
+              ) : null}
+              <StudioGenerateButton />
+            </div>
           }
         />
       </CardContent>

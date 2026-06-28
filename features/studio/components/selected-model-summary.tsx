@@ -26,7 +26,7 @@ export function SelectedModelSummary() {
           <img
             src={activeModel.imageUrl}
             alt={activeModel.name}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain p-1"
           />
         ) : (
           <Image
@@ -34,7 +34,7 @@ export function SelectedModelSummary() {
             alt={activeModel.name}
             fill
             sizes="56px"
-            className="object-cover"
+            className="object-contain p-1"
           />
         )}
       </div>

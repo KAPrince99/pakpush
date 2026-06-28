@@ -12,11 +12,11 @@ import { SelectedProductSummary } from "@/features/studio/components/selected-pr
 
 export function ProductStepPanel() {
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle>Product</CardTitle>
         <CardDescription>
-          Choose the exact glasses you want in the campaign photo.
+          Choose the glasses for your campaign photo.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

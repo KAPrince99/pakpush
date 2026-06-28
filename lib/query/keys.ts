@@ -9,9 +9,9 @@ export const userKeys = {
   detail: (userId: string) => [...userKeys.all, "detail", userId] as const,
 };
 
-export const subscriptionKeys = {
-  all: ["subscriptions"] as const,
-  current: () => [...subscriptionKeys.all, "current"] as const,
-  byUser: (userId: string) =>
-    [...subscriptionKeys.all, "by-user", userId] as const,
+export const generationKeys = {
+  all: ["generations"] as const,
+  list: () => [...generationKeys.all, "list"] as const,
+  detail: (generationId: string) =>
+    [...generationKeys.all, "detail", generationId] as const,
 };

@@ -5,6 +5,7 @@ export type Model = {
 };
 
 export type UploadedModel = {
+  file: File;
   previewUrl: string;
   fileName: string;
   fileSize: number;

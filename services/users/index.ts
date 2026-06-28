@@ -1,3 +1,8 @@
 import "server-only";
 
-export { getUserByClerkId, getUserById, upsertUser } from "@/services/users/user.service";
+export {
+  getUserByClerkId,
+  getUserById,
+  syncCurrentUser,
+  upsertUser,
+} from "@/services/users/user.service";

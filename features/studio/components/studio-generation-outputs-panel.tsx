@@ -1,0 +1,80 @@
+"use client";
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { getGenerationOutputs } from "@/features/generations/get-generation-outputs";
+import { StudioGenerateButton } from "@/features/studio/components/studio-generate-button";
+import { useStudioStore } from "@/features/studio/store/studio-store";
+import { useStudioGenerate } from "@/hooks/generations/use-studio-generate";
+import { cn } from "@/lib/utils";
+
+export function StudioGenerationOutputsPanel() {
+  const selectedGenerationAngle = useStudioStore(
+    (state) => state.selectedGenerationAngle,
+  );
+  const setSelectedGenerationAngle = useStudioStore(
+    (state) => state.setSelectedGenerationAngle,
+  );
+  const { activeGeneration } = useStudioGenerate();
+
+  const outputs = getGenerationOutputs(activeGeneration);
+
+  if (outputs.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Generated photos</CardTitle>
+        <CardDescription>
+          Select an angle to preview it on the left.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-3">
+          {outputs.map((output) => {
+            const isSelected = selectedGenerationAngle === output.angle;
+
+            return (
+              <button
+                key={output.angle}
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={`View ${output.label} photo`}
+                onClick={() => setSelectedGenerationAngle(output.angle)}
+                className={cn(
+                  "group w-full cursor-pointer overflow-hidden rounded-xl border bg-white text-left transition-all dark:bg-zinc-950",
+                  isSelected
+                    ? "border-zinc-900 ring-2 ring-zinc-900 dark:border-zinc-100 dark:ring-zinc-100"
+                    : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600",
+                )}
+              >
+                <div className="relative aspect-[4/3] bg-zinc-100 dark:bg-zinc-900">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={output.url}
+                    alt={`${output.label} generated try-on`}
+                    className="absolute inset-0 h-full w-full object-contain p-2 transition-transform group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="border-t border-zinc-200 px-3 py-2 dark:border-zinc-800">
+                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    {output.label}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <StudioGenerateButton className="w-full" label="Generate again" />
+      </CardContent>
+    </Card>
+  );
+}

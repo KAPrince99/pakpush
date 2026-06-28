@@ -13,14 +13,14 @@ import { SelectedModelSummary } from "@/features/studio/components/selected-mode
 
 export function ModelStepPanel() {
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <CardTitle>Model</CardTitle>
         <CardDescription>
-          Pick a preset model or upload a clear portrait facing the camera.
+          Pick a preset or upload a portrait.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         <SelectedModelSummary />
         <ModelUploadZone />
         <ModelCatalog />

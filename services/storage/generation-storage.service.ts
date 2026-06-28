@@ -1,0 +1,116 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+import { GENERATIONS_BUCKET } from "@/features/generations/constants";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { AppError, logServerError } from "@/lib/errors";
+
+type UploadBody = Buffer | ArrayBuffer | Uint8Array;
+
+type UploadOptions = {
+  contentType: string;
+  extension?: string;
+};
+
+function toBuffer(body: UploadBody): Buffer {
+  if (Buffer.isBuffer(body)) {
+    return body;
+  }
+
+  if (body instanceof ArrayBuffer) {
+    return Buffer.from(new Uint8Array(body));
+  }
+
+  return Buffer.from(body);
+}
+
+function extensionFromContentType(contentType: string) {
+  switch (contentType) {
+    case "image/jpeg":
+    case "image/jpg":
+      return "jpg";
+    case "image/png":
+      return "png";
+    case "image/webp":
+      return "webp";
+    case "image/avif":
+      return "avif";
+    default:
+      return "webp";
+  }
+}
+
+export function buildModelUploadPath(userId: string, fileId: string, extension: string) {
+  return `${userId}/uploads/${fileId}.${extension}`;
+}
+
+export function buildOutputPath(userId: string, generationId: string, extension: string) {
+  return `${userId}/${generationId}/output.${extension}`;
+}
+
+export function getGenerationPublicUrl(path: string): string {
+  const supabase = createAdminSupabaseClient();
+
+  const { data } = supabase.storage.from(GENERATIONS_BUCKET).getPublicUrl(path);
+
+  return data.publicUrl;
+}
+
+async function uploadToGenerationsBucket(
+  path: string,
+  body: UploadBody,
+  contentType: string,
+) {
+  const supabase = createAdminSupabaseClient();
+
+  const { error } = await supabase.storage.from(GENERATIONS_BUCKET).upload(
+    path,
+    toBuffer(body),
+    {
+      contentType,
+      upsert: true,
+    },
+  );
+
+  if (error) {
+    logServerError(error, "generationStorage.uploadToGenerationsBucket");
+    throw new AppError("Unable to upload image.", "INTERNAL", 500);
+  }
+
+  return getGenerationPublicUrl(path);
+}
+
+export async function uploadModelImage(
+  userId: string,
+  body: UploadBody,
+  options: UploadOptions,
+) {
+  const extension = options.extension ?? extensionFromContentType(options.contentType);
+  const fileId = randomUUID();
+  const path = buildModelUploadPath(userId, fileId, extension);
+
+  const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
+
+  return {
+    path,
+    fileId,
+    publicUrl,
+  };
+}
+
+export async function uploadGenerationOutput(
+  userId: string,
+  generationId: string,
+  body: UploadBody,
+  options: UploadOptions,
+) {
+  const extension = options.extension ?? extensionFromContentType(options.contentType);
+  const path = buildOutputPath(userId, generationId, extension);
+
+  const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
+
+  return {
+    path,
+    publicUrl,
+  };
+}

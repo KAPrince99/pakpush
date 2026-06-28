@@ -1,8 +1,10 @@
 import "server-only";
 
+import { currentUser } from "@clerk/nextjs/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { AppError, logServerError } from "@/lib/errors";
-import type { UpsertUserInput } from "@/schemas/users/user.schema";
+import { upsertUserSchema, type UpsertUserInput } from "@/schemas/users/user.schema";
 import type { User, UserInsert } from "@/types/user";
 
 const USER_COLUMNS =
@@ -42,8 +44,31 @@ export async function getUserById(userId: string): Promise<User | null> {
   return data;
 }
 
+export async function syncCurrentUser(): Promise<User> {
+  const clerkUser = await currentUser();
+
+  if (!clerkUser) {
+    throw AppError.unauthorized();
+  }
+
+  const email = clerkUser.primaryEmailAddress?.emailAddress;
+
+  if (!email) {
+    throw AppError.validation("A verified email address is required.");
+  }
+
+  const input = upsertUserSchema.parse({
+    clerkId: clerkUser.id,
+    email,
+    fullName: clerkUser.fullName ?? null,
+    avatarUrl: clerkUser.imageUrl || null,
+  });
+
+  return upsertUser(input);
+}
+
 export async function upsertUser(input: UpsertUserInput): Promise<User> {
-  const supabase = await createServerSupabaseClient();
+  const supabase = createAdminSupabaseClient();
 
   const payload: UserInsert = {
     clerk_id: input.clerkId,

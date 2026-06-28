@@ -1,13 +1,59 @@
-export type SubscriptionStatus =
-  | "active"
-  | "canceled"
-  | "past_due"
-  | "trialing"
-  | "inactive";
-
 export type Database = {
   public: {
     Tables: {
+      generations: {
+        Row: {
+          id: string;
+          user_id: string;
+          product_ref: string;
+          model_ref: string;
+          model_source: Database["public"]["Enums"]["model_source"];
+          model_image_url: string;
+          status: Database["public"]["Enums"]["generation_status"];
+          output_url: string | null;
+          error: string | null;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          product_ref: string;
+          model_ref: string;
+          model_source: Database["public"]["Enums"]["model_source"];
+          model_image_url: string;
+          status?: Database["public"]["Enums"]["generation_status"];
+          output_url?: string | null;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          product_ref?: string;
+          model_ref?: string;
+          model_source?: Database["public"]["Enums"]["model_source"];
+          model_image_url?: string;
+          status?: Database["public"]["Enums"]["generation_status"];
+          output_url?: string | null;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       users: {
         Row: {
           id: string;
@@ -38,54 +84,13 @@ export type Database = {
         };
         Relationships: [];
       };
-      subscriptions: {
-        Row: {
-          id: string;
-          user_id: string;
-          status: SubscriptionStatus;
-          plan_id: string;
-          stripe_customer_id: string | null;
-          stripe_subscription_id: string | null;
-          current_period_end: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          status?: SubscriptionStatus;
-          plan_id: string;
-          stripe_customer_id?: string | null;
-          stripe_subscription_id?: string | null;
-          current_period_end?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          status?: SubscriptionStatus;
-          plan_id?: string;
-          stripe_customer_id?: string | null;
-          stripe_subscription_id?: string | null;
-          current_period_end?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "subscriptions_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: true;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
-    Enums: Record<string, never>;
+    Enums: {
+      generation_status: "pending" | "processing" | "completed" | "failed";
+      model_source: "preset" | "upload";
+    };
     CompositeTypes: Record<string, never>;
   };
 };

@@ -9,9 +9,9 @@ export function StudioHeader() {
         <div className="space-y-0.5">
           <Link
             href={APP_ROUTES.studio}
-            className="text-lg font-semibold tracking-tight"
+            className="cursor-pointer text-lg font-semibold tracking-tight"
           >
-            Pak Studios
+            PakStudios
           </Link>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Studio</p>
         </div>

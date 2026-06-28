@@ -1,18 +1,25 @@
 "use client";
 
-import { StudioCanvas } from "@/features/studio/components/studio-canvas";
-import { StudioSidePanel } from "@/features/studio/components/studio-side-panel";
+import { StudioGenerateTab } from "@/features/studio/components/studio-generate-tab";
+import { StudioModelTab } from "@/features/studio/components/studio-model-tab";
+import { StudioProductTab } from "@/features/studio/components/studio-product-tab";
 import { StudioStepIndicator } from "@/features/studio/components/studio-step-indicator";
+import { useStudioStore } from "@/features/studio/store/studio-store";
+
+const tabViews = {
+  model: StudioModelTab,
+  product: StudioProductTab,
+  generate: StudioGenerateTab,
+} as const;
 
 export function StudioWorkspace() {
-  return (
-    <div className="flex flex-1 flex-col">
-      <StudioStepIndicator />
+  const activeStep = useStudioStore((state) => state.activeStep);
+  const TabView = tabViews[activeStep];
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:py-8">
-        <StudioCanvas />
-        <StudioSidePanel />
-      </div>
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <StudioStepIndicator />
+      <TabView />
     </div>
   );
 }
