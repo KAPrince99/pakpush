@@ -16,8 +16,20 @@ import {
 } from "@/features/library/utils";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useGeneration } from "@/hooks/generations/use-generation";
+import { useDownloadImage } from "@/hooks/use-download-image";
 import { useOpenInStudio } from "@/hooks/studio/use-open-in-studio";
 import type { Generation } from "@/types/generation";
+
+function buildDownloadFilename(productName: string, url: string): string {
+  const extension = url.split("?")[0].split(".").pop() || "png";
+  const slug =
+    productName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "try-on";
+
+  return `pakstudios-${slug}.${extension}`;
+}
 
 type LibraryGenerationDetailProps = {
   generationId: string;
@@ -107,6 +119,11 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
   const router = useRouter();
   const { openInStudio, isPreparing, error } = useOpenInStudio();
   const deleteGeneration = useDeleteGeneration();
+  const {
+    download,
+    isDownloading,
+    error: downloadError,
+  } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const output = getGenerationOutputs(generation)[0];
@@ -200,6 +217,26 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
           {error ? (
             <p className="text-center text-xs text-red-600 dark:text-red-400">
               {error}
+            </p>
+          ) : null}
+          {output ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(
+                  output.url,
+                  buildDownloadFilename(productName, output.url),
+                )
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
             </p>
           ) : null}
           <Button
