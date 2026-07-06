@@ -31,11 +31,19 @@ export const listGenerationsSchema = z.object({
   limit: z.number().int().min(1).max(100).default(20),
 });
 
+export const listLibraryGenerationsSchema = z.object({
+  limit: z.number().int().min(1).max(50).default(12),
+  offset: z.number().int().min(0).default(0),
+});
+
 export type CreateGenerationInput = z.infer<typeof createGenerationSchema>;
 export type UpdateGenerationStatusInput = z.infer<
   typeof updateGenerationStatusSchema
 >;
 export type ListGenerationsInput = z.infer<typeof listGenerationsSchema>;
+export type ListLibraryGenerationsInput = z.infer<
+  typeof listLibraryGenerationsSchema
+>;
 
 export const createGenerationActionInputSchema = z.discriminatedUnion(
   "modelSource",

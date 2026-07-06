@@ -56,6 +56,35 @@ export function getGenerationPublicUrl(path: string): string {
   return data.publicUrl;
 }
 
+export function getGenerationStoragePath(publicUrl: string): string | null {
+  const marker = `/storage/v1/object/public/${GENERATIONS_BUCKET}/`;
+  const index = publicUrl.indexOf(marker);
+
+  if (index === -1) {
+    return null;
+  }
+
+  return decodeURIComponent(publicUrl.slice(index + marker.length));
+}
+
+export async function removeGenerationObjects(paths: string[]): Promise<void> {
+  const targets = paths.filter((path) => path.length > 0);
+
+  if (targets.length === 0) {
+    return;
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const { error } = await supabase.storage
+    .from(GENERATIONS_BUCKET)
+    .remove(targets);
+
+  if (error) {
+    // A failed file cleanup should not block deleting the database row.
+    logServerError(error, "generationStorage.removeGenerationObjects");
+  }
+}
+
 async function uploadToGenerationsBucket(
   path: string,
   body: UploadBody,

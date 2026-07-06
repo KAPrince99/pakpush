@@ -12,6 +12,7 @@ export const userKeys = {
 export const generationKeys = {
   all: ["generations"] as const,
   list: () => [...generationKeys.all, "list"] as const,
+  library: () => [...generationKeys.all, "library"] as const,
   detail: (generationId: string) =>
     [...generationKeys.all, "detail", generationId] as const,
 };

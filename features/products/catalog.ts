@@ -1,32 +1,55 @@
 import type { Product } from "@/features/products/types";
 
+// Every variant is the same physical frame — only the lens color differs.
+const SHARED_GLASSES_SPEC: Partial<Product> = {
+  category: "glasses",
+  style: "X7 tactical glasses",
+  fit: "medium-large",
+  frameMaterial: "lightweight polycarbonate",
+  dimensions: {
+    frameWidthMm: 145,
+    frameHeightMm: 46,
+    bridgeWidthMm: 28,
+    templeLengthMm: 120,
+    weightG: 37,
+  },
+};
+
 export const GLASSES_CATALOG: Product[] = [
   {
     id: "orange-glasses",
-    name: "Orange Frame",
+    name: "Glasses with Orange Lens",
     color: "Orange",
-    imageUrl: "/product/orange_glasses.avif",
+    imageUrl: "/product/orange_lens.jpg",
+    lensDescription: "orange-tinted polycarbonate lenses",
+    ...SHARED_GLASSES_SPEC,
     category: "glasses",
   },
   {
     id: "clear-glasses",
-    name: "Clear Frame",
+    name: "Glasses with Clear Lens",
     color: "Clear",
     imageUrl: "/product/clear_glasses.avif",
+    lensDescription: "clear polycarbonate lenses",
+    ...SHARED_GLASSES_SPEC,
     category: "glasses",
   },
   {
     id: "gray-glasses",
-    name: "Gray Frame",
+    name: "Glasses with Gray Lens",
     color: "Gray",
-    imageUrl: "/product/gray_glasses.avif",
+    imageUrl: "/product/gray_lens.jpg",
+    lensDescription: "gray-tinted polycarbonate lenses",
+    ...SHARED_GLASSES_SPEC,
     category: "glasses",
   },
   {
     id: "yellow-glasses",
-    name: "Yellow Frame",
+    name: "Glasses with Yellow Lens",
     color: "Yellow",
-    imageUrl: "/product/yellow_glasses.avif",
+    imageUrl: "/product/yellow_lens.jpg",
+    lensDescription: "yellow-tinted polycarbonate lenses",
+    ...SHARED_GLASSES_SPEC,
     category: "glasses",
   },
 ];

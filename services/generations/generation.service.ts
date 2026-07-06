@@ -6,9 +6,15 @@ import { GENERATION_LIST_DEFAULT_LIMIT } from "@/features/generations/constants"
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
 import {
+  getGenerationStoragePath,
+  removeGenerationObjects,
+} from "@/services/storage";
+import {
   createGenerationSchema,
   listGenerationsSchema,
+  listLibraryGenerationsSchema,
   type CreateGenerationInput,
+  type ListLibraryGenerationsInput,
 } from "@/schemas/generations/generation.schema";
 import type { Generation, GenerationInsert } from "@/types/generation";
 
@@ -129,6 +135,42 @@ export async function listGenerationsForUser(
   return data ?? [];
 }
 
+export type LibraryGenerationsPage = {
+  items: Generation[];
+  hasMore: boolean;
+};
+
+export async function listCompletedGenerationsForUser(
+  userId: string,
+  options: ListLibraryGenerationsInput,
+): Promise<LibraryGenerationsPage> {
+  const { limit, offset } = listLibraryGenerationsSchema.parse(options);
+  const supabase = createAdminSupabaseClient();
+
+  // Fetch one extra row to detect whether another page exists.
+  const { data, error } = await supabase
+    .from("generations")
+    .select(GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .eq("status", "completed")
+    .not("output_url", "is", null)
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit);
+
+  if (error) {
+    logServerError(error, "generationService.listCompletedGenerationsForUser");
+    throw new AppError("Unable to load your library.", "INTERNAL", 500);
+  }
+
+  const rows = data ?? [];
+  const hasMore = rows.length > limit;
+
+  return {
+    items: hasMore ? rows.slice(0, limit) : rows,
+    hasMore,
+  };
+}
+
 export async function markGenerationProcessing(
   generationId: string,
 ): Promise<Generation> {
@@ -224,4 +266,45 @@ export async function retryGeneration(
         };
 
   return createGeneration(userId, input);
+}
+
+export async function deleteGeneration(
+  userId: string,
+  generationId: string,
+): Promise<void> {
+  const existing = await getGenerationById(generationId, userId);
+
+  if (!existing) {
+    throw AppError.notFound("Generation not found.");
+  }
+
+  const storagePaths: string[] = [];
+
+  if (existing.output_url) {
+    const outputPath = getGenerationStoragePath(existing.output_url);
+    if (outputPath) {
+      storagePaths.push(outputPath);
+    }
+  }
+
+  if (existing.model_source === "upload") {
+    const modelPath = getGenerationStoragePath(existing.model_image_url);
+    if (modelPath) {
+      storagePaths.push(modelPath);
+    }
+  }
+
+  await removeGenerationObjects(storagePaths);
+
+  const supabase = createAdminSupabaseClient();
+  const { error } = await supabase
+    .from("generations")
+    .delete()
+    .eq("id", generationId)
+    .eq("user_id", userId);
+
+  if (error) {
+    logServerError(error, "generationService.deleteGeneration");
+    throw new AppError("Unable to delete generation.", "INTERNAL", 500);
+  }
 }

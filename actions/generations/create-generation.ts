@@ -1,10 +1,12 @@
 "use server";
 
+import { after } from "next/server";
 import { runAction } from "@/lib/actions/run-action";
 import { getGenerationMode } from "@/lib/generations/mode";
 import { createGenerationActionInputSchema } from "@/schemas/generations/generation.schema";
 import { createGeneration } from "@/services/generations";
 import { processDummyGeneration } from "@/services/generations/dummy-generation.service";
+import { processLiveGeneration } from "@/services/generations/live-generation.service";
 import { uploadModelImage } from "@/services/storage";
 import { syncCurrentUser } from "@/services/users/user.service";
 import type { ActionResult } from "@/lib/actions/result";
@@ -18,6 +20,8 @@ export async function createGenerationAction(
     const user = await syncCurrentUser();
     const parsed = createGenerationActionInputSchema.parse(input);
 
+    let generation: Generation;
+
     if (parsed.modelSource === "upload") {
       const file = parsed.modelFile;
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -25,30 +29,28 @@ export async function createGenerationAction(
         contentType: file.type || "image/jpeg",
       });
 
-      const generation = await createGeneration(user.id, {
+      generation = await createGeneration(user.id, {
         productRef: parsed.productRef,
         modelSource: "upload",
         modelRef: fileId,
         modelImageUrl: publicUrl,
       });
-
-      if (getGenerationMode() === "dummy") {
-        return processDummyGeneration(generation.id);
-      }
-
-      return generation;
+    } else {
+      generation = await createGeneration(user.id, {
+        productRef: parsed.productRef,
+        modelSource: "preset",
+        modelRef: parsed.modelRef,
+      });
     }
 
-    const generation = await createGeneration(user.id, {
-      productRef: parsed.productRef,
-      modelSource: "preset",
-      modelRef: parsed.modelRef,
-    });
-
+    // Dummy mode processes synchronously so the placeholder is ready on return.
     if (getGenerationMode() === "dummy") {
       return processDummyGeneration(generation.id);
     }
 
+    // Live mode runs after the response is sent so slow inference never blocks
+    // the request; the client polls generation status for processing/completed.
+    after(() => processLiveGeneration(generation.id));
     return generation;
   }, "createGenerationAction");
 }

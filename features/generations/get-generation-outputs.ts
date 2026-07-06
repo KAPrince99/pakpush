@@ -2,31 +2,31 @@ import {
   DUMMY_GENERATION_OUTPUTS,
   type GenerationOutput,
 } from "@/features/generations/constants";
-import { isClientDummyGenerationMode } from "@/lib/generations/mode";
 import type { Generation } from "@/types/generation";
 
 export function getGenerationOutputs(
   generation: Generation | undefined,
 ): GenerationOutput[] {
-  if (!generation || generation.status !== "completed") {
+  if (
+    !generation ||
+    generation.status !== "completed" ||
+    !generation.output_url
+  ) {
     return [];
   }
 
-  if (isClientDummyGenerationMode()) {
+  // Dummy placeholder outputs are served from /dummy and mock multiple angles.
+  if (generation.output_url.startsWith("/dummy/")) {
     return DUMMY_GENERATION_OUTPUTS;
   }
 
-  if (generation.output_url) {
-    return [
-      {
-        angle: "front",
-        label: "Front",
-        url: generation.output_url,
-      },
-    ];
-  }
-
-  return [];
+  return [
+    {
+      angle: "front",
+      label: "Front",
+      url: generation.output_url,
+    },
+  ];
 }
 
 export function getGenerationOutputByAngle(

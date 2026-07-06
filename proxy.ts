@@ -5,7 +5,7 @@ import {
   AUTH_ROUTES,
 } from "@/features/auth/constants";
 
-const isProtectedRoute = createRouteMatcher(["/studio(.*)"]);
+const isProtectedRoute = createRouteMatcher(["/studio(.*)", "/library(.*)"]);
 const isAuthRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
 
 export default clerkMiddleware(async (auth, request) => {
@@ -17,7 +17,9 @@ export default clerkMiddleware(async (auth, request) => {
   }
 
   if (isProtectedRoute(request)) {
-    await auth.protect({ unauthenticatedUrl: AUTH_ROUTES.signIn });
+    await auth.protect({
+      unauthenticatedUrl: new URL(AUTH_ROUTES.signIn, request.url).toString(),
+    });
   }
 });
 
