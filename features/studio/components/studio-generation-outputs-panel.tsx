@@ -33,7 +33,8 @@ export function StudioGenerationOutputsPanel() {
       <CardHeader>
         <CardTitle>Generated photos</CardTitle>
         <CardDescription>
-          Select an angle to preview it on the left.
+          Select an angle to preview. Fit can vary between runs — regenerate for
+          another take with the same model and product.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -73,7 +74,12 @@ export function StudioGenerationOutputsPanel() {
           })}
         </div>
 
-        <StudioGenerateButton className="w-full" label="Generate again" />
+        <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <StudioGenerateButton className="w-full" label="Regenerate" />
+          <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+            Same selections, new result
+          </p>
+        </div>
       </CardContent>
     </Card>
   );

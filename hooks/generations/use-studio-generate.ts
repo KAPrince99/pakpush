@@ -70,6 +70,8 @@ export function useStudioGenerate() {
     canStart,
     error: createGeneration.error,
     isGenerating,
+    /** Same as startGeneration — creates a new run with the current selections. */
+    regenerate: startGeneration,
     startGeneration,
   };
 }

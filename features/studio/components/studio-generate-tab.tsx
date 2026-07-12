@@ -49,7 +49,7 @@ export function StudioGenerateTab() {
             </CardTitle>
             <CardDescription>
               {showGeneratedOutputs
-                ? ""
+                ? "Not happy with the fit? Regenerate for another take."
                 : "Generated campaign photo will appear here."}
             </CardDescription>
           </CardHeader>

@@ -32,6 +32,9 @@ async function loadRawBytes(source: string): Promise<Buffer> {
 /**
  * Normalizes any source (local public asset or remote URL, incl. AVIF) into a
  * PNG buffer the OpenAI edits endpoint accepts (png/webp/jpg only).
+ *
+ * Product packshots are kept full-bleed — shrinking/padding them weakens product
+ * identity and causes the model to invent a different frame.
  */
 export async function resolveImageInput(
   source: string,
