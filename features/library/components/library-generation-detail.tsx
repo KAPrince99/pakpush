@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
-import { getGenerationOutputs } from "@/features/generations/get-generation-outputs";
 import {
   formatGenerationDate,
   getGenerationModelImage,
@@ -14,24 +13,28 @@ import {
   getGenerationProductImage,
   getGenerationProductName,
 } from "@/features/library/utils";
+import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
-import { useGeneration } from "@/hooks/generations/use-generation";
+import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
+import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
 import { useOpenInStudio } from "@/hooks/studio/use-open-in-studio";
 import type { Generation } from "@/types/generation";
+import type { ModelGeneration } from "@/types/model-generation";
 
-function buildDownloadFilename(productName: string, url: string): string {
-  const extension = url.split("?")[0].split(".").pop() || "png";
+function buildDownloadFilename(label: string, url: string): string {
+  const extension = url.split("?")[0].split(".").pop() || "webp";
   const slug =
-    productName
+    label
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "") || "try-on";
+      .replace(/(^-|-$)/g, "") || "generation";
 
   return `pakstudios-${slug}.${extension}`;
 }
 
 type LibraryGenerationDetailProps = {
+  kind: LibraryItemKind;
   generationId: string;
 };
 
@@ -115,7 +118,7 @@ function DeleteConfirmDialog({
   );
 }
 
-function GenerationDetailContent({ generation }: { generation: Generation }) {
+function TryOnDetailContent({ generation }: { generation: Generation }) {
   const router = useRouter();
   const { openInStudio, isPreparing, error } = useOpenInStudio();
   const deleteGeneration = useDeleteGeneration();
@@ -126,13 +129,13 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
   } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
-  const output = getGenerationOutputs(generation)[0];
   const productName = getGenerationProductName(generation);
   const productImage = getGenerationProductImage(generation);
   const modelName = getGenerationModelName(generation);
   const modelImage = getGenerationModelImage(generation);
   const isUploadedModel = generation.model_source === "upload";
   const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
 
   function handleConfirmDelete() {
     deleteGeneration.mutate(generation.id, {
@@ -145,9 +148,9 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
-        {output ? (
+        {outputUrl ? (
           <Image
-            src={output.url}
+            src={outputUrl}
             alt={`${productName} try-on`}
             fill
             sizes="(min-width: 1024px) 60vw, 100vw"
@@ -163,7 +166,10 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
 
       <aside className="flex flex-col gap-6">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+            Virtual Try-On
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
             {productName}
           </h1>
           {createdAt ? (
@@ -208,25 +214,21 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
             onClick={() => openInStudio(generation)}
             disabled={isPreparing}
           >
-            {isPreparing ? "Opening..." : "Studio"}
+            {isPreparing ? "Opening..." : "Open in Studio"}
           </Button>
-          <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
-            Opens the Studio with this model and product ready to generate
-            again.
-          </p>
           {error ? (
             <p className="text-center text-xs text-red-600 dark:text-red-400">
               {error}
             </p>
           ) : null}
-          {output ? (
+          {outputUrl ? (
             <Button
               variant="secondary"
               className="w-full"
               onClick={() =>
                 download(
-                  output.url,
-                  buildDownloadFilename(productName, output.url),
+                  outputUrl,
+                  buildDownloadFilename(productName, outputUrl),
                 )
               }
               disabled={isDownloading}
@@ -270,10 +272,143 @@ function GenerationDetailContent({ generation }: { generation: Generation }) {
   );
 }
 
+function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
+  const router = useRouter();
+  const deleteModelGeneration = useDeleteModelGeneration();
+  const {
+    download,
+    isDownloading,
+    error: downloadError,
+  } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
+
+  function handleConfirmDelete() {
+    deleteModelGeneration.mutate(generation.id, {
+      onSuccess: () => {
+        router.push(APP_ROUTES.library);
+      },
+    });
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+        {outputUrl ? (
+          <Image
+            src={outputUrl}
+            alt="Studio model portrait"
+            fill
+            sizes="(min-width: 1024px) 60vw, 100vw"
+            className="object-contain"
+            priority
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            This generation has no output image.
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+            Model Generation
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            Studio portrait
+          </h1>
+          {createdAt ? (
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              Generated {createdAt}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+          <AssetThumb src={generation.source_image_url} alt="Source photo" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+              Source
+            </p>
+            <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              Uploaded photo
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-auto space-y-2">
+          <Link
+            href={APP_ROUTES.models}
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          >
+            Open Model Generation
+          </Link>
+          {outputUrl ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(
+                  outputUrl,
+                  buildDownloadFilename("model-portrait", outputUrl),
+                )
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Delete generation
+          </Button>
+        </div>
+      </aside>
+
+      {isConfirmingDelete ? (
+        <DeleteConfirmDialog
+          isDeleting={deleteModelGeneration.isPending}
+          error={
+            deleteModelGeneration.isError
+              ? "Unable to delete this generation. Please try again."
+              : null
+          }
+          onCancel={() => {
+            if (!deleteModelGeneration.isPending) {
+              deleteModelGeneration.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
+  if (item.kind === "model") {
+    return <ModelDetailContent generation={item.generation} />;
+  }
+
+  return <TryOnDetailContent generation={item.generation} />;
+}
+
 export function LibraryGenerationDetail({
+  kind,
   generationId,
 }: LibraryGenerationDetailProps) {
-  const { data: generation, isLoading, isError } = useGeneration(generationId);
+  const { data: item, isLoading, isError } = useLibraryItem(kind, generationId);
 
   if (isLoading) {
     return (
@@ -290,7 +425,7 @@ export function LibraryGenerationDetail({
     );
   }
 
-  if (isError || !generation) {
+  if (isError || !item) {
     return (
       <DetailShell>
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
@@ -307,7 +442,7 @@ export function LibraryGenerationDetail({
 
   return (
     <DetailShell>
-      <GenerationDetailContent generation={generation} />
+      <LibraryItemDetailContent item={item} />
     </DetailShell>
   );
 }

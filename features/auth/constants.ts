@@ -1,7 +1,9 @@
 export const APP_ROUTES = {
   home: "/",
+  apps: "/apps",
   studio: "/studio",
   library: "/library",
+  models: "/models",
 } as const;
 
 export const AUTH_ROUTES = {
@@ -16,8 +18,10 @@ export const PUBLIC_ROUTES = [
 ] as const;
 
 export const PROTECTED_ROUTE_PREFIXES = [
+  APP_ROUTES.apps,
   APP_ROUTES.studio,
   APP_ROUTES.library,
+  APP_ROUTES.models,
 ] as const;
 
 export function isPublicRoute(pathname: string) {

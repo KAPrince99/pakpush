@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createGenerationAction } from "@/actions/generations/create-generation";
-import { generationKeys } from "@/lib/query/keys";
+import { generationKeys, libraryKeys } from "@/lib/query/keys";
 import type { CreateGenerationActionInput } from "@/schemas/generations/generation.schema";
 
 export function useCreateGeneration() {
@@ -24,6 +24,7 @@ export function useCreateGeneration() {
         generation,
       );
       queryClient.invalidateQueries({ queryKey: generationKeys.list() });
+      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
     },
   });
 }

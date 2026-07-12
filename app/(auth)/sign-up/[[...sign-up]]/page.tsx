@@ -8,8 +8,8 @@ export default function SignUpPage() {
         routing="path"
         path={AUTH_ROUTES.signUp}
         signInUrl={AUTH_ROUTES.signIn}
-        forceRedirectUrl={APP_ROUTES.studio}
-        fallbackRedirectUrl={APP_ROUTES.studio}
+        forceRedirectUrl={APP_ROUTES.apps}
+        fallbackRedirectUrl={APP_ROUTES.apps}
       />
     </div>
   );

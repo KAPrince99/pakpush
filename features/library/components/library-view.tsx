@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
-import { useLibraryGenerations } from "@/hooks/generations/use-library-generations";
+import { useLibraryItems } from "@/hooks/library/use-library-items";
 
 function LibraryEmptyState() {
   return (
@@ -14,11 +14,11 @@ function LibraryEmptyState() {
         No generations yet
       </h2>
       <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-        Your completed try-on images will appear here. Head to the Studio to
+        Completed try-ons and studio portraits will appear here. Open an app to
         create your first one.
       </p>
-      <Link href={APP_ROUTES.studio} className="mt-6">
-        <Button>Go to Studio</Button>
+      <Link href={APP_ROUTES.apps} className="mt-6">
+        <Button>Go to Apps</Button>
       </Link>
     </div>
   );
@@ -33,16 +33,16 @@ export function LibraryView() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useLibraryGenerations();
+  } = useLibraryItems();
 
-  const generations = data?.pages.flatMap((page) => page.items) ?? [];
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          All of your completed try-on generations.
+          Your completed try-ons and model portraits.
         </p>
       </div>
 
@@ -61,13 +61,13 @@ export function LibraryView() {
             Try again
           </Button>
         </div>
-      ) : generations.length === 0 ? (
+      ) : items.length === 0 ? (
         <LibraryEmptyState />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {generations.map((generation) => (
-              <LibraryCard key={generation.id} generation={generation} />
+            {items.map((item) => (
+              <LibraryCard key={`${item.kind}-${item.id}`} item={item} />
             ))}
           </div>
 

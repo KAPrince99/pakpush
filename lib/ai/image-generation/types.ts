@@ -10,11 +10,22 @@ export type TryOnRequest = {
   prompt: string;
 };
 
-export type TryOnResult = {
+export type StudioPortraitRequest = {
+  sourceImage: ImageInput;
+  prompt: string;
+};
+
+export type ImageGenerationResult = {
   imageBuffer: Buffer;
   contentType: string;
 };
 
+/** @deprecated Prefer ImageGenerationResult */
+export type TryOnResult = ImageGenerationResult;
+
 export interface ImageGenerationProvider {
-  generateTryOn(request: TryOnRequest): Promise<TryOnResult>;
+  generateTryOn(request: TryOnRequest): Promise<ImageGenerationResult>;
+  generateStudioPortrait(
+    request: StudioPortraitRequest,
+  ): Promise<ImageGenerationResult>;
 }

@@ -1,38 +1,62 @@
 import Image from "next/image";
 import Link from "next/link";
 import { APP_ROUTES } from "@/features/auth/constants";
-import { getGenerationOutputs } from "@/features/generations/get-generation-outputs";
 import {
   formatGenerationDate,
   getGenerationModelName,
   getGenerationProductName,
 } from "@/features/library/utils";
-import type { Generation } from "@/types/generation";
+import type { LibraryItem } from "@/features/library/types";
 
 type LibraryCardProps = {
-  generation: Generation;
+  item: LibraryItem;
 };
 
-export function LibraryCard({ generation }: LibraryCardProps) {
-  const output = getGenerationOutputs(generation)[0];
+export function LibraryCard({ item }: LibraryCardProps) {
+  const createdAt = formatGenerationDate(item.created_at);
+  const href = `${APP_ROUTES.library}/${item.kind}/${item.id}`;
 
-  if (!output) {
-    return null;
+  if (item.kind === "model") {
+    return (
+      <Link
+        href={href}
+        aria-label="View studio model portrait"
+        className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white text-left transition-all hover:border-zinc-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600"
+      >
+        <div className="relative aspect-[3/4] bg-zinc-100 dark:bg-zinc-900">
+          <Image
+            src={item.output_url}
+            alt="Studio model portrait"
+            fill
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
+        <div className="flex flex-col gap-0.5 border-t border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
+          <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            Studio portrait
+          </p>
+          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+            Model Generation
+            {createdAt ? ` \u00b7 ${createdAt}` : ""}
+          </p>
+        </div>
+      </Link>
+    );
   }
 
-  const productName = getGenerationProductName(generation);
-  const modelName = getGenerationModelName(generation);
-  const createdAt = formatGenerationDate(generation.created_at);
+  const productName = getGenerationProductName(item.generation);
+  const modelName = getGenerationModelName(item.generation);
 
   return (
     <Link
-      href={`${APP_ROUTES.library}/${generation.id}`}
+      href={href}
       aria-label={`View ${productName} try-on`}
       className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white text-left transition-all hover:border-zinc-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600"
     >
       <div className="relative aspect-[3/4] bg-zinc-100 dark:bg-zinc-900">
         <Image
-          src={output.url}
+          src={item.output_url}
           alt={`${productName} try-on`}
           fill
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"

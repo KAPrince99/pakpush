@@ -7,7 +7,7 @@ import { APP_ROUTES } from "@/features/auth/constants";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { label: "Studio", href: APP_ROUTES.studio },
+  { label: "All Tools", href: APP_ROUTES.apps },
   { label: "Library", href: APP_ROUTES.library },
 ] as const;
 
@@ -19,7 +19,7 @@ export function AppHeader() {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
         <div className="flex items-center gap-6 sm:gap-8">
           <Link
-            href={APP_ROUTES.studio}
+            href={APP_ROUTES.apps}
             className="cursor-pointer text-lg font-semibold tracking-tight"
           >
             PakStudios

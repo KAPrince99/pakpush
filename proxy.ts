@@ -5,7 +5,12 @@ import {
   AUTH_ROUTES,
 } from "@/features/auth/constants";
 
-const isProtectedRoute = createRouteMatcher(["/studio(.*)", "/library(.*)"]);
+const isProtectedRoute = createRouteMatcher([
+  "/apps(.*)",
+  "/studio(.*)",
+  "/library(.*)",
+  "/models(.*)",
+]);
 const isAuthRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
 
 export default clerkMiddleware(async (auth, request) => {
@@ -13,7 +18,7 @@ export default clerkMiddleware(async (auth, request) => {
   const { pathname } = request.nextUrl;
 
   if (userId && (pathname === APP_ROUTES.home || isAuthRoute(request))) {
-    return NextResponse.redirect(new URL(APP_ROUTES.studio, request.url));
+    return NextResponse.redirect(new URL(APP_ROUTES.apps, request.url));
   }
 
   if (isProtectedRoute(request)) {

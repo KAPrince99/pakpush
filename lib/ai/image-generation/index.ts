@@ -9,7 +9,9 @@ export function getImageGenerationProvider(): ImageGenerationProvider {
 
 export type {
   ImageGenerationProvider,
+  ImageGenerationResult,
   ImageInput,
+  StudioPortraitRequest,
   TryOnRequest,
   TryOnResult,
 } from "@/lib/ai/image-generation/types";
