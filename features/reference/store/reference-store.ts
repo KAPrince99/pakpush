@@ -1,0 +1,106 @@
+import { create } from "zustand";
+import type { UploadedModel } from "@/features/models/types";
+import { hasActiveModel } from "@/features/models/get-active-model";
+import {
+  DEFAULT_REFERENCE_STEP,
+  type ReferenceStepId,
+} from "@/features/reference/constants";
+import type { UploadedReference } from "@/features/reference/types";
+
+type ReferenceStore = {
+  activeStep: ReferenceStepId;
+  reference: UploadedReference | null;
+  selectedProductId: string | null;
+  selectedModelId: string | null;
+  uploadedModel: UploadedModel | null;
+  activeGenerationId: string | null;
+  changePrompt: string;
+  setActiveStep: (step: ReferenceStepId) => void;
+  setReference: (reference: UploadedReference) => void;
+  clearReference: () => void;
+  setSelectedProductId: (productId: string) => void;
+  clearSelectedProduct: () => void;
+  setSelectedModelId: (modelId: string) => void;
+  setUploadedModel: (model: UploadedModel) => void;
+  clearSelectedModel: () => void;
+  setActiveGenerationId: (generationId: string | null) => void;
+  setChangePrompt: (prompt: string) => void;
+};
+
+function revokeBlobPreview(url: string | undefined) {
+  if (url?.startsWith("blob:")) {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export const useReferenceStore = create<ReferenceStore>((set, get) => ({
+  activeStep: DEFAULT_REFERENCE_STEP,
+  reference: null,
+  selectedProductId: null,
+  selectedModelId: null,
+  uploadedModel: null,
+  activeGenerationId: null,
+  changePrompt: "",
+  setActiveStep: (step) => set({ activeStep: step }),
+  setReference: (reference) => {
+    revokeBlobPreview(get().reference?.previewUrl);
+    set({ reference });
+  },
+  clearReference: () => {
+    revokeBlobPreview(get().reference?.previewUrl);
+    set({ reference: null });
+  },
+  setSelectedProductId: (productId) => set({ selectedProductId: productId }),
+  clearSelectedProduct: () => set({ selectedProductId: null }),
+  setSelectedModelId: (modelId) => {
+    revokeBlobPreview(get().uploadedModel?.previewUrl);
+    set({
+      selectedModelId: modelId,
+      uploadedModel: null,
+    });
+  },
+  setUploadedModel: (model) => {
+    revokeBlobPreview(get().uploadedModel?.previewUrl);
+    set({
+      uploadedModel: model,
+      selectedModelId: null,
+    });
+  },
+  clearSelectedModel: () => {
+    revokeBlobPreview(get().uploadedModel?.previewUrl);
+    set({
+      selectedModelId: null,
+      uploadedModel: null,
+    });
+  },
+  setActiveGenerationId: (generationId) =>
+    set({ activeGenerationId: generationId }),
+  setChangePrompt: (prompt) => set({ changePrompt: prompt }),
+}));
+
+export const selectHasReference = (state: ReferenceStore) =>
+  state.reference !== null;
+
+export const selectHasSelectedProduct = (state: ReferenceStore) =>
+  state.selectedProductId !== null;
+
+export const selectHasActiveModel = (state: ReferenceStore) =>
+  hasActiveModel(state);
+
+export const selectCanGenerate = (state: ReferenceStore) =>
+  state.reference !== null &&
+  state.selectedProductId !== null &&
+  hasActiveModel(state);
+
+export const selectCanAdvanceFromStep = (state: ReferenceStore) => {
+  switch (state.activeStep) {
+    case "reference":
+      return state.reference !== null;
+    case "model":
+      return hasActiveModel(state);
+    case "product":
+      return state.selectedProductId !== null;
+    default:
+      return false;
+  }
+};

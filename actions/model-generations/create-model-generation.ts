@@ -21,15 +21,27 @@ export async function createModelGenerationAction(
   return runAction(async () => {
     const user = await syncCurrentUser();
     const parsed = createModelGenerationActionInputSchema.parse(input);
-    const file = parsed.sourceFile;
-    const buffer = Buffer.from(await file.arrayBuffer());
 
-    const { publicUrl } = await uploadModelImage(user.id, buffer, {
-      contentType: file.type || "image/jpeg",
-    });
+    const uploadedUrls: string[] = [];
+
+    for (const file of parsed.sourceFiles) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const { publicUrl } = await uploadModelImage(user.id, buffer, {
+        contentType: file.type || "image/jpeg",
+      });
+      uploadedUrls.push(publicUrl);
+    }
+
+    const primaryUrl = uploadedUrls[0];
+
+    if (!primaryUrl) {
+      throw new Error("Upload at least one photo.");
+    }
 
     const generation = await createModelGeneration(user.id, {
-      sourceImageUrl: publicUrl,
+      sourceImageUrl: primaryUrl,
+      sourceImageUrls: uploadedUrls,
+      userPrompt: parsed.userPrompt,
     });
 
     if (getGenerationMode() === "dummy") {

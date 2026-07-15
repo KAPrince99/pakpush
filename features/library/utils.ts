@@ -1,29 +1,43 @@
 import { getModelById } from "@/features/models/catalog";
 import { getProductById } from "@/features/products/catalog";
-import type { Generation } from "@/types/generation";
+import type { ModelSource } from "@/types/generation";
 
-export function getGenerationProductName(generation: Generation): string {
+type ProductRefLike = {
+  product_ref: string;
+};
+
+type ModelRefLike = {
+  model_source: ModelSource;
+  model_ref: string;
+  model_image_url: string;
+};
+
+export function getGenerationProductName(generation: ProductRefLike): string {
   return getProductById(generation.product_ref)?.name ?? "Product";
 }
 
-export function getGenerationModelName(generation: Generation): string {
+export function getGenerationModelName(generation: ModelRefLike): string {
   if (generation.model_source === "upload") {
     return "Custom model";
   }
 
-  return getModelById(generation.model_ref)?.name ?? "Preset model";
+  return getModelById(generation.model_ref)?.name ?? "Your model";
 }
 
-export function getGenerationModelImage(generation: Generation): string | null {
+export function getGenerationModelImage(
+  generation: ModelRefLike,
+): string | null {
   if (generation.model_source === "upload") {
     return generation.model_image_url;
   }
 
-  return getModelById(generation.model_ref)?.imageUrl ?? null;
+  return (
+    getModelById(generation.model_ref)?.imageUrl ?? generation.model_image_url
+  );
 }
 
 export function getGenerationProductImage(
-  generation: Generation,
+  generation: ProductRefLike,
 ): string | null {
   return getProductById(generation.product_ref)?.imageUrl ?? null;
 }

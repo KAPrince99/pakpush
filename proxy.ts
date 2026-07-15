@@ -10,6 +10,7 @@ const isProtectedRoute = createRouteMatcher([
   "/studio(.*)",
   "/library(.*)",
   "/models(.*)",
+  "/reference(.*)",
 ]);
 const isAuthRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
 

@@ -3,11 +3,12 @@
 import { modelGenerationIdSchema } from "@/schemas/model-generation/model-generation.schema";
 import { getModelGenerationById } from "@/services/model-generations";
 import { getGenerationById } from "@/services/generations";
+import { getReferenceGenerationById } from "@/services/reference-generations";
 import { syncCurrentUser } from "@/services/users/user.service";
-import type { LibraryItem } from "@/features/library/types";
+import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 
 export async function getLibraryItemQuery(
-  kind: "try-on" | "model",
+  kind: LibraryItemKind,
   id: string,
 ): Promise<LibraryItem> {
   const user = await syncCurrentUser();
@@ -26,6 +27,23 @@ export async function getLibraryItemQuery(
       created_at: generation.created_at,
       output_url: generation.output_url,
       source_image_url: generation.source_image_url,
+      generation,
+    };
+  }
+
+  if (kind === "reference") {
+    const generation = await getReferenceGenerationById(parsedId, user.id);
+
+    if (!generation?.output_url) {
+      throw new Error("Reference generation not found.");
+    }
+
+    return {
+      kind: "reference",
+      id: generation.id,
+      created_at: generation.created_at,
+      output_url: generation.output_url,
+      reference_image_url: generation.reference_image_url,
       generation,
     };
   }

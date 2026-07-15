@@ -13,6 +13,23 @@ export const MODEL_CATALOG: Model[] = [
   { id: "zoya", name: "Zoya", imageUrl: "/models/Zoya.png" },
 ];
 
+let userModelCatalog: Model[] = [];
+
+export function setUserModelCatalog(models: Model[]) {
+  userModelCatalog = models;
+}
+
+export function getUserModelCatalog(): Model[] {
+  return userModelCatalog;
+}
+
+export function getMergedModelCatalog(): Model[] {
+  return [...MODEL_CATALOG, ...userModelCatalog];
+}
+
 export function getModelById(modelId: string): Model | undefined {
-  return MODEL_CATALOG.find((model) => model.id === modelId);
+  return (
+    MODEL_CATALOG.find((model) => model.id === modelId) ??
+    userModelCatalog.find((model) => model.id === modelId)
+  );
 }

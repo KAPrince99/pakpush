@@ -14,7 +14,8 @@ import { libraryKeys } from "@/lib/query/keys";
 export function useModelStudioGenerate() {
   const queryClient = useQueryClient();
   const hasSource = useModelGenerationStore(selectHasSource);
-  const source = useModelGenerationStore((state) => state.source);
+  const sources = useModelGenerationStore((state) => state.sources);
+  const changePrompt = useModelGenerationStore((state) => state.changePrompt);
   const activeGenerationId = useModelGenerationStore(
     (state) => state.activeGenerationId,
   );
@@ -30,6 +31,7 @@ export function useModelStudioGenerate() {
     (activeGeneration ? isGenerationActive(activeGeneration.status) : false);
 
   const canStart = hasSource && !isGenerating;
+  const userPrompt = changePrompt.trim() || undefined;
 
   useEffect(() => {
     if (activeGeneration?.status === "completed") {
@@ -38,12 +40,15 @@ export function useModelStudioGenerate() {
   }, [activeGeneration?.status, queryClient]);
 
   function startGeneration() {
-    if (!canStart || !source) {
+    if (!canStart || sources.length === 0) {
       return;
     }
 
     createGeneration.mutate(
-      { sourceFile: source.file },
+      {
+        sourceFiles: sources.map((source) => source.file),
+        userPrompt,
+      },
       {
         onSuccess: (generation) => {
           setActiveGenerationId(generation.id);

@@ -44,6 +44,14 @@ export function buildModelUploadPath(userId: string, fileId: string, extension: 
   return `${userId}/uploads/${fileId}.${extension}`;
 }
 
+export function buildUserModelPresetPath(
+  userId: string,
+  slug: string,
+  extension: string,
+) {
+  return `${userId}/presets/${slug}.${extension}`;
+}
+
 export function buildOutputPath(userId: string, generationId: string, extension: string) {
   return `${userId}/${generationId}/output.${extension}`;
 }
@@ -135,6 +143,23 @@ export async function uploadGenerationOutput(
 ) {
   const extension = options.extension ?? extensionFromContentType(options.contentType);
   const path = buildOutputPath(userId, generationId, extension);
+
+  const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
+
+  return {
+    path,
+    publicUrl,
+  };
+}
+
+export async function uploadUserModelPreset(
+  userId: string,
+  slug: string,
+  body: UploadBody,
+  options: UploadOptions,
+) {
+  const extension = options.extension ?? extensionFromContentType(options.contentType);
+  const path = buildUserModelPresetPath(userId, slug, extension);
 
   const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
 

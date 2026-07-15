@@ -16,11 +16,17 @@ import {
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
+import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-delete-reference-generation";
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
 import { useOpenInStudio } from "@/hooks/studio/use-open-in-studio";
+import { useOpenModelPortraitInStudio } from "@/hooks/studio/use-open-model-portrait-in-studio";
+import { useAddUserModelFromGeneration } from "@/hooks/user-models/use-add-user-model-from-generation";
+import { useUserModels } from "@/hooks/user-models/use-user-models";
+import { USER_MODEL_NAME_MAX_LENGTH } from "@/schemas/user-models/user-model.schema";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
+import type { ReferenceGeneration } from "@/types/reference-generation";
 
 function buildDownloadFilename(label: string, url: string): string {
   const extension = url.split("?")[0].split(".").pop() || "webp";
@@ -275,14 +281,35 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
 function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
   const router = useRouter();
   const deleteModelGeneration = useDeleteModelGeneration();
+  const addUserModel = useAddUserModelFromGeneration();
+  const { data: userModels } = useUserModels();
+  const {
+    openModelPortraitInStudio,
+    isPreparing,
+    error: openError,
+  } = useOpenModelPortraitInStudio();
   const {
     download,
     isDownloading,
     error: downloadError,
   } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [modelName, setModelName] = useState("");
+  const [savedModelId, setSavedModelId] = useState<string | null>(null);
   const createdAt = formatGenerationDate(generation.created_at);
   const outputUrl = generation.output_url;
+
+  const existingSaved = userModels?.find(
+    (model) => model.source_model_generation_id === generation.id,
+  );
+  const activeSavedId = savedModelId ?? existingSaved?.id ?? null;
+  const activeSavedName = existingSaved?.name ?? modelName;
+
+  const canAdd =
+    Boolean(outputUrl) &&
+    generation.status === "completed" &&
+    !activeSavedId;
+
 
   function handleConfirmDelete() {
     deleteModelGeneration.mutate(generation.id, {
@@ -290,6 +317,25 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
         router.push(APP_ROUTES.library);
       },
     });
+  }
+
+  function handleAddToModels() {
+    if (!canAdd) {
+      return;
+    }
+
+    addUserModel.mutate(
+      {
+        modelGenerationId: generation.id,
+        name: modelName,
+      },
+      {
+        onSuccess: (userModel) => {
+          setSavedModelId(userModel.id);
+          setModelName(userModel.name);
+        },
+      },
+    );
   }
 
   return (
@@ -338,13 +384,73 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
           </div>
         </div>
 
+        {canAdd || activeSavedId ? (
+          <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                Save as model
+              </p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                Name this portrait to reuse it in Try-On and Reference.
+              </p>
+            </div>
+            {activeSavedId ? (
+              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                Saved as {activeSavedName}
+              </p>
+            ) : (
+              <>
+                <label className="block">
+                  <span className="sr-only">Model name</span>
+                  <input
+                    type="text"
+                    value={modelName}
+                    onChange={(event) => setModelName(event.target.value)}
+                    maxLength={USER_MODEL_NAME_MAX_LENGTH}
+                    placeholder="e.g. Trains"
+                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500"
+                  />
+                </label>
+                <Button
+                  className="w-full"
+                  onClick={handleAddToModels}
+                  disabled={
+                    addUserModel.isPending || modelName.trim().length === 0
+                  }
+                >
+                  {addUserModel.isPending ? "Saving..." : "Add to models"}
+                </Button>
+                {addUserModel.isError ? (
+                  <p className="text-xs text-red-600 dark:text-red-400">
+                    {addUserModel.error.message}
+                  </p>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
+
         <div className="mt-auto space-y-2">
-          <Link
-            href={APP_ROUTES.models}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-          >
-            Open Model Generation
-          </Link>
+          {outputUrl ? (
+            <Button
+              className="w-full"
+              onClick={() =>
+                openModelPortraitInStudio({
+                  imageUrl: outputUrl,
+                  modelId: activeSavedId ?? undefined,
+                  name: activeSavedName.trim() || "Studio portrait",
+                })
+              }
+              disabled={isPreparing}
+            >
+              {isPreparing ? "Opening..." : "Open in Studio"}
+            </Button>
+          ) : null}
+          {openError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {openError}
+            </p>
+          ) : null}
           {outputUrl ? (
             <Button
               variant="secondary"
@@ -396,9 +502,179 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
   );
 }
 
+function ReferenceDetailContent({
+  generation,
+}: {
+  generation: ReferenceGeneration;
+}) {
+  const router = useRouter();
+  const deleteReferenceGeneration = useDeleteReferenceGeneration();
+  const {
+    download,
+    isDownloading,
+    error: downloadError,
+  } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+  const productName = getGenerationProductName(generation);
+  const productImage = getGenerationProductImage(generation);
+  const modelName = getGenerationModelName(generation);
+  const modelImage = getGenerationModelImage(generation);
+  const isUploadedModel = generation.model_source === "upload";
+  const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
+
+  function handleConfirmDelete() {
+    deleteReferenceGeneration.mutate(generation.id, {
+      onSuccess: () => {
+        router.push(APP_ROUTES.library);
+      },
+    });
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+        {outputUrl ? (
+          <Image
+            src={outputUrl}
+            alt={`${productName} reference shot`}
+            fill
+            sizes="(min-width: 1024px) 60vw, 100vw"
+            className="object-contain"
+            priority
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            This generation has no output image.
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+            Reference
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            {productName}
+          </h1>
+          {createdAt ? (
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              Generated {createdAt}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <AssetThumb
+              src={generation.reference_image_url}
+              alt="Reference photo"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                Reference
+              </p>
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                Scene lock
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <AssetThumb src={modelImage} alt={modelName} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                Model
+              </p>
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                {modelName}
+              </p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                {isUploadedModel ? "Uploaded model" : "Preset model"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <AssetThumb src={productImage} alt={productName} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                Product
+              </p>
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                {productName}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-auto space-y-2">
+          <Link
+            href={APP_ROUTES.reference}
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          >
+            Open Reference
+          </Link>
+          {outputUrl ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(
+                  outputUrl,
+                  buildDownloadFilename(productName, outputUrl),
+                )
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Delete generation
+          </Button>
+        </div>
+      </aside>
+
+      {isConfirmingDelete ? (
+        <DeleteConfirmDialog
+          isDeleting={deleteReferenceGeneration.isPending}
+          error={
+            deleteReferenceGeneration.isError
+              ? "Unable to delete this generation. Please try again."
+              : null
+          }
+          onCancel={() => {
+            if (!deleteReferenceGeneration.isPending) {
+              deleteReferenceGeneration.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
     return <ModelDetailContent generation={item.generation} />;
+  }
+
+  if (item.kind === "reference") {
+    return <ReferenceDetailContent generation={item.generation} />;
   }
 
   return <TryOnDetailContent generation={item.generation} />;

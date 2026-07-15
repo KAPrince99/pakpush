@@ -11,7 +11,17 @@ export type TryOnRequest = {
 };
 
 export type StudioPortraitRequest = {
-  sourceImage: ImageInput;
+  /** Catalog look guide only — not the subject’s identity. */
+  styleReferenceImage: ImageInput;
+  /** One or more photos of the real person. */
+  sourceImages: ImageInput[];
+  prompt: string;
+};
+
+export type ReferenceTryOnRequest = {
+  referenceImage: ImageInput;
+  modelImage: ImageInput;
+  productImage: ImageInput;
   prompt: string;
 };
 
@@ -27,5 +37,8 @@ export interface ImageGenerationProvider {
   generateTryOn(request: TryOnRequest): Promise<ImageGenerationResult>;
   generateStudioPortrait(
     request: StudioPortraitRequest,
+  ): Promise<ImageGenerationResult>;
+  generateReferenceTryOn(
+    request: ReferenceTryOnRequest,
   ): Promise<ImageGenerationResult>;
 }

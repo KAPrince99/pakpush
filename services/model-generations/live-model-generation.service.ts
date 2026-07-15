@@ -1,5 +1,8 @@
 import "server-only";
 
+import {
+  MODEL_GENERATION_STYLE_REFERENCE_URL,
+} from "@/features/model-generation/constants";
 import { buildStudioPortraitPrompt } from "@/features/model-generation/prompt";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import { AppError, logServerError } from "@/lib/errors";
@@ -9,6 +12,7 @@ import {
   markModelGenerationCompleted,
   markModelGenerationFailed,
   markModelGenerationProcessing,
+  resolveModelGenerationSourceUrls,
 } from "@/services/model-generations/model-generation.service";
 import { uploadGenerationOutput } from "@/services/storage";
 import type { ModelGeneration } from "@/types/model-generation";
@@ -25,14 +29,22 @@ export async function processLiveModelGeneration(
 
     await markModelGenerationProcessing(generation.id);
 
-    const sourceImage = await resolveImageInput(
-      generation.source_image_url,
-      "source.png",
+    const sourceUrls = resolveModelGenerationSourceUrls(generation);
+    const [styleReferenceImage, ...sourceImages] = await Promise.all([
+      resolveImageInput(MODEL_GENERATION_STYLE_REFERENCE_URL, "style.png"),
+      ...sourceUrls.map((url, index) =>
+        resolveImageInput(url, `identity-${index + 1}.png`),
+      ),
+    ]);
+
+    const prompt = buildStudioPortraitPrompt(
+      sourceImages.length,
+      generation.user_prompt,
     );
-    const prompt = buildStudioPortraitPrompt();
     const provider = getImageGenerationProvider();
     const result = await provider.generateStudioPortrait({
-      sourceImage,
+      styleReferenceImage,
+      sourceImages,
       prompt,
     });
 
@@ -50,7 +62,10 @@ export async function processLiveModelGeneration(
         ? error.message
         : "Model generation failed unexpectedly.";
 
-    logServerError(error, "liveModelGenerationService.processLiveModelGeneration");
+    logServerError(
+      error,
+      "liveModelGenerationService.processLiveModelGeneration",
+    );
 
     return markModelGenerationFailed(generationId, message);
   }

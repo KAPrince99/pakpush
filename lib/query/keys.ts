@@ -23,9 +23,20 @@ export const modelGenerationKeys = {
     [...modelGenerationKeys.all, "detail", generationId] as const,
 };
 
+export const referenceGenerationKeys = {
+  all: ["reference-generations"] as const,
+  detail: (generationId: string) =>
+    [...referenceGenerationKeys.all, "detail", generationId] as const,
+};
+
 export const libraryKeys = {
   all: ["library"] as const,
   list: () => [...libraryKeys.all, "list"] as const,
   detail: (kind: string, id: string) =>
     [...libraryKeys.all, "detail", kind, id] as const,
+};
+
+export const userModelKeys = {
+  all: ["user-models"] as const,
+  list: () => [...userModelKeys.all, "list"] as const,
 };

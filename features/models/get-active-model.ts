@@ -33,5 +33,5 @@ export function getActiveModel(state: ModelSelectionState): ActiveModel | null {
 }
 
 export function hasActiveModel(state: ModelSelectionState): boolean {
-  return getActiveModel(state) !== null;
+  return state.uploadedModel !== null || state.selectedModelId !== null;
 }

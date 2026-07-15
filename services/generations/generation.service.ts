@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getModelById } from "@/features/models/catalog";
 import { getProductById } from "@/features/products/catalog";
 import { GENERATION_LIST_DEFAULT_LIMIT } from "@/features/generations/constants";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -9,6 +8,7 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
+import { resolvePresetModel } from "@/services/user-models";
 import {
   createGenerationSchema,
   listGenerationsSchema,
@@ -25,21 +25,10 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-function resolveModelImageUrl(input: CreateGenerationInput): string {
-  if (input.modelSource === "upload") {
-    return input.modelImageUrl;
-  }
-
-  const model = getModelById(input.modelRef);
-
-  if (!model) {
-    throw AppError.validation("Selected model was not found.");
-  }
-
-  return model.imageUrl;
-}
-
-function validateGenerationInput(input: CreateGenerationInput) {
+async function validateGenerationInput(
+  userId: string,
+  input: CreateGenerationInput,
+) {
   const parsed = createGenerationSchema.parse(input);
 
   const product = getProductById(parsed.productRef);
@@ -48,21 +37,23 @@ function validateGenerationInput(input: CreateGenerationInput) {
     throw AppError.validation("Selected product was not found.");
   }
 
-  if (parsed.modelSource === "preset" && !getModelById(parsed.modelRef)) {
-    throw AppError.validation("Selected model was not found.");
+  if (parsed.modelSource === "preset") {
+    const model = await resolvePresetModel(userId, parsed.modelRef);
+
+    return {
+      ...parsed,
+      modelImageUrl: model.imageUrl,
+    };
   }
 
-  return {
-    ...parsed,
-    modelImageUrl: resolveModelImageUrl(parsed),
-  };
+  return parsed;
 }
 
 export async function createGeneration(
   userId: string,
   input: CreateGenerationInput,
 ): Promise<Generation> {
-  const validated = validateGenerationInput(input);
+  const validated = await validateGenerationInput(userId, input);
   const supabase = createAdminSupabaseClient();
 
   const payload: GenerationInsert = {

@@ -8,6 +8,9 @@ import type { ImageInput } from "@/lib/ai/image-generation/types";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 
+/** Long-edge cap for people/style photos sent to OpenAI (keeps payload small). */
+const DEFAULT_EDIT_MAX_EDGE = 1536;
+
 function isRemoteUrl(source: string): boolean {
   return source.startsWith("http://") || source.startsWith("https://");
 }
@@ -29,25 +32,65 @@ async function loadRawBytes(source: string): Promise<Buffer> {
   return readFile(filePath);
 }
 
+export type ResolveImageOptions = {
+  /**
+   * Long-edge pixel cap. Omit to keep native size (product packshots).
+   * Default for edit-ready photos: 1536.
+   */
+  maxEdge?: number;
+  /** Prefer jpeg for multi-image requests to cut upload size. */
+  format?: "jpeg" | "png";
+  jpegQuality?: number;
+};
+
 /**
  * Normalizes any source (local public asset or remote URL, incl. AVIF) into a
- * PNG buffer the OpenAI edits endpoint accepts (png/webp/jpg only).
+ * buffer the OpenAI edits endpoint accepts (png/webp/jpg only).
  *
- * Product packshots are kept full-bleed — shrinking/padding them weakens product
- * identity and causes the model to invent a different frame.
+ * People / style photos are downscaled + jpeg-compressed by default so
+ * multi-image model-gen requests do not blow the socket mid-upload.
+ * Product packshots stay full-bleed PNG — shrinking them hurts SKU fidelity.
  */
 export async function resolveImageInput(
   source: string,
   filename: string,
+  options: ResolveImageOptions = {},
 ): Promise<ImageInput> {
+  const format = options.format ?? "jpeg";
+  const maxEdge = options.maxEdge ?? DEFAULT_EDIT_MAX_EDGE;
+  const jpegQuality = options.jpegQuality ?? 85;
+
   try {
     const raw = await loadRawBytes(source);
-    const data = await sharp(raw).png().toBuffer();
+    let pipeline = sharp(raw).rotate();
+
+    if (maxEdge > 0) {
+      pipeline = pipeline.resize({
+        width: maxEdge,
+        height: maxEdge,
+        fit: "inside",
+        withoutEnlargement: true,
+      });
+    }
+
+    if (format === "png") {
+      const data = await pipeline.png().toBuffer();
+      const pngName = filename.replace(/\.[^.]+$/, "") + ".png";
+
+      return {
+        data,
+        contentType: "image/png",
+        filename: pngName,
+      };
+    }
+
+    const data = await pipeline.jpeg({ quality: jpegQuality, mozjpeg: true }).toBuffer();
+    const jpegName = filename.replace(/\.[^.]+$/, "") + ".jpg";
 
     return {
       data,
-      contentType: "image/png",
-      filename,
+      contentType: "image/jpeg",
+      filename: jpegName,
     };
   } catch (error) {
     if (error instanceof AppError) {
@@ -68,8 +111,15 @@ export async function resolveTryOnImages(params: {
   productImageUrl: string;
 }): Promise<{ modelImage: ImageInput; productImage: ImageInput }> {
   const [modelImage, productImage] = await Promise.all([
-    resolveImageInput(params.modelImageUrl, "model.png"),
-    resolveImageInput(params.productImageUrl, "product.png"),
+    resolveImageInput(params.modelImageUrl, "model.jpg", {
+      maxEdge: DEFAULT_EDIT_MAX_EDGE,
+      format: "jpeg",
+    }),
+    // Keep packshots sharp and full-bleed — do not downscale for product fidelity.
+    resolveImageInput(params.productImageUrl, "product.png", {
+      maxEdge: 0,
+      format: "png",
+    }),
   ]);
 
   return { modelImage, productImage };

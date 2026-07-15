@@ -28,27 +28,27 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     thumbnailAlt: "Campaign try-on with mirrored orange sports glasses",
   },
   {
+    id: "reference",
+    title: "Reference",
+    description:
+      "Lock a fashion photo’s scene, drop in your model, and put your glasses on them.",
+    href: APP_ROUTES.reference,
+    status: "live",
+    featured: true,
+    accentClassName: "from-stone-600 to-stone-800",
+    thumbnailSrc: "/landing/proof-2.png",
+    thumbnailAlt: "Reference-guided fashion image",
+  },
+  {
     id: "model-generation",
     title: "Model Generation",
     description:
       "Upload a photo and generate a studio-ready model portrait for your campaigns.",
     href: APP_ROUTES.models,
     status: "live",
-    featured: true,
     accentClassName: "from-zinc-700 to-zinc-900",
     thumbnailSrc: "/models/Amani.png",
     thumbnailAlt: "Studio model portrait",
-  },
-  {
-    id: "reference",
-    title: "Reference",
-    description:
-      "Generate new images guided by a reference photo. Coming soon.",
-    href: "#",
-    status: "coming_soon",
-    accentClassName: "from-stone-600 to-stone-800",
-    thumbnailSrc: "/landing/proof-2.png",
-    thumbnailAlt: "Reference-guided fashion image",
   },
 ];
 

@@ -59,6 +59,8 @@ export type Database = {
           id: string;
           user_id: string;
           source_image_url: string;
+          source_image_urls: string[] | null;
+          user_prompt: string | null;
           status: Database["public"]["Enums"]["generation_status"];
           output_url: string | null;
           error: string | null;
@@ -70,6 +72,8 @@ export type Database = {
           id?: string;
           user_id: string;
           source_image_url: string;
+          source_image_urls?: string[] | null;
+          user_prompt?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
           output_url?: string | null;
           error?: string | null;
@@ -81,6 +85,8 @@ export type Database = {
           id?: string;
           user_id?: string;
           source_image_url?: string;
+          source_image_urls?: string[] | null;
+          user_prompt?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
           output_url?: string | null;
           error?: string | null;
@@ -91,6 +97,106 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "model_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_models: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          slug: string;
+          image_url: string;
+          source_model_generation_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          slug: string;
+          image_url: string;
+          source_model_generation_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          slug?: string;
+          image_url?: string;
+          source_model_generation_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_models_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reference_generations: {
+        Row: {
+          id: string;
+          user_id: string;
+          reference_image_url: string;
+          product_ref: string;
+          model_ref: string;
+          model_source: Database["public"]["Enums"]["model_source"];
+          model_image_url: string;
+          user_prompt: string | null;
+          status: Database["public"]["Enums"]["generation_status"];
+          output_url: string | null;
+          error: string | null;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          reference_image_url: string;
+          product_ref: string;
+          model_ref: string;
+          model_source: Database["public"]["Enums"]["model_source"];
+          model_image_url: string;
+          user_prompt?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          output_url?: string | null;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          reference_image_url?: string;
+          product_ref?: string;
+          model_ref?: string;
+          model_source?: Database["public"]["Enums"]["model_source"];
+          model_image_url?: string;
+          user_prompt?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          output_url?: string | null;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reference_generations_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";

@@ -1,8 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { ModelGenerationChangePrompt } from "@/features/model-generation/components/model-generation-change-prompt";
 import { ModelGenerationUploadZone } from "@/features/model-generation/components/model-generation-upload-zone";
 import {
+  MODEL_GENERATION_MAX_SOURCE_PHOTOS,
+} from "@/features/model-generation/constants";
+import {
+  selectCanAddMoreSources,
   selectHasSource,
   useModelGenerationStore,
 } from "@/features/model-generation/store/model-generation-store";
@@ -21,8 +26,10 @@ function downloadFilename(generationId: string) {
 
 export function ModelGenerationWorkspace() {
   const hasSource = useModelGenerationStore(selectHasSource);
-  const source = useModelGenerationStore((state) => state.source);
-  const clearSource = useModelGenerationStore((state) => state.clearSource);
+  const sources = useModelGenerationStore((state) => state.sources);
+  const canAddMore = useModelGenerationStore(selectCanAddMoreSources);
+  const removeSource = useModelGenerationStore((state) => state.removeSource);
+  const clearSources = useModelGenerationStore((state) => state.clearSources);
   const {
     activeGeneration,
     canStart,
@@ -63,43 +70,75 @@ export function ModelGenerationWorkspace() {
             Model Generation
           </h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Upload a photo to generate a studio-ready model portrait.
+            Upload one or more photos of the same person. We match studio catalog
+            quality — not the style model&apos;s face.
           </p>
         </div>
 
-        {hasSource && source ? (
+        {hasSource ? (
           <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-            <div className="relative min-h-[280px] flex-1 bg-zinc-50 dark:bg-zinc-900/50">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={source.previewUrl}
-                alt={source.fileName}
-                className="absolute inset-0 h-full w-full object-contain p-4"
-              />
+            <div className="grid flex-1 grid-cols-2 gap-3 bg-zinc-50 p-4 dark:bg-zinc-900/50 sm:grid-cols-2">
+              {sources.map((source, index) => (
+                <div
+                  key={`${source.fileName}-${index}`}
+                  className="relative overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={source.previewUrl}
+                    alt={source.fileName}
+                    className="aspect-[3/4] h-full w-full object-contain p-2"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-8">
+                    <p className="truncate text-xs text-white">
+                      {index === 0 ? "Primary · " : ""}
+                      {source.fileName}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 shrink-0 px-2 text-white hover:bg-white/20 hover:text-white"
+                      onClick={() => removeSource(index)}
+                      disabled={isGenerating}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ))}
             </div>
+
             <div className="space-y-3 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {source.fileName}
+                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    {sources.length} of {MODEL_GENERATION_MAX_SOURCE_PHOTOS}{" "}
+                    photos
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Source photo ready for generation.
+                    More angles help lock identity for a catalog-quality portrait.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <ModelGenerationUploadZone variant="replace" />
+                  {canAddMore ? (
+                    <ModelGenerationUploadZone variant="add" />
+                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={clearSource}
+                    onClick={clearSources}
                     disabled={isGenerating}
                   >
-                    Remove
+                    Clear all
                   </Button>
                 </div>
               </div>
+
+              <ModelGenerationChangePrompt
+                mode={showResult ? "regenerate" : "generate"}
+              />
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Button
@@ -183,7 +222,8 @@ export function ModelGenerationWorkspace() {
                   Studio portrait ready
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Download it, or regenerate for another take from the same photo.
+                  Edit the direction on the left, then regenerate for another
+                  take.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -219,8 +259,8 @@ export function ModelGenerationWorkspace() {
             title="Generated model"
             description={
               hasSource
-                ? "Hit Generate model to create a studio portrait from your upload."
-                : "Upload a portrait on the left to get started."
+                ? "Hit Generate model to create a studio portrait from your uploads."
+                : "Upload one or more portraits on the left to get started."
             }
           />
         )}

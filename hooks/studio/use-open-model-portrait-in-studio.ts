@@ -1,0 +1,82 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { APP_ROUTES } from "@/features/auth/constants";
+import { useStudioStore } from "@/features/studio/store/studio-store";
+
+function fileNameFromUrl(url: string): string {
+  const withoutQuery = url.split("?")[0];
+  const last = withoutQuery.split("/").pop();
+
+  return last && last.length > 0 ? last : "model";
+}
+
+async function urlToFile(url: string): Promise<File> {
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("Unable to load the model image.");
+  }
+
+  const blob = await response.blob();
+  const mimeType = blob.type || "image/jpeg";
+
+  return new File([blob], fileNameFromUrl(url), { type: mimeType });
+}
+
+type OpenModelPortraitOptions = {
+  imageUrl: string;
+  /** When set, selects this catalog preset (built-in or saved). */
+  modelId?: string;
+  name?: string;
+};
+
+export function useOpenModelPortraitInStudio() {
+  const router = useRouter();
+  const [isPreparing, setIsPreparing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const setSelectedModelId = useStudioStore(
+    (state) => state.setSelectedModelId,
+  );
+  const setUploadedModel = useStudioStore((state) => state.setUploadedModel);
+  const setActiveStep = useStudioStore((state) => state.setActiveStep);
+  const setActiveGenerationId = useStudioStore(
+    (state) => state.setActiveGenerationId,
+  );
+
+  async function openModelPortraitInStudio(options: OpenModelPortraitOptions) {
+    setError(null);
+    setIsPreparing(true);
+
+    try {
+      if (options.modelId) {
+        setSelectedModelId(options.modelId);
+      } else {
+        const file = await urlToFile(options.imageUrl);
+
+        setUploadedModel({
+          file,
+          previewUrl: options.imageUrl,
+          fileName: options.name ?? file.name,
+          fileSize: file.size,
+          mimeType: file.type,
+        });
+      }
+
+      setActiveGenerationId(null);
+      setActiveStep("product");
+      router.push(APP_ROUTES.studio);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Something went wrong opening this in the Studio.",
+      );
+      setIsPreparing(false);
+    }
+  }
+
+  return { openModelPortraitInStudio, isPreparing, error };
+}

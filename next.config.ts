@@ -6,6 +6,12 @@ const supabaseHostname = supabaseUrl
   : undefined;
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      // Model gen can send up to 4 × 10MB identity photos; reference up to 2.
+      bodySizeLimit: "45mb",
+    },
+  },
   images: {
     remotePatterns: [
       ...(supabaseHostname

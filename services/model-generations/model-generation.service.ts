@@ -6,28 +6,63 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
+import type { CreateModelGenerationInput } from "@/schemas/model-generation/model-generation.schema";
 import type {
   ModelGeneration,
   ModelGenerationInsert,
 } from "@/types/model-generation";
 
 const MODEL_GENERATION_COLUMNS =
+  "id, user_id, source_image_url, source_image_urls, user_prompt, status, output_url, error, created_at, updated_at, completed_at";
+
+const MODEL_GENERATION_LIST_COLUMNS =
   "id, user_id, source_image_url, status, output_url, error, created_at, updated_at, completed_at";
 
 function nowIso() {
   return new Date().toISOString();
 }
 
+function isMissingColumnError(
+  error: { message?: string },
+  column: string,
+) {
+  const message = error.message?.toLowerCase() ?? "";
+  return (
+    message.includes(column.toLowerCase()) &&
+    (message.includes("does not exist") || message.includes("schema cache"))
+  );
+}
+
+function isMissingSourceUrlsColumnError(error: { message?: string }) {
+  return isMissingColumnError(error, "source_image_urls");
+}
+
+function isMissingUserPromptColumnError(error: { message?: string }) {
+  return isMissingColumnError(error, "user_prompt");
+}
+
+export function resolveModelGenerationSourceUrls(
+  generation: Pick<ModelGeneration, "source_image_url" | "source_image_urls">,
+): string[] {
+  if (generation.source_image_urls && generation.source_image_urls.length > 0) {
+    return generation.source_image_urls;
+  }
+
+  return [generation.source_image_url];
+}
+
 export async function createModelGeneration(
   userId: string,
-  input: { sourceImageUrl: string },
+  input: CreateModelGenerationInput,
 ): Promise<ModelGeneration> {
   const supabase = createAdminSupabaseClient();
 
   const payload: ModelGenerationInsert = {
     user_id: userId,
     source_image_url: input.sourceImageUrl,
+    source_image_urls: input.sourceImageUrls,
     status: "pending",
+    ...(input.userPrompt ? { user_prompt: input.userPrompt } : {}),
   };
 
   const { data, error } = await supabase
@@ -37,6 +72,46 @@ export async function createModelGeneration(
     .single();
 
   if (error) {
+    if (
+      (isMissingSourceUrlsColumnError(error) ||
+        isMissingUserPromptColumnError(error)) &&
+      !input.userPrompt
+    ) {
+      const fallback = await supabase
+        .from("model_generations")
+        .insert({
+          user_id: userId,
+          source_image_url: input.sourceImageUrl,
+          status: "pending",
+        })
+        .select(MODEL_GENERATION_LIST_COLUMNS)
+        .single();
+
+      if (fallback.error) {
+        logServerError(
+          fallback.error,
+          "modelGenerationService.createModelGeneration.fallback",
+        );
+        throw new AppError(
+          "Unable to start model generation.",
+          "INTERNAL",
+          500,
+        );
+      }
+
+      return {
+        ...fallback.data,
+        source_image_urls: [input.sourceImageUrl],
+        user_prompt: null,
+      };
+    }
+
+    if (isMissingUserPromptColumnError(error) && input.userPrompt) {
+      throw AppError.validation(
+        "Direction prompts require a database update. Run migration 009_model_generations_user_prompt.sql.",
+      );
+    }
+
     logServerError(error, "modelGenerationService.createModelGeneration");
     throw new AppError("Unable to start model generation.", "INTERNAL", 500);
   }
@@ -62,11 +137,54 @@ export async function getModelGenerationById(
   const { data, error } = await query.maybeSingle();
 
   if (error) {
+    if (
+      isMissingSourceUrlsColumnError(error) ||
+      isMissingUserPromptColumnError(error)
+    ) {
+      return getModelGenerationByIdWithoutSourceUrls(generationId, userId);
+    }
+
     logServerError(error, "modelGenerationService.getModelGenerationById");
     throw new AppError("Unable to load model generation.", "INTERNAL", 500);
   }
 
   return data;
+}
+
+async function getModelGenerationByIdWithoutSourceUrls(
+  generationId: string,
+  userId?: string,
+): Promise<ModelGeneration | null> {
+  const supabase = createAdminSupabaseClient();
+
+  let query = supabase
+    .from("model_generations")
+    .select(MODEL_GENERATION_LIST_COLUMNS)
+    .eq("id", generationId);
+
+  if (userId) {
+    query = query.eq("user_id", userId);
+  }
+
+  const { data, error } = await query.maybeSingle();
+
+  if (error) {
+    logServerError(
+      error,
+      "modelGenerationService.getModelGenerationByIdWithoutSourceUrls",
+    );
+    throw new AppError("Unable to load model generation.", "INTERNAL", 500);
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    ...data,
+    source_image_urls: [data.source_image_url],
+    user_prompt: null,
+  };
 }
 
 export async function listCompletedModelGenerationsForUser(
@@ -77,7 +195,7 @@ export async function listCompletedModelGenerationsForUser(
 
   const { data, error } = await supabase
     .from("model_generations")
-    .select(MODEL_GENERATION_COLUMNS)
+    .select(MODEL_GENERATION_LIST_COLUMNS)
     .eq("user_id", userId)
     .eq("status", "completed")
     .not("output_url", "is", null)
@@ -92,7 +210,11 @@ export async function listCompletedModelGenerationsForUser(
     throw new AppError("Unable to load your library.", "INTERNAL", 500);
   }
 
-  return data ?? [];
+  return (data ?? []).map((row) => ({
+    ...row,
+    source_image_urls: null,
+    user_prompt: null,
+  }));
 }
 
 export async function deleteModelGeneration(
@@ -114,9 +236,11 @@ export async function deleteModelGeneration(
     }
   }
 
-  const sourcePath = getGenerationStoragePath(existing.source_image_url);
-  if (sourcePath) {
-    storagePaths.push(sourcePath);
+  for (const url of resolveModelGenerationSourceUrls(existing)) {
+    const sourcePath = getGenerationStoragePath(url);
+    if (sourcePath) {
+      storagePaths.push(sourcePath);
+    }
   }
 
   await removeGenerationObjects(storagePaths);
@@ -189,7 +313,7 @@ async function updateModelGenerationStatus(
       completed_at: isTerminal ? timestamp : null,
     })
     .eq("id", generationId)
-    .select(MODEL_GENERATION_COLUMNS)
+    .select(MODEL_GENERATION_LIST_COLUMNS)
     .single();
 
   if (error) {
@@ -197,5 +321,9 @@ async function updateModelGenerationStatus(
     throw new AppError("Unable to update model generation.", "INTERNAL", 500);
   }
 
-  return data;
+  return {
+    ...data,
+    source_image_urls: null,
+    user_prompt: null,
+  };
 }

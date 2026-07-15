@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 const KIND_MAP: Record<string, LibraryItemKind> = {
   "try-on": "try-on",
   model: "model",
+  reference: "reference",
 };
 
 export default async function LibraryItemPage({

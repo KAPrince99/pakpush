@@ -1,7 +1,8 @@
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
+import type { ReferenceGeneration } from "@/types/reference-generation";
 
-export type LibraryItemKind = "try-on" | "model";
+export type LibraryItemKind = "try-on" | "model" | "reference";
 
 export type LibraryTryOnItem = {
   kind: "try-on";
@@ -20,7 +21,19 @@ export type LibraryModelItem = {
   generation: ModelGeneration;
 };
 
-export type LibraryItem = LibraryTryOnItem | LibraryModelItem;
+export type LibraryReferenceItem = {
+  kind: "reference";
+  id: string;
+  created_at: string;
+  output_url: string;
+  reference_image_url: string;
+  generation: ReferenceGeneration;
+};
+
+export type LibraryItem =
+  | LibraryTryOnItem
+  | LibraryModelItem
+  | LibraryReferenceItem;
 
 export type LibraryItemsPage = {
   items: LibraryItem[];

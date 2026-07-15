@@ -1,0 +1,69 @@
+"use server";
+
+import { after } from "next/server";
+import { runAction } from "@/lib/actions/run-action";
+import { getGenerationMode } from "@/lib/generations/mode";
+import {
+  createReferenceGenerationActionInputSchema,
+  type CreateReferenceGenerationActionInput,
+} from "@/schemas/reference/reference-generation.schema";
+import { createReferenceGeneration } from "@/services/reference-generations";
+import { processDummyReferenceGeneration } from "@/services/reference-generations/dummy-reference-generation.service";
+import { processLiveReferenceGeneration } from "@/services/reference-generations/live-reference-generation.service";
+import { uploadModelImage } from "@/services/storage";
+import { syncCurrentUser } from "@/services/users/user.service";
+import type { ActionResult } from "@/lib/actions/result";
+import type { ReferenceGeneration } from "@/types/reference-generation";
+
+export async function createReferenceGenerationAction(
+  input: CreateReferenceGenerationActionInput,
+): Promise<ActionResult<ReferenceGeneration>> {
+  return runAction(async () => {
+    const user = await syncCurrentUser();
+    const parsed = createReferenceGenerationActionInputSchema.parse(input);
+
+    const referenceBuffer = Buffer.from(
+      await parsed.referenceFile.arrayBuffer(),
+    );
+    const { publicUrl: referenceImageUrl } = await uploadModelImage(
+      user.id,
+      referenceBuffer,
+      { contentType: parsed.referenceFile.type || "image/jpeg" },
+    );
+
+    let generation: ReferenceGeneration;
+
+    if (parsed.modelSource === "upload") {
+      const modelBuffer = Buffer.from(await parsed.modelFile.arrayBuffer());
+      const { fileId, publicUrl: modelImageUrl } = await uploadModelImage(
+        user.id,
+        modelBuffer,
+        { contentType: parsed.modelFile.type || "image/jpeg" },
+      );
+
+      generation = await createReferenceGeneration(user.id, {
+        referenceImageUrl,
+        productRef: parsed.productRef,
+        modelSource: "upload",
+        modelRef: fileId,
+        modelImageUrl,
+        userPrompt: parsed.userPrompt,
+      });
+    } else {
+      generation = await createReferenceGeneration(user.id, {
+        referenceImageUrl,
+        productRef: parsed.productRef,
+        modelSource: "preset",
+        modelRef: parsed.modelRef,
+        userPrompt: parsed.userPrompt,
+      });
+    }
+
+    if (getGenerationMode() === "dummy") {
+      return processDummyReferenceGeneration(generation.id);
+    }
+
+    after(() => processLiveReferenceGeneration(generation.id));
+    return generation;
+  }, "createReferenceGenerationAction");
+}
