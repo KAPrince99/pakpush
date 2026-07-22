@@ -1,4 +1,41 @@
-import type { Product } from "@/features/products/types";
+import type { Product, ProductAngleImage } from "@/features/products/types";
+
+/**
+ * Shared multi-angle identity packshots for the X7 frame.
+ * Shot with orange lenses; other SKUs reuse these for angle/frame identity
+ * and swap lens color at generate time.
+ */
+export const ORANGE_ANGLE_IMAGES: ProductAngleImage[] = [
+  {
+    id: "front",
+    label: "front",
+    imageUrl: "/product/angles/orange/front.png",
+  },
+  {
+    id: "three-quarter",
+    label: "three-quarter",
+    imageUrl: "/product/angles/orange/three-quarter.png",
+  },
+  {
+    id: "side-folded",
+    label: "side folded",
+    imageUrl: "/product/angles/orange/side-folded.png",
+  },
+  {
+    id: "top-diagonal",
+    label: "top diagonal",
+    imageUrl: "/product/angles/orange/top-diagonal.png",
+  },
+  {
+    id: "top-interior",
+    label: "top interior",
+    imageUrl: "/product/angles/orange/top-interior.png",
+  },
+];
+
+/** Frame lock packshot for Glasses Campaign generation. */
+export const FRAME_IDENTITY_IMAGE_URL =
+  "/product/angles/orange/top-diagonal.png";
 
 // Every variant is the same physical frame — only the lens color differs.
 const SHARED_GLASSES_SPEC: Partial<Product> = {
@@ -6,6 +43,8 @@ const SHARED_GLASSES_SPEC: Partial<Product> = {
   style: "X7 tactical glasses",
   fit: "medium-large",
   frameMaterial: "lightweight polycarbonate",
+  frameImageUrl: FRAME_IDENTITY_IMAGE_URL,
+  angleImages: ORANGE_ANGLE_IMAGES,
   dimensions: {
     frameWidthMm: 145,
     frameHeightMm: 46,
@@ -40,6 +79,9 @@ export const GLASSES_CATALOG: Product[] = [
     color: "Gray",
     imageUrl: "/product/grey_lens.png",
     lensDescription: "mirrored gray polycarbonate lenses",
+    // Dark lenses blend into the black frame and get rendered oversized;
+    // the orange shot shows the true lens/frame boundary of the same frame.
+    shapeReferenceImageUrl: "/product/orange_lens.jpg",
     ...SHARED_GLASSES_SPEC,
     category: "glasses",
   },

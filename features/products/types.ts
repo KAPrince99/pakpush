@@ -8,6 +8,13 @@ export type ProductDimensions = {
   weightG: number;
 };
 
+/** Named packshot of the same frame from a specific camera angle. */
+export type ProductAngleImage = {
+  id: string;
+  label: string;
+  imageUrl: string;
+};
+
 export type Product = {
   id: string;
   name: string;
@@ -25,4 +32,21 @@ export type Product = {
   lensDescription?: string;
   dimensions?: ProductDimensions;
   details?: string;
+  /**
+   * Optional second packshot of the SAME frame in a colorway where the
+   * lens/frame boundary is clearly visible. Sent to the image model as a
+   * geometry-only reference for variants whose dark lenses blend into the
+   * frame and get rendered oversized.
+   */
+  shapeReferenceImageUrl?: string;
+  /**
+   * Multi-angle identity packshots for the same physical frame. Used by
+   * Glasses Campaign as supporting views.
+   */
+  angleImages?: ProductAngleImage[];
+  /**
+   * Authoritative frame packshot for Glasses Campaign. Always sent as the
+   * frame identity image — silhouette/thickness/body come from this file.
+   */
+  frameImageUrl?: string;
 };

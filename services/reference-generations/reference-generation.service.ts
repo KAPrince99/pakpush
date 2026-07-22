@@ -24,7 +24,6 @@ const REFERENCE_GENERATION_LIST_COLUMNS =
 const REFERENCE_GENERATION_COLUMNS =
   "id, user_id, reference_image_url, product_ref, model_ref, model_source, model_image_url, user_prompt, status, output_url, error, created_at, updated_at, completed_at";
 
-
 function nowIso() {
   return new Date().toISOString();
 }
@@ -108,7 +107,10 @@ export async function createReferenceGeneration(
       );
     }
 
-    logServerError(error, "referenceGenerationService.createReferenceGeneration");
+    logServerError(
+      error,
+      "referenceGenerationService.createReferenceGeneration",
+    );
     throw new AppError("Unable to start generation.", "INTERNAL", 500);
   }
 
@@ -180,7 +182,10 @@ async function getReferenceGenerationByIdWithoutUserPrompt(
   return { ...data, user_prompt: null };
 }
 
-function isMissingUserPromptColumnError(error: { message?: string; code?: string }) {
+function isMissingUserPromptColumnError(error: {
+  message?: string;
+  code?: string;
+}) {
   const message = error.message?.toLowerCase() ?? "";
   return (
     message.includes("user_prompt") &&
@@ -190,9 +195,10 @@ function isMissingUserPromptColumnError(error: { message?: string; code?: string
 
 export async function listCompletedReferenceGenerationsForUser(
   userId: string,
-  options: { limit?: number } = {},
+  options: { limit?: number; offset?: number } = {},
 ): Promise<ReferenceGeneration[]> {
-  const { limit } = listLibraryReferenceGenerationsSchema.parse(options);
+  const { limit, offset } =
+    listLibraryReferenceGenerationsSchema.parse(options);
   const supabase = createAdminSupabaseClient();
 
   const { data, error } = await supabase
@@ -202,7 +208,7 @@ export async function listCompletedReferenceGenerationsForUser(
     .eq("status", "completed")
     .not("output_url", "is", null)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .range(offset, offset + limit - 1);
 
   if (error) {
     logServerError(
@@ -322,7 +328,10 @@ export async function deleteReferenceGeneration(
     .eq("user_id", userId);
 
   if (error) {
-    logServerError(error, "referenceGenerationService.deleteReferenceGeneration");
+    logServerError(
+      error,
+      "referenceGenerationService.deleteReferenceGeneration",
+    );
     throw new AppError("Unable to delete generation.", "INTERNAL", 500);
   }
 }

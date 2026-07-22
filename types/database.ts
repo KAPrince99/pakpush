@@ -204,6 +204,62 @@ export type Database = {
           },
         ];
       };
+      campaign_generations: {
+        Row: {
+          id: string;
+          user_id: string;
+          reference_image_url: string;
+          product_ref: string;
+          product_image_url: string;
+          product_name: string | null;
+          user_prompt: string | null;
+          status: Database["public"]["Enums"]["generation_status"];
+          output_url: string | null;
+          error: string | null;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          reference_image_url: string;
+          product_ref: string;
+          product_image_url: string;
+          product_name?: string | null;
+          user_prompt?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          output_url?: string | null;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          reference_image_url?: string;
+          product_ref?: string;
+          product_image_url?: string;
+          product_name?: string | null;
+          user_prompt?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          output_url?: string | null;
+          error?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "campaign_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       users: {
         Row: {
           id: string;

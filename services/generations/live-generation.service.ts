@@ -32,16 +32,21 @@ export async function processLiveGeneration(
 
     await markGenerationProcessing(generation.id);
 
-    const prompt = buildTryOnPrompt(product);
-    const { modelImage, productImage } = await resolveTryOnImages({
-      modelImageUrl: generation.model_image_url,
-      productImageUrl: product.imageUrl,
+    const prompt = buildTryOnPrompt(product, {
+      hasShapeReference: Boolean(product.shapeReferenceImageUrl),
     });
+    const { modelImage, productImage, shapeReferenceImage } =
+      await resolveTryOnImages({
+        modelImageUrl: generation.model_image_url,
+        productImageUrl: product.imageUrl,
+        shapeReferenceImageUrl: product.shapeReferenceImageUrl,
+      });
 
     const provider = getImageGenerationProvider();
     const result = await provider.generateTryOn({
       modelImage,
       productImage,
+      shapeReferenceImage,
       prompt,
     });
 

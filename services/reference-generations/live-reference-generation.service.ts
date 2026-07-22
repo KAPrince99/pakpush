@@ -32,34 +32,42 @@ export async function processLiveReferenceGeneration(
 
     await markReferenceGenerationProcessing(generation.id);
 
-    const prompt = buildReferenceTryOnPrompt(
-      product,
-      generation.user_prompt,
-    );
-    const [referenceImage, modelImage, productImage] = await Promise.all([
-      // Keep the locked scene sharp — it is the canvas the model must match.
-      resolveImageInput(generation.reference_image_url, "reference.jpg", {
-        maxEdge: 2048,
-        format: "jpeg",
-        jpegQuality: 92,
-      }),
-      resolveImageInput(generation.model_image_url, "model.jpg", {
-        maxEdge: 1536,
-        format: "jpeg",
-        jpegQuality: 88,
-      }),
-      // Packshot fidelity: full-bleed PNG, same as try-on.
-      resolveImageInput(product.imageUrl, "product.png", {
-        maxEdge: 0,
-        format: "png",
-      }),
-    ]);
+    const prompt = buildReferenceTryOnPrompt(product, generation.user_prompt, {
+      hasShapeReference: Boolean(product.shapeReferenceImageUrl),
+    });
+    const [referenceImage, modelImage, productImage, shapeReferenceImage] =
+      await Promise.all([
+        // Keep the locked scene sharp — it is the canvas the model must match.
+        resolveImageInput(generation.reference_image_url, "reference.jpg", {
+          maxEdge: 2048,
+          format: "jpeg",
+          jpegQuality: 92,
+        }),
+        resolveImageInput(generation.model_image_url, "model.jpg", {
+          maxEdge: 1536,
+          format: "jpeg",
+          jpegQuality: 88,
+        }),
+        // Packshot fidelity: full-bleed PNG, same as try-on.
+        resolveImageInput(product.imageUrl, "product.png", {
+          maxEdge: 0,
+          format: "png",
+        }),
+        product.shapeReferenceImageUrl
+          ? resolveImageInput(
+              product.shapeReferenceImageUrl,
+              "frame-shape-reference.png",
+              { maxEdge: 0, format: "png" },
+            )
+          : Promise.resolve(undefined),
+      ]);
 
     const provider = getImageGenerationProvider();
     const result = await provider.generateReferenceTryOn({
       referenceImage,
       modelImage,
       productImage,
+      shapeReferenceImage,
       prompt,
     });
 

@@ -7,6 +7,8 @@ export type ImageInput = {
 export type TryOnRequest = {
   modelImage: ImageInput;
   productImage: ImageInput;
+  /** Same frame in a high-contrast colorway; geometry/scale reference only. */
+  shapeReferenceImage?: ImageInput;
   prompt: string;
 };
 
@@ -22,7 +24,23 @@ export type ReferenceTryOnRequest = {
   referenceImage: ImageInput;
   modelImage: ImageInput;
   productImage: ImageInput;
+  /** Same frame in a high-contrast colorway; geometry/scale reference only. */
+  shapeReferenceImage?: ImageInput;
   prompt: string;
+};
+
+export type CampaignProductShotRequest = {
+  /** Original product packshot — frame authority (top-diagonal). */
+  frameImage: ImageInput;
+  /** Campaign scene + pose reference. */
+  referenceImage: ImageInput;
+  /**
+   * When set, run pass 1: recolor lenses on the frame packshot only.
+   * When omitted (e.g. orange), skip pass 1 and use frameImage as-is.
+   */
+  lensRecolorPrompt?: string;
+  /** Pass 2: place the locked product into the campaign scene. */
+  sceneCompositePrompt: string;
 };
 
 export type ImageGenerationResult = {
@@ -40,5 +58,8 @@ export interface ImageGenerationProvider {
   ): Promise<ImageGenerationResult>;
   generateReferenceTryOn(
     request: ReferenceTryOnRequest,
+  ): Promise<ImageGenerationResult>;
+  generateCampaignProductShot(
+    request: CampaignProductShotRequest,
   ): Promise<ImageGenerationResult>;
 }

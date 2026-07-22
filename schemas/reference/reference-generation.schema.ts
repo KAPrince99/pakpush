@@ -38,8 +38,9 @@ export type CreateReferenceGenerationInput = z.infer<
   typeof createReferenceGenerationSchema
 >;
 
-export const createReferenceGenerationActionInputSchema =
-  z.discriminatedUnion("modelSource", [
+export const createReferenceGenerationActionInputSchema = z.discriminatedUnion(
+  "modelSource",
+  [
     z.object({
       referenceFile: modelUploadSchema,
       productRef: z.string().min(1),
@@ -54,7 +55,8 @@ export const createReferenceGenerationActionInputSchema =
       modelFile: modelUploadSchema,
       userPrompt: referenceUserPromptSchema,
     }),
-  ]);
+  ],
+);
 
 export type CreateReferenceGenerationActionInput = z.infer<
   typeof createReferenceGenerationActionInputSchema
@@ -69,4 +71,5 @@ export const updateReferenceGenerationStatusSchema = z.object({
 
 export const listLibraryReferenceGenerationsSchema = z.object({
   limit: z.number().int().min(1).max(50).default(12),
+  offset: z.number().int().min(0).default(0),
 });

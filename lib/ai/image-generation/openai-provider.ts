@@ -4,6 +4,7 @@ import OpenAI, { toFile } from "openai";
 import { serverEnv } from "@/lib/env/server";
 import { AppError, logServerError } from "@/lib/errors";
 import type {
+  CampaignProductShotRequest,
   ImageGenerationProvider,
   ImageGenerationResult,
   ImageInput,
@@ -68,6 +69,8 @@ async function runImageEdit(params: {
   images: ImageInput[];
   prompt: string;
   context: string;
+  /** Override env fidelity when the active model supports it. */
+  inputFidelity?: "low" | "high";
 }): Promise<ImageGenerationResult> {
   if (!serverEnv.OPENAI_API_KEY) {
     throw new AppError("Image generation is not configured.", "INTERNAL", 500);
@@ -81,6 +84,8 @@ async function runImageEdit(params: {
 
   const files = await Promise.all(params.images.map(toOpenAIFile));
   let lastError: unknown;
+  const inputFidelity =
+    params.inputFidelity ?? serverEnv.GENERATION_INPUT_FIDELITY;
 
   for (let attempt = 1; attempt <= MAX_EDIT_ATTEMPTS; attempt++) {
     try {
@@ -93,7 +98,7 @@ async function runImageEdit(params: {
         output_format: OUTPUT_FORMAT,
         n: 1,
         ...(supportsInputFidelity(serverEnv.GENERATION_MODEL)
-          ? { input_fidelity: serverEnv.GENERATION_INPUT_FIDELITY }
+          ? { input_fidelity: inputFidelity }
           : {}),
       });
 
@@ -140,7 +145,11 @@ export function createOpenAIProvider(): ImageGenerationProvider {
   return {
     async generateTryOn(request: TryOnRequest): Promise<ImageGenerationResult> {
       return runImageEdit({
-        images: [request.modelImage, request.productImage],
+        images: [
+          request.modelImage,
+          request.productImage,
+          ...(request.shapeReferenceImage ? [request.shapeReferenceImage] : []),
+        ],
         prompt: request.prompt,
         context: "openAIProvider.generateTryOn",
       });
@@ -168,9 +177,40 @@ export function createOpenAIProvider(): ImageGenerationProvider {
           request.referenceImage,
           request.modelImage,
           request.productImage,
+          ...(request.shapeReferenceImage ? [request.shapeReferenceImage] : []),
         ],
         prompt: request.prompt,
         context: "openAIProvider.generateReferenceTryOn",
+      });
+    },
+
+    async generateCampaignProductShot(
+      request: CampaignProductShotRequest,
+    ): Promise<ImageGenerationResult> {
+      // Pass 1 (optional): lock the original product frame, change lenses only.
+      let productImage = request.frameImage;
+
+      if (request.lensRecolorPrompt) {
+        const recolored = await runImageEdit({
+          images: [request.frameImage],
+          prompt: request.lensRecolorPrompt,
+          context: "openAIProvider.generateCampaignProductShot.lensRecolor",
+          inputFidelity: "high",
+        });
+
+        productImage = {
+          data: recolored.imageBuffer,
+          contentType: recolored.contentType,
+          filename: "product-frame-locked.webp",
+        };
+      }
+
+      // Pass 2: product first (frame lock), scene second (pose/background).
+      return runImageEdit({
+        images: [productImage, request.referenceImage],
+        prompt: request.sceneCompositePrompt,
+        context: "openAIProvider.generateCampaignProductShot.sceneComposite",
+        inputFidelity: "high",
       });
     },
   };

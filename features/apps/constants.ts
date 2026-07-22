@@ -50,6 +50,18 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     thumbnailSrc: "/models/Amani.png",
     thumbnailAlt: "Studio model portrait",
   },
+  {
+    id: "glasses-campaign",
+    title: "Glasses Campaign",
+    description:
+      "Lock a product-still campaign pose and restyle it with your glasses.",
+    href: APP_ROUTES.campaign,
+    status: "live",
+    featured: true,
+    accentClassName: "from-amber-700/90 to-stone-800",
+    thumbnailSrc: "/landing/proof-2.png",
+    thumbnailAlt: "Glasses product campaign still life",
+  },
 ];
 
 export const FEATURED_APPS = APPS_CATALOG.filter((app) => app.featured);

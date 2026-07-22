@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { LibraryCard } from "@/features/library/components/library-card";
@@ -20,6 +21,71 @@ function LibraryEmptyState() {
       <Link href={APP_ROUTES.apps} className="mt-6">
         <Button>Go to Apps</Button>
       </Link>
+    </div>
+  );
+}
+
+function LibraryLoadMoreSentinel({
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
+}: {
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
+}) {
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const onLoadMoreRef = useRef(onLoadMore);
+  const isFetchingRef = useRef(isFetchingNextPage);
+
+  onLoadMoreRef.current = onLoadMore;
+  isFetchingRef.current = isFetchingNextPage;
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+
+    if (!node || !hasNextPage) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+
+        if (entry?.isIntersecting && !isFetchingRef.current) {
+          onLoadMoreRef.current();
+        }
+      },
+      {
+        root: null,
+        rootMargin: "240px 0px",
+        threshold: 0,
+      },
+    );
+
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+    // Re-attach when a page finishes so a still-visible sentinel can load again.
+  }, [hasNextPage, isFetchingNextPage]);
+
+  if (!hasNextPage && !isFetchingNextPage) {
+    return null;
+  }
+
+  return (
+    <div
+      ref={sentinelRef}
+      className="mt-8 flex justify-center py-2"
+      aria-hidden={!isFetchingNextPage}
+    >
+      {isFetchingNextPage ? (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading more…</p>
+      ) : (
+        <span className="sr-only">Scroll for more</span>
+      )}
     </div>
   );
 }
@@ -71,17 +137,13 @@ export function LibraryView() {
             ))}
           </div>
 
-          {hasNextPage ? (
-            <div className="mt-8 flex justify-center">
-              <Button
-                variant="secondary"
-                onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
-              >
-                {isFetchingNextPage ? "Loading..." : "Load more"}
-              </Button>
-            </div>
-          ) : null}
+          <LibraryLoadMoreSentinel
+            hasNextPage={Boolean(hasNextPage)}
+            isFetchingNextPage={isFetchingNextPage}
+            onLoadMore={() => {
+              void fetchNextPage();
+            }}
+          />
         </>
       )}
     </div>

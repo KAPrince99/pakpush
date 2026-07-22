@@ -1,6 +1,6 @@
 import { AppCard } from "@/features/apps/components/app-card";
 import { AppsSidebar } from "@/features/apps/components/apps-sidebar";
-import { FEATURED_APPS, TOOL_APPS } from "@/features/apps/constants";
+import { TOOL_APPS } from "@/features/apps/constants";
 
 export function AppsPage() {
   return (
@@ -17,12 +17,6 @@ export function AppsPage() {
               Pick a studio and start generating.
             </p>
           </div>
-
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
-            {FEATURED_APPS.map((app) => (
-              <AppCard key={app.id} app={app} variant="featured" />
-            ))}
-          </section>
 
           <section className="space-y-5">
             <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--landing-accent)]">

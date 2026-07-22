@@ -6,6 +6,7 @@ const KIND_MAP: Record<string, LibraryItemKind> = {
   "try-on": "try-on",
   model: "model",
   reference: "reference",
+  campaign: "campaign",
 };
 
 export default async function LibraryItemPage({

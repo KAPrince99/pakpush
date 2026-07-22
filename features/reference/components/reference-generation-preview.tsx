@@ -33,11 +33,7 @@ export function ReferenceGenerationPreview() {
     regenerate,
     startGeneration,
   } = useReferenceStudioGenerate();
-  const {
-    download,
-    isDownloading,
-    error: downloadError,
-  } = useDownloadImage();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
   const SparklesIcon = studioIcons.sparkles;
 
   const showResult =

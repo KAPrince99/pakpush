@@ -16,6 +16,28 @@ export function getGenerationProductName(generation: ProductRefLike): string {
   return getProductById(generation.product_ref)?.name ?? "Product";
 }
 
+type CampaignProductLike = ProductRefLike & {
+  product_name: string | null;
+  product_image_url: string;
+};
+
+export function getCampaignProductName(generation: CampaignProductLike): string {
+  return (
+    generation.product_name ??
+    getProductById(generation.product_ref)?.name ??
+    "Product"
+  );
+}
+
+export function getCampaignProductImage(
+  generation: CampaignProductLike,
+): string {
+  return (
+    getProductById(generation.product_ref)?.imageUrl ??
+    generation.product_image_url
+  );
+}
+
 export function getGenerationModelName(generation: ModelRefLike): string {
   if (generation.model_source === "upload") {
     return "Custom model";

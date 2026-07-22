@@ -1,4 +1,4 @@
-import { LIBRARY_PAGE_SIZE } from "@/hooks/generations/use-library-generations";
+import { LIBRARY_PAGE_SIZE } from "@/hooks/library/use-library-items";
 
 export function LibrarySkeleton() {
   return (

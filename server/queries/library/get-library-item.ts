@@ -3,6 +3,7 @@
 import { modelGenerationIdSchema } from "@/schemas/model-generation/model-generation.schema";
 import { getModelGenerationById } from "@/services/model-generations";
 import { getGenerationById } from "@/services/generations";
+import { getCampaignGenerationById } from "@/services/campaign-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
 import { syncCurrentUser } from "@/services/users/user.service";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
@@ -40,6 +41,23 @@ export async function getLibraryItemQuery(
 
     return {
       kind: "reference",
+      id: generation.id,
+      created_at: generation.created_at,
+      output_url: generation.output_url,
+      reference_image_url: generation.reference_image_url,
+      generation,
+    };
+  }
+
+  if (kind === "campaign") {
+    const generation = await getCampaignGenerationById(parsedId, user.id);
+
+    if (!generation?.output_url) {
+      throw new Error("Campaign generation not found.");
+    }
+
+    return {
+      kind: "campaign",
       id: generation.id,
       created_at: generation.created_at,
       output_url: generation.output_url,

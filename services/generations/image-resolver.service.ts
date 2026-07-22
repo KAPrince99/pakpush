@@ -109,8 +109,13 @@ export async function resolveImageInput(
 export async function resolveTryOnImages(params: {
   modelImageUrl: string;
   productImageUrl: string;
-}): Promise<{ modelImage: ImageInput; productImage: ImageInput }> {
-  const [modelImage, productImage] = await Promise.all([
+  shapeReferenceImageUrl?: string;
+}): Promise<{
+  modelImage: ImageInput;
+  productImage: ImageInput;
+  shapeReferenceImage?: ImageInput;
+}> {
+  const [modelImage, productImage, shapeReferenceImage] = await Promise.all([
     resolveImageInput(params.modelImageUrl, "model.jpg", {
       maxEdge: DEFAULT_EDIT_MAX_EDGE,
       format: "jpeg",
@@ -120,7 +125,14 @@ export async function resolveTryOnImages(params: {
       maxEdge: 0,
       format: "png",
     }),
+    params.shapeReferenceImageUrl
+      ? resolveImageInput(
+          params.shapeReferenceImageUrl,
+          "frame-shape-reference.png",
+          { maxEdge: 0, format: "png" },
+        )
+      : Promise.resolve(undefined),
   ]);
 
-  return { modelImage, productImage };
+  return { modelImage, productImage, shapeReferenceImage };
 }

@@ -8,12 +8,15 @@ import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import {
   formatGenerationDate,
+  getCampaignProductImage,
+  getCampaignProductName,
   getGenerationModelImage,
   getGenerationModelName,
   getGenerationProductImage,
   getGenerationProductName,
 } from "@/features/library/utils";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
+import { useDeleteCampaignGeneration } from "@/hooks/campaign-generations/use-delete-campaign-generation";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
 import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-delete-reference-generation";
@@ -24,6 +27,7 @@ import { useOpenModelPortraitInStudio } from "@/hooks/studio/use-open-model-port
 import { useAddUserModelFromGeneration } from "@/hooks/user-models/use-add-user-model-from-generation";
 import { useUserModels } from "@/hooks/user-models/use-user-models";
 import { USER_MODEL_NAME_MAX_LENGTH } from "@/schemas/user-models/user-model.schema";
+import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
@@ -128,11 +132,7 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
   const router = useRouter();
   const { openInStudio, isPreparing, error } = useOpenInStudio();
   const deleteGeneration = useDeleteGeneration();
-  const {
-    download,
-    isDownloading,
-    error: downloadError,
-  } = useDownloadImage();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const productName = getGenerationProductName(generation);
@@ -288,11 +288,7 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
     isPreparing,
     error: openError,
   } = useOpenModelPortraitInStudio();
-  const {
-    download,
-    isDownloading,
-    error: downloadError,
-  } = useDownloadImage();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [modelName, setModelName] = useState("");
   const [savedModelId, setSavedModelId] = useState<string | null>(null);
@@ -306,10 +302,7 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
   const activeSavedName = existingSaved?.name ?? modelName;
 
   const canAdd =
-    Boolean(outputUrl) &&
-    generation.status === "completed" &&
-    !activeSavedId;
-
+    Boolean(outputUrl) && generation.status === "completed" && !activeSavedId;
 
   function handleConfirmDelete() {
     deleteModelGeneration.mutate(generation.id, {
@@ -509,11 +502,7 @@ function ReferenceDetailContent({
 }) {
   const router = useRouter();
   const deleteReferenceGeneration = useDeleteReferenceGeneration();
-  const {
-    download,
-    isDownloading,
-    error: downloadError,
-  } = useDownloadImage();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const productName = getGenerationProductName(generation);
@@ -668,6 +657,150 @@ function ReferenceDetailContent({
   );
 }
 
+function CampaignDetailContent({
+  generation,
+}: {
+  generation: CampaignGeneration;
+}) {
+  const router = useRouter();
+  const deleteCampaignGeneration = useDeleteCampaignGeneration();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+  const productName = getCampaignProductName(generation);
+  const productImage = getCampaignProductImage(generation);
+  const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
+
+  function handleConfirmDelete() {
+    deleteCampaignGeneration.mutate(generation.id, {
+      onSuccess: () => {
+        router.push(APP_ROUTES.library);
+      },
+    });
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+        {outputUrl ? (
+          <Image
+            src={outputUrl}
+            alt={`${productName} campaign shot`}
+            fill
+            sizes="(min-width: 1024px) 60vw, 100vw"
+            className="object-contain"
+            priority
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            This generation has no output image.
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+            Glasses Campaign
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            {productName}
+          </h1>
+          {createdAt ? (
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              Generated {createdAt}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <AssetThumb
+              src={generation.reference_image_url}
+              alt="Campaign reference"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                Reference
+              </p>
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                Campaign still
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <AssetThumb src={productImage} alt={productName} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                Product
+              </p>
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                {productName}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-auto space-y-2">
+          <Link
+            href={APP_ROUTES.campaign}
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          >
+            Open Glasses Campaign
+          </Link>
+          {outputUrl ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(
+                  outputUrl,
+                  buildDownloadFilename(productName, outputUrl),
+                )
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Delete generation
+          </Button>
+        </div>
+      </aside>
+
+      {isConfirmingDelete ? (
+        <DeleteConfirmDialog
+          isDeleting={deleteCampaignGeneration.isPending}
+          error={
+            deleteCampaignGeneration.isError
+              ? "Unable to delete this generation. Please try again."
+              : null
+          }
+          onCancel={() => {
+            if (!deleteCampaignGeneration.isPending) {
+              deleteCampaignGeneration.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
     return <ModelDetailContent generation={item.generation} />;
@@ -675,6 +808,10 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
 
   if (item.kind === "reference") {
     return <ReferenceDetailContent generation={item.generation} />;
+  }
+
+  if (item.kind === "campaign") {
+    return <CampaignDetailContent generation={item.generation} />;
   }
 
   return <TryOnDetailContent generation={item.generation} />;

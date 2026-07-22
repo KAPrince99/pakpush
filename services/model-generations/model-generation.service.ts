@@ -189,8 +189,10 @@ async function getModelGenerationByIdWithoutSourceUrls(
 
 export async function listCompletedModelGenerationsForUser(
   userId: string,
-  options: { limit: number },
+  options: { limit: number; offset?: number },
 ): Promise<ModelGeneration[]> {
+  const limit = options.limit;
+  const offset = options.offset ?? 0;
   const supabase = createAdminSupabaseClient();
 
   const { data, error } = await supabase
@@ -200,7 +202,7 @@ export async function listCompletedModelGenerationsForUser(
     .eq("status", "completed")
     .not("output_url", "is", null)
     .order("created_at", { ascending: false })
-    .limit(options.limit);
+    .range(offset, offset + limit - 1);
 
   if (error) {
     logServerError(

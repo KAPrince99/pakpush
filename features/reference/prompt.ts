@@ -1,4 +1,8 @@
 import type { Product } from "@/features/products/types";
+import {
+  SPORTS_EYEWEAR_FIT_SENTENCES,
+  buildShapeReferenceSentence,
+} from "@/features/generations/prompt";
 
 /**
  * Builds a qualitative description of the glasses to reinforce fidelity.
@@ -31,7 +35,8 @@ function buildProductDetailSentence(product: Product): string {
 
 /**
  * Reference try-on prompt. Images are sent in order:
- * [0] fashion reference scene, [1] model avatar, [2] product packshot.
+ * [0] fashion reference scene, [1] model avatar, [2] product packshot,
+ * optionally [3] a shape reference of the same frame in a bright colorway.
  *
  * Priority: scene lock first, avatar identity second, exact glasses third.
  * Over-emphasizing glasses fit tends to invent a new portrait pose.
@@ -39,6 +44,7 @@ function buildProductDetailSentence(product: Product): string {
 export function buildReferenceTryOnPrompt(
   product: Product,
   userPrompt?: string | null,
+  options: { hasShapeReference?: boolean } = {},
 ): string {
   const color = product.color.toLowerCase();
   const trimmedUserPrompt = userPrompt?.trim();
@@ -61,15 +67,14 @@ export function buildReferenceTryOnPrompt(
     "Composite those exact glasses onto the avatar’s face in the locked scene —",
     "same frame silhouette, thickness, wrap or curve, hinge area, lens shape,",
     "and lens finish (including mirror or tint). Do not redesign the frames.",
+    options.hasShapeReference ? buildShapeReferenceSentence("fourth") : "",
     buildProductDetailSentence(product),
     "Glasses placement must not break the locked pose: if a hand or fingers",
     "cover part of an eye in the reference, keep that hand exactly where it is;",
     "the glasses may be partially occluded by that hand. Never move the hand so",
     "it holds, touches, or adjusts the frames.",
-    "Fit the same chunky sports frame snug to the face: width matches the",
-    "temples without overhang; bridge centered; temples follow the head; lens",
-    "height stays in the eye-socket band — but only after the scene and pose",
-    "are locked.",
+    "Apply this fit only after the scene, pose, and expression are locked:",
+    ...SPORTS_EYEWEAR_FIT_SENTENCES,
     "Output one photorealistic campaign photo that looks like the first image,",
     "with the second person’s identity, wearing the third image’s glasses.",
     trimmedUserPrompt
