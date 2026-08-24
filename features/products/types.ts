@@ -40,6 +40,11 @@ export type Product = {
    */
   shapeReferenceImageUrl?: string;
   /**
+   * Side/three-quarter packshot of this same SKU. Sent with try-on so the
+   * model copies real temple, hinge, and wrap instead of inventing a side.
+   */
+  sideImageUrl?: string;
+  /**
    * Multi-angle identity packshots for the same physical frame. Used by
    * Glasses Campaign as supporting views.
    */

@@ -1,6 +1,11 @@
+import type { LibraryItem } from "@/features/library/types";
 import { getModelById } from "@/features/models/catalog";
 import { getProductById } from "@/features/products/catalog";
 import type { ModelSource } from "@/types/generation";
+
+export function getLibraryItemKey(item: Pick<LibraryItem, "kind" | "id">) {
+  return `${item.kind}:${item.id}`;
+}
 
 type ProductRefLike = {
   product_ref: string;

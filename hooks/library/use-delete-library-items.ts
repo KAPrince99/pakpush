@@ -1,0 +1,94 @@
+"use client";
+
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { deleteCampaignGenerationAction } from "@/actions/campaign-generations/delete-campaign-generation";
+import { deleteGenerationAction } from "@/actions/generations/delete-generation";
+import { deleteModelGenerationAction } from "@/actions/model-generations/delete-model-generation";
+import { deleteReferenceGenerationAction } from "@/actions/reference-generations/delete-reference-generation";
+import type { LibraryItem } from "@/features/library/types";
+import {
+  campaignGenerationKeys,
+  generationKeys,
+  libraryKeys,
+  modelGenerationKeys,
+  referenceGenerationKeys,
+} from "@/lib/query/keys";
+
+async function deleteLibraryItem(item: LibraryItem) {
+  const result =
+    item.kind === "try-on"
+      ? await deleteGenerationAction(item.id)
+      : item.kind === "model"
+        ? await deleteModelGenerationAction(item.id)
+        : item.kind === "reference"
+          ? await deleteReferenceGenerationAction(item.id)
+          : await deleteCampaignGenerationAction(item.id);
+
+  if (!result.success) {
+    throw new Error(result.error.message);
+  }
+
+  return item;
+}
+
+function removeItemQueries(queryClient: QueryClient, item: LibraryItem) {
+  queryClient.removeQueries({
+    queryKey: libraryKeys.detail(item.kind, item.id),
+  });
+
+  if (item.kind === "try-on") {
+    queryClient.removeQueries({ queryKey: generationKeys.detail(item.id) });
+    return;
+  }
+
+  if (item.kind === "model") {
+    queryClient.removeQueries({
+      queryKey: modelGenerationKeys.detail(item.id),
+    });
+    return;
+  }
+
+  if (item.kind === "reference") {
+    queryClient.removeQueries({
+      queryKey: referenceGenerationKeys.detail(item.id),
+    });
+    return;
+  }
+
+  queryClient.removeQueries({
+    queryKey: campaignGenerationKeys.detail(item.id),
+  });
+}
+
+export function useDeleteLibraryItems() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (items: LibraryItem[]) => {
+      const results = await Promise.allSettled(items.map(deleteLibraryItem));
+      const deleted = results.flatMap((result) =>
+        result.status === "fulfilled" ? [result.value] : [],
+      );
+      const failedCount = results.length - deleted.length;
+
+      if (deleted.length === 0) {
+        throw new Error("Unable to delete the selected generations.");
+      }
+
+      return { deleted, failedCount };
+    },
+    onSuccess: ({ deleted }) => {
+      for (const item of deleted) {
+        removeItemQueries(queryClient, item);
+      }
+
+      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      queryClient.invalidateQueries({ queryKey: generationKeys.library() });
+      queryClient.invalidateQueries({ queryKey: generationKeys.list() });
+    },
+  });
+}

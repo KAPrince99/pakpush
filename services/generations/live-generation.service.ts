@@ -34,11 +34,13 @@ export async function processLiveGeneration(
 
     const prompt = buildTryOnPrompt(product, {
       hasShapeReference: Boolean(product.shapeReferenceImageUrl),
+      hasSideAngle: Boolean(product.sideImageUrl),
     });
-    const { modelImage, productImage, shapeReferenceImage } =
+    const { modelImage, productImage, sideImage, shapeReferenceImage } =
       await resolveTryOnImages({
         modelImageUrl: generation.model_image_url,
         productImageUrl: product.imageUrl,
+        sideImageUrl: product.sideImageUrl,
         shapeReferenceImageUrl: product.shapeReferenceImageUrl,
       });
 
@@ -46,6 +48,7 @@ export async function processLiveGeneration(
     const result = await provider.generateTryOn({
       modelImage,
       productImage,
+      sideImage,
       shapeReferenceImage,
       prompt,
     });

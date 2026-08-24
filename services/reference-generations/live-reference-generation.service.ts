@@ -34,9 +34,15 @@ export async function processLiveReferenceGeneration(
 
     const prompt = buildReferenceTryOnPrompt(product, generation.user_prompt, {
       hasShapeReference: Boolean(product.shapeReferenceImageUrl),
+      hasSideAngle: Boolean(product.sideImageUrl),
     });
-    const [referenceImage, modelImage, productImage, shapeReferenceImage] =
-      await Promise.all([
+    const [
+      referenceImage,
+      modelImage,
+      productImage,
+      sideImage,
+      shapeReferenceImage,
+    ] = await Promise.all([
         // Keep the locked scene sharp — it is the canvas the model must match.
         resolveImageInput(generation.reference_image_url, "reference.jpg", {
           maxEdge: 2048,
@@ -53,6 +59,12 @@ export async function processLiveReferenceGeneration(
           maxEdge: 0,
           format: "png",
         }),
+        product.sideImageUrl
+          ? resolveImageInput(product.sideImageUrl, "product-side.png", {
+              maxEdge: 0,
+              format: "png",
+            })
+          : Promise.resolve(undefined),
         product.shapeReferenceImageUrl
           ? resolveImageInput(
               product.shapeReferenceImageUrl,
@@ -67,6 +79,7 @@ export async function processLiveReferenceGeneration(
       referenceImage,
       modelImage,
       productImage,
+      sideImage,
       shapeReferenceImage,
       prompt,
     });

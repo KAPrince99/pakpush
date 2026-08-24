@@ -71,6 +71,8 @@ async function runImageEdit(params: {
   context: string;
   /** Override env fidelity when the active model supports it. */
   inputFidelity?: "low" | "high";
+  /** Override GENERATION_MODEL for this call. */
+  model?: string;
 }): Promise<ImageGenerationResult> {
   if (!serverEnv.OPENAI_API_KEY) {
     throw new AppError("Image generation is not configured.", "INTERNAL", 500);
@@ -84,20 +86,21 @@ async function runImageEdit(params: {
 
   const files = await Promise.all(params.images.map(toOpenAIFile));
   let lastError: unknown;
+  const model = params.model ?? serverEnv.GENERATION_MODEL;
   const inputFidelity =
     params.inputFidelity ?? serverEnv.GENERATION_INPUT_FIDELITY;
 
   for (let attempt = 1; attempt <= MAX_EDIT_ATTEMPTS; attempt++) {
     try {
       const response = await client.images.edit({
-        model: serverEnv.GENERATION_MODEL,
+        model,
         image: files.length === 1 ? files[0]! : files,
         prompt: params.prompt,
         size: serverEnv.GENERATION_IMAGE_SIZE,
         quality: serverEnv.GENERATION_QUALITY,
         output_format: OUTPUT_FORMAT,
         n: 1,
-        ...(supportsInputFidelity(serverEnv.GENERATION_MODEL)
+        ...(supportsInputFidelity(model)
           ? { input_fidelity: inputFidelity }
           : {}),
       });
@@ -148,10 +151,12 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: [
           request.modelImage,
           request.productImage,
+          ...(request.sideImage ? [request.sideImage] : []),
           ...(request.shapeReferenceImage ? [request.shapeReferenceImage] : []),
         ],
         prompt: request.prompt,
         context: "openAIProvider.generateTryOn",
+        inputFidelity: "high",
       });
     },
 
@@ -177,10 +182,12 @@ export function createOpenAIProvider(): ImageGenerationProvider {
           request.referenceImage,
           request.modelImage,
           request.productImage,
+          ...(request.sideImage ? [request.sideImage] : []),
           ...(request.shapeReferenceImage ? [request.shapeReferenceImage] : []),
         ],
         prompt: request.prompt,
         context: "openAIProvider.generateReferenceTryOn",
+        inputFidelity: "high",
       });
     },
 

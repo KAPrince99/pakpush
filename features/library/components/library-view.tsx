@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { LibraryCard } from "@/features/library/components/library-card";
+import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
+import type { LibraryItem } from "@/features/library/types";
+import { getLibraryItemKey } from "@/features/library/utils";
+import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
 
 function LibraryEmptyState() {
@@ -100,16 +104,109 @@ export function LibraryView() {
     hasNextPage,
     isFetchingNextPage,
   } = useLibraryItems();
+  const deleteLibraryItems = useDeleteLibraryItems();
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const items = data?.pages.flatMap((page) => page.items) ?? [];
+  const selectedItems = items.filter((item) =>
+    selectedKeys.has(getLibraryItemKey(item)),
+  );
+  const selectionActive = selectedItems.length > 0;
+  const allVisibleSelected =
+    items.length > 0 && selectedItems.length === items.length;
+
+  function toggleSelect(item: LibraryItem) {
+    const key = getLibraryItemKey(item);
+
+    setSelectedKeys((current) => {
+      const next = new Set(current);
+
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setSelectedKeys(new Set());
+    setIsConfirmingDelete(false);
+    deleteLibraryItems.reset();
+  }
+
+  function toggleSelectAll() {
+    if (allVisibleSelected) {
+      clearSelection();
+      return;
+    }
+
+    setSelectedKeys(new Set(items.map(getLibraryItemKey)));
+  }
+
+  function handleConfirmDelete() {
+    deleteLibraryItems.mutate(selectedItems, {
+      onSuccess: ({ deleted, failedCount }) => {
+        setSelectedKeys((current) => {
+          const next = new Set(current);
+
+          for (const item of deleted) {
+            next.delete(getLibraryItemKey(item));
+          }
+
+          return next;
+        });
+
+        if (failedCount === 0) {
+          setIsConfirmingDelete(false);
+        }
+      },
+    });
+  }
+
+  const deleteError = deleteLibraryItems.isPending
+    ? null
+    : deleteLibraryItems.isError
+      ? "Unable to delete the selected generations. Please try again."
+      : deleteLibraryItems.data && deleteLibraryItems.data.failedCount > 0
+        ? `Deleted some generations, but ${deleteLibraryItems.data.failedCount} could not be removed.`
+        : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Your completed try-ons and model portraits.
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            {selectionActive
+              ? `${selectedItems.length} selected`
+              : "Your completed try-ons and model portraits."}
+          </p>
+        </div>
+
+        {selectionActive ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={toggleSelectAll}>
+              {allVisibleSelected ? "Deselect all" : "Select all"}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={clearSelection}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                deleteLibraryItems.reset();
+                setIsConfirmingDelete(true);
+              }}
+              className="bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
+            >
+              Delete
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       {isLoading ? (
@@ -132,9 +229,19 @@ export function LibraryView() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {items.map((item) => (
-              <LibraryCard key={`${item.kind}-${item.id}`} item={item} />
-            ))}
+            {items.map((item) => {
+              const key = getLibraryItemKey(item);
+
+              return (
+                <LibraryCard
+                  key={key}
+                  item={item}
+                  selected={selectedKeys.has(key)}
+                  selectionActive={selectionActive}
+                  onToggleSelect={() => toggleSelect(item)}
+                />
+              );
+            })}
           </div>
 
           <LibraryLoadMoreSentinel
@@ -146,6 +253,21 @@ export function LibraryView() {
           />
         </>
       )}
+
+      {isConfirmingDelete ? (
+        <LibraryDeleteDialog
+          count={selectedItems.length}
+          isDeleting={deleteLibraryItems.isPending}
+          error={deleteError}
+          onCancel={() => {
+            if (!deleteLibraryItems.isPending) {
+              deleteLibraryItems.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
     </div>
   );
 }

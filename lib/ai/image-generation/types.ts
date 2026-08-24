@@ -7,6 +7,8 @@ export type ImageInput = {
 export type TryOnRequest = {
   modelImage: ImageInput;
   productImage: ImageInput;
+  /** Same SKU from the side — temples, hinge, and wrap. */
+  sideImage?: ImageInput;
   /** Same frame in a high-contrast colorway; geometry/scale reference only. */
   shapeReferenceImage?: ImageInput;
   prompt: string;
@@ -26,6 +28,8 @@ export type ReferenceTryOnRequest = {
   productImage: ImageInput;
   /** Same frame in a high-contrast colorway; geometry/scale reference only. */
   shapeReferenceImage?: ImageInput;
+  /** Same SKU from the side — temples, hinge, and wrap. */
+  sideImage?: ImageInput;
   prompt: string;
 };
 
