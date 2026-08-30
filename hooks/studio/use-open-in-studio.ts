@@ -38,6 +38,12 @@ export function useOpenInStudio() {
     (state) => state.setSelectedModelId,
   );
   const setUploadedModel = useStudioStore((state) => state.setUploadedModel);
+  const setUploadedClothing = useStudioStore(
+    (state) => state.setUploadedClothing,
+  );
+  const clearUploadedClothing = useStudioStore(
+    (state) => state.clearUploadedClothing,
+  );
   const setActiveStep = useStudioStore((state) => state.setActiveStep);
   const setActiveGenerationId = useStudioStore(
     (state) => state.setActiveGenerationId,
@@ -63,6 +69,21 @@ export function useOpenInStudio() {
       }
 
       setSelectedProductId(generation.product_ref);
+
+      if (generation.clothing_image_url) {
+        const clothingFile = await urlToFile(generation.clothing_image_url);
+        setUploadedClothing({
+          file: clothingFile,
+          previewUrl: generation.clothing_image_url,
+          fileName: clothingFile.name,
+          fileSize: clothingFile.size,
+          mimeType: clothingFile.type,
+          confirmedTop: true,
+        });
+      } else {
+        clearUploadedClothing();
+      }
+
       setActiveGenerationId(null);
       setActiveStep("generate");
 

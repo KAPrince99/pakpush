@@ -9,6 +9,8 @@ export type TryOnRequest = {
   productImage: ImageInput;
   /** Same SKU from the side — temples, hinge, and wrap. */
   sideImage?: ImageInput;
+  /** Optional top-only garment photo. */
+  clothingImage?: ImageInput;
   /** Same frame in a high-contrast colorway; geometry/scale reference only. */
   shapeReferenceImage?: ImageInput;
   prompt: string;
@@ -30,6 +32,10 @@ export type ReferenceTryOnRequest = {
   shapeReferenceImage?: ImageInput;
   /** Same SKU from the side — temples, hinge, and wrap. */
   sideImage?: ImageInput;
+  /** Optional top-only garment photo — replace shirt on the locked pose. */
+  clothingImage?: ImageInput;
+  /** True when the fashion still is grayscale — clothing pass must stay B&W. */
+  lockGrayscale?: boolean;
   prompt: string;
 };
 

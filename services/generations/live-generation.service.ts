@@ -32,23 +32,31 @@ export async function processLiveGeneration(
 
     await markGenerationProcessing(generation.id);
 
+    const clothingImageUrl = generation.clothing_image_url ?? undefined;
     const prompt = buildTryOnPrompt(product, {
       hasShapeReference: Boolean(product.shapeReferenceImageUrl),
       hasSideAngle: Boolean(product.sideImageUrl),
     });
-    const { modelImage, productImage, sideImage, shapeReferenceImage } =
-      await resolveTryOnImages({
-        modelImageUrl: generation.model_image_url,
-        productImageUrl: product.imageUrl,
-        sideImageUrl: product.sideImageUrl,
-        shapeReferenceImageUrl: product.shapeReferenceImageUrl,
-      });
+    const {
+      modelImage,
+      productImage,
+      sideImage,
+      clothingImage,
+      shapeReferenceImage,
+    } = await resolveTryOnImages({
+      modelImageUrl: generation.model_image_url,
+      productImageUrl: product.imageUrl,
+      sideImageUrl: product.sideImageUrl,
+      clothingImageUrl,
+      shapeReferenceImageUrl: product.shapeReferenceImageUrl,
+    });
 
     const provider = getImageGenerationProvider();
     const result = await provider.generateTryOn({
       modelImage,
       productImage,
       sideImage,
+      clothingImage,
       shapeReferenceImage,
       prompt,
     });

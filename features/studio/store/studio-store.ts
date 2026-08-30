@@ -5,6 +5,7 @@ import {
   DEFAULT_STUDIO_STEP,
   type StudioStepId,
 } from "@/features/studio/constants";
+import type { UploadedClothing } from "@/features/studio/types";
 import type { GenerationAngle } from "@/features/generations/constants";
 import { DEFAULT_GENERATION_ANGLE } from "@/features/generations/constants";
 
@@ -13,6 +14,7 @@ type StudioStore = {
   selectedProductId: string | null;
   selectedModelId: string | null;
   uploadedModel: UploadedModel | null;
+  uploadedClothing: UploadedClothing | null;
   activeGenerationId: string | null;
   selectedGenerationAngle: GenerationAngle;
   setActiveStep: (step: StudioStepId) => void;
@@ -21,13 +23,16 @@ type StudioStore = {
   setSelectedModelId: (modelId: string) => void;
   setUploadedModel: (model: UploadedModel) => void;
   clearSelectedModel: () => void;
+  setUploadedClothing: (clothing: UploadedClothing) => void;
+  confirmUploadedClothing: () => void;
+  clearUploadedClothing: () => void;
   setActiveGenerationId: (generationId: string | null) => void;
   setSelectedGenerationAngle: (angle: GenerationAngle) => void;
 };
 
-function revokeUploadedModelPreview(model: UploadedModel | null) {
-  if (model?.previewUrl.startsWith("blob:")) {
-    URL.revokeObjectURL(model.previewUrl);
+function revokeBlobPreview(previewUrl: string | undefined) {
+  if (previewUrl?.startsWith("blob:")) {
+    URL.revokeObjectURL(previewUrl);
   }
 }
 
@@ -36,14 +41,14 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
   selectedProductId: null,
   selectedModelId: null,
   uploadedModel: null,
+  uploadedClothing: null,
   activeGenerationId: null,
   selectedGenerationAngle: DEFAULT_GENERATION_ANGLE,
   setActiveStep: (step) => set({ activeStep: step }),
   setSelectedProductId: (productId) => set({ selectedProductId: productId }),
   clearSelectedProduct: () => set({ selectedProductId: null }),
   setSelectedModelId: (modelId) => {
-    const previousUpload = get().uploadedModel;
-    revokeUploadedModelPreview(previousUpload);
+    revokeBlobPreview(get().uploadedModel?.previewUrl);
 
     set({
       selectedModelId: modelId,
@@ -51,8 +56,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     });
   },
   setUploadedModel: (model) => {
-    const previousUpload = get().uploadedModel;
-    revokeUploadedModelPreview(previousUpload);
+    revokeBlobPreview(get().uploadedModel?.previewUrl);
 
     set({
       uploadedModel: model,
@@ -60,13 +64,30 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     });
   },
   clearSelectedModel: () => {
-    const previousUpload = get().uploadedModel;
-    revokeUploadedModelPreview(previousUpload);
+    revokeBlobPreview(get().uploadedModel?.previewUrl);
 
     set({
       selectedModelId: null,
       uploadedModel: null,
     });
+  },
+  setUploadedClothing: (clothing) => {
+    const previous = get().uploadedClothing?.previewUrl;
+    if (previous && previous !== clothing.previewUrl) {
+      revokeBlobPreview(previous);
+    }
+    set({ uploadedClothing: clothing });
+  },
+  confirmUploadedClothing: () => {
+    const current = get().uploadedClothing;
+    if (!current || current.confirmedTop) {
+      return;
+    }
+    set({ uploadedClothing: { ...current, confirmedTop: true } });
+  },
+  clearUploadedClothing: () => {
+    revokeBlobPreview(get().uploadedClothing?.previewUrl);
+    set({ uploadedClothing: null });
   },
   setActiveGenerationId: (generationId) =>
     set({
@@ -87,7 +108,9 @@ export const selectHasActiveModel = (state: StudioStore) =>
   hasActiveModel(state);
 
 export const selectCanGenerate = (state: StudioStore) =>
-  state.selectedProductId !== null && hasActiveModel(state);
+  state.selectedProductId !== null &&
+  hasActiveModel(state) &&
+  (state.uploadedClothing == null || state.uploadedClothing.confirmedTop);
 
 export const selectCanAdvanceFromStep = (state: StudioStore) => {
   switch (state.activeStep) {
@@ -95,6 +118,8 @@ export const selectCanAdvanceFromStep = (state: StudioStore) => {
       return hasActiveModel(state);
     case "product":
       return state.selectedProductId !== null;
+    case "clothing":
+      return true;
     default:
       return false;
   }

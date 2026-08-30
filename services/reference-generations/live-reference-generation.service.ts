@@ -4,7 +4,7 @@ import { buildReferenceTryOnPrompt } from "@/features/reference/prompt";
 import { getProductById } from "@/features/products/catalog";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import { AppError, logServerError } from "@/lib/errors";
-import { resolveImageInput } from "@/services/generations/image-resolver.service";
+import { resolveImageInput, isMostlyGrayscale } from "@/services/generations/image-resolver.service";
 import {
   getReferenceGenerationById,
   markReferenceGenerationCompleted,
@@ -32,15 +32,13 @@ export async function processLiveReferenceGeneration(
 
     await markReferenceGenerationProcessing(generation.id);
 
-    const prompt = buildReferenceTryOnPrompt(product, generation.user_prompt, {
-      hasShapeReference: Boolean(product.shapeReferenceImageUrl),
-      hasSideAngle: Boolean(product.sideImageUrl),
-    });
+    const clothingImageUrl = generation.clothing_image_url ?? undefined;
     const [
       referenceImage,
       modelImage,
       productImage,
       sideImage,
+      clothingImage,
       shapeReferenceImage,
     ] = await Promise.all([
         // Keep the locked scene sharp — it is the canvas the model must match.
@@ -65,6 +63,13 @@ export async function processLiveReferenceGeneration(
               format: "png",
             })
           : Promise.resolve(undefined),
+        clothingImageUrl
+          ? resolveImageInput(clothingImageUrl, "clothing.jpg", {
+              maxEdge: 1536,
+              format: "jpeg",
+              jpegQuality: 88,
+            })
+          : Promise.resolve(undefined),
         product.shapeReferenceImageUrl
           ? resolveImageInput(
               product.shapeReferenceImageUrl,
@@ -74,13 +79,22 @@ export async function processLiveReferenceGeneration(
           : Promise.resolve(undefined),
       ]);
 
+    const lockGrayscale = await isMostlyGrayscale(referenceImage.data);
+    const prompt = buildReferenceTryOnPrompt(product, generation.user_prompt, {
+      hasShapeReference: Boolean(product.shapeReferenceImageUrl),
+      hasSideAngle: Boolean(product.sideImageUrl),
+      lockGrayscale,
+    });
+
     const provider = getImageGenerationProvider();
     const result = await provider.generateReferenceTryOn({
       referenceImage,
       modelImage,
       productImage,
       sideImage,
+      clothingImage,
       shapeReferenceImage,
+      lockGrayscale,
       prompt,
     });
 

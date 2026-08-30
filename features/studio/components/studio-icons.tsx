@@ -36,6 +36,25 @@ function GlassesIcon() {
   );
 }
 
+function ShirtIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      className="h-6 w-6"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M9 4.5 6.75 6.75 3 8.25v3l3.75-1.5V20.25h10.5V9.75L21 11.25v-3L17.25 6.75 15 4.5 12 7.5 9 4.5Z"
+      />
+    </svg>
+  );
+}
+
 function SparklesIcon() {
   return (
     <svg
@@ -96,6 +115,7 @@ function ArrowRightIcon() {
 export const studioIcons = {
   user: UserIcon,
   glasses: GlassesIcon,
+  shirt: ShirtIcon,
   sparkles: SparklesIcon,
   image: ImageIcon,
   arrowRight: ArrowRightIcon,

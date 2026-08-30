@@ -18,11 +18,15 @@ export function StudioSelectionBar() {
   const selectedModelId = useStudioStore((state) => state.selectedModelId);
   const uploadedModel = useStudioStore((state) => state.uploadedModel);
   const selectedProductId = useStudioStore((state) => state.selectedProductId);
+  const uploadedClothing = useStudioStore((state) => state.uploadedClothing);
   const clearSelectedModel = useStudioStore(
     (state) => state.clearSelectedModel,
   );
   const clearSelectedProduct = useStudioStore(
     (state) => state.clearSelectedProduct,
+  );
+  const clearUploadedClothing = useStudioStore(
+    (state) => state.clearUploadedClothing,
   );
   const canAdvance = useStudioStore(selectCanAdvanceFromStep);
 
@@ -93,6 +97,24 @@ export function StudioSelectionBar() {
               }
               imageClassName="h-16 w-20"
               onClear={clearSelectedProduct}
+            />
+          ) : null}
+
+          {uploadedClothing ? (
+            <SelectionChip
+              label="Top"
+              name={uploadedClothing.fileName}
+              detail="Top only"
+              image={
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={uploadedClothing.previewUrl}
+                  alt={uploadedClothing.fileName}
+                  className="h-full w-full object-contain p-1"
+                />
+              }
+              imageClassName="h-20 w-16"
+              onClear={clearUploadedClothing}
             />
           ) : null}
         </div>

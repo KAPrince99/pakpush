@@ -24,12 +24,16 @@ export function ReferenceSelectionBar() {
   const selectedProductId = useReferenceStore(
     (state) => state.selectedProductId,
   );
+  const uploadedClothing = useReferenceStore((state) => state.uploadedClothing);
   const clearReference = useReferenceStore((state) => state.clearReference);
   const clearSelectedModel = useReferenceStore(
     (state) => state.clearSelectedModel,
   );
   const clearSelectedProduct = useReferenceStore(
     (state) => state.clearSelectedProduct,
+  );
+  const clearUploadedClothing = useReferenceStore(
+    (state) => state.clearUploadedClothing,
   );
   const canAdvance = useReferenceStore(selectCanAdvanceFromStep);
 
@@ -118,6 +122,24 @@ export function ReferenceSelectionBar() {
               }
               imageClassName="h-16 w-20"
               onClear={clearSelectedProduct}
+            />
+          ) : null}
+
+          {uploadedClothing ? (
+            <SelectionChip
+              label="Top"
+              name={uploadedClothing.fileName}
+              detail="Top only"
+              image={
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={uploadedClothing.previewUrl}
+                  alt={uploadedClothing.fileName}
+                  className="h-full w-full object-contain p-1"
+                />
+              }
+              imageClassName="h-20 w-16"
+              onClear={clearUploadedClothing}
             />
           ) : null}
         </div>

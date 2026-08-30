@@ -1,5 +1,6 @@
 "use client";
 
+import { ReferenceClothingTab } from "@/features/reference/components/reference-clothing-tab";
 import { ReferenceGenerateTab } from "@/features/reference/components/reference-generate-tab";
 import { ReferenceModelTab } from "@/features/reference/components/reference-model-tab";
 import { ReferenceProductTab } from "@/features/reference/components/reference-product-tab";
@@ -11,6 +12,7 @@ const tabViews = {
   reference: ReferenceReferenceTab,
   model: ReferenceModelTab,
   product: ReferenceProductTab,
+  clothing: ReferenceClothingTab,
   generate: ReferenceGenerateTab,
 } as const;
 

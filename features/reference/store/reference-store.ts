@@ -5,7 +5,10 @@ import {
   DEFAULT_REFERENCE_STEP,
   type ReferenceStepId,
 } from "@/features/reference/constants";
-import type { UploadedReference } from "@/features/reference/types";
+import type {
+  UploadedClothing,
+  UploadedReference,
+} from "@/features/reference/types";
 
 type ReferenceStore = {
   activeStep: ReferenceStepId;
@@ -13,6 +16,7 @@ type ReferenceStore = {
   selectedProductId: string | null;
   selectedModelId: string | null;
   uploadedModel: UploadedModel | null;
+  uploadedClothing: UploadedClothing | null;
   activeGenerationId: string | null;
   changePrompt: string;
   setActiveStep: (step: ReferenceStepId) => void;
@@ -23,6 +27,9 @@ type ReferenceStore = {
   setSelectedModelId: (modelId: string) => void;
   setUploadedModel: (model: UploadedModel) => void;
   clearSelectedModel: () => void;
+  setUploadedClothing: (clothing: UploadedClothing) => void;
+  confirmUploadedClothing: () => void;
+  clearUploadedClothing: () => void;
   setActiveGenerationId: (generationId: string | null) => void;
   setChangePrompt: (prompt: string) => void;
 };
@@ -39,6 +46,7 @@ export const useReferenceStore = create<ReferenceStore>((set, get) => ({
   selectedProductId: null,
   selectedModelId: null,
   uploadedModel: null,
+  uploadedClothing: null,
   activeGenerationId: null,
   changePrompt: "",
   setActiveStep: (step) => set({ activeStep: step }),
@@ -73,6 +81,24 @@ export const useReferenceStore = create<ReferenceStore>((set, get) => ({
       uploadedModel: null,
     });
   },
+  setUploadedClothing: (clothing) => {
+    const previous = get().uploadedClothing?.previewUrl;
+    if (previous && previous !== clothing.previewUrl) {
+      revokeBlobPreview(previous);
+    }
+    set({ uploadedClothing: clothing });
+  },
+  confirmUploadedClothing: () => {
+    const current = get().uploadedClothing;
+    if (!current || current.confirmedTop) {
+      return;
+    }
+    set({ uploadedClothing: { ...current, confirmedTop: true } });
+  },
+  clearUploadedClothing: () => {
+    revokeBlobPreview(get().uploadedClothing?.previewUrl);
+    set({ uploadedClothing: null });
+  },
   setActiveGenerationId: (generationId) =>
     set({ activeGenerationId: generationId }),
   setChangePrompt: (prompt) => set({ changePrompt: prompt }),
@@ -90,7 +116,8 @@ export const selectHasActiveModel = (state: ReferenceStore) =>
 export const selectCanGenerate = (state: ReferenceStore) =>
   state.reference !== null &&
   state.selectedProductId !== null &&
-  hasActiveModel(state);
+  hasActiveModel(state) &&
+  (state.uploadedClothing == null || state.uploadedClothing.confirmedTop);
 
 export const selectCanAdvanceFromStep = (state: ReferenceStore) => {
   switch (state.activeStep) {
@@ -100,6 +127,8 @@ export const selectCanAdvanceFromStep = (state: ReferenceStore) => {
       return hasActiveModel(state);
     case "product":
       return state.selectedProductId !== null;
+    case "clothing":
+      return true;
     default:
       return false;
   }

@@ -62,7 +62,9 @@ export async function resolveImageInput(
 
   try {
     const raw = await loadRawBytes(source);
-    let pipeline = sharp(raw).rotate();
+    let pipeline = sharp(raw, { failOn: "none" })
+      .rotate()
+      .toColorspace("srgb");
 
     if (maxEdge > 0) {
       pipeline = pipeline.resize({
@@ -110,38 +112,85 @@ export async function resolveTryOnImages(params: {
   modelImageUrl: string;
   productImageUrl: string;
   sideImageUrl?: string;
+  clothingImageUrl?: string;
   shapeReferenceImageUrl?: string;
 }): Promise<{
   modelImage: ImageInput;
   productImage: ImageInput;
   sideImage?: ImageInput;
+  clothingImage?: ImageInput;
   shapeReferenceImage?: ImageInput;
 }> {
-  const [modelImage, productImage, sideImage, shapeReferenceImage] =
-    await Promise.all([
-      resolveImageInput(params.modelImageUrl, "model.jpg", {
-        maxEdge: DEFAULT_EDIT_MAX_EDGE,
-        format: "jpeg",
-      }),
-      // Keep packshots sharp and full-bleed — do not downscale for product fidelity.
-      resolveImageInput(params.productImageUrl, "product.png", {
-        maxEdge: 0,
-        format: "png",
-      }),
-      params.sideImageUrl
-        ? resolveImageInput(params.sideImageUrl, "product-side.png", {
-            maxEdge: 0,
-            format: "png",
-          })
-        : Promise.resolve(undefined),
-      params.shapeReferenceImageUrl
-        ? resolveImageInput(
-            params.shapeReferenceImageUrl,
-            "frame-shape-reference.png",
-            { maxEdge: 0, format: "png" },
-          )
-        : Promise.resolve(undefined),
-    ]);
+  const [
+    modelImage,
+    productImage,
+    sideImage,
+    clothingImage,
+    shapeReferenceImage,
+  ] = await Promise.all([
+    resolveImageInput(params.modelImageUrl, "model.jpg", {
+      maxEdge: DEFAULT_EDIT_MAX_EDGE,
+      format: "jpeg",
+    }),
+    // Keep packshots sharp and full-bleed — do not downscale for product fidelity.
+    resolveImageInput(params.productImageUrl, "product.png", {
+      maxEdge: 0,
+      format: "png",
+    }),
+    params.sideImageUrl
+      ? resolveImageInput(params.sideImageUrl, "product-side.png", {
+          maxEdge: 0,
+          format: "png",
+        })
+      : Promise.resolve(undefined),
+    params.clothingImageUrl
+      ? resolveImageInput(params.clothingImageUrl, "clothing.jpg", {
+          maxEdge: DEFAULT_EDIT_MAX_EDGE,
+          format: "jpeg",
+        })
+      : Promise.resolve(undefined),
+    params.shapeReferenceImageUrl
+      ? resolveImageInput(
+          params.shapeReferenceImageUrl,
+          "frame-shape-reference.png",
+          { maxEdge: 0, format: "png" },
+        )
+      : Promise.resolve(undefined),
+  ]);
 
-  return { modelImage, productImage, sideImage, shapeReferenceImage };
+  return {
+    modelImage,
+    productImage,
+    sideImage,
+    clothingImage,
+    shapeReferenceImage,
+  };
+}
+
+/**
+ * True when the photo is grayscale (or so desaturated it should be treated as
+ * B&W). Used so Reference only locks black-and-white when the still actually is.
+ */
+export async function isMostlyGrayscale(image: Buffer): Promise<boolean> {
+  const { data, info } = await sharp(image, { failOn: "none" })
+    .resize(64, 64, { fit: "inside" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  if (info.channels < 3) {
+    return true;
+  }
+
+  let chromaSum = 0;
+  const pixelCount = info.width * info.height;
+
+  for (let i = 0; i < data.length; i += info.channels) {
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
+    chromaSum += Math.max(r, g, b) - Math.min(r, g, b);
+  }
+
+  return chromaSum / pixelCount < 8;
 }

@@ -74,7 +74,7 @@ function getCardCopy(item: LibraryItem) {
       selectLabel: `${productName} reference shot`,
       imageAlt: `${productName} reference shot`,
       title: productName,
-      subtitle: `Reference \u00b7 ${modelName}${dateSuffix}`,
+      subtitle: `Reference \u00b7 ${modelName}${item.generation.clothing_image_url ? " \u00b7 Top" : ""}${dateSuffix}`,
     };
   }
 
@@ -98,7 +98,7 @@ function getCardCopy(item: LibraryItem) {
     selectLabel: `${productName} try-on`,
     imageAlt: `${productName} try-on`,
     title: productName,
-    subtitle: `${modelName}${dateSuffix}`,
+    subtitle: `${modelName}${item.generation.clothing_image_url ? " \u00b7 Top" : ""}${dateSuffix}`,
   };
 }
 

@@ -15,6 +15,15 @@ import { syncCurrentUser } from "@/services/users/user.service";
 import type { ActionResult } from "@/lib/actions/result";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
+async function uploadOptionalImage(userId: string, file: File) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const { publicUrl } = await uploadModelImage(userId, buffer, {
+    contentType: file.type || "image/jpeg",
+  });
+
+  return publicUrl;
+}
+
 export async function createReferenceGenerationAction(
   input: CreateReferenceGenerationActionInput,
 ): Promise<ActionResult<ReferenceGeneration>> {
@@ -30,6 +39,10 @@ export async function createReferenceGenerationAction(
       referenceBuffer,
       { contentType: parsed.referenceFile.type || "image/jpeg" },
     );
+
+    const clothingImageUrl = parsed.clothingFile
+      ? await uploadOptionalImage(user.id, parsed.clothingFile)
+      : undefined;
 
     let generation: ReferenceGeneration;
 
@@ -48,6 +61,7 @@ export async function createReferenceGenerationAction(
         modelRef: fileId,
         modelImageUrl,
         userPrompt: parsed.userPrompt,
+        ...(clothingImageUrl ? { clothingImageUrl } : {}),
       });
     } else {
       generation = await createReferenceGeneration(user.id, {
@@ -56,6 +70,7 @@ export async function createReferenceGenerationAction(
         modelSource: "preset",
         modelRef: parsed.modelRef,
         userPrompt: parsed.userPrompt,
+        ...(clothingImageUrl ? { clothingImageUrl } : {}),
       });
     }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clothingUploadSchema } from "@/schemas/clothing/clothing-upload.schema";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
 import {
   GENERATION_STATUSES,
@@ -6,17 +7,21 @@ import {
 
 export const generationIdSchema = z.string().uuid();
 
+const clothingImageUrlSchema = z.string().url().optional();
+
 export const createGenerationSchema = z.discriminatedUnion("modelSource", [
   z.object({
     productRef: z.string().min(1),
     modelSource: z.literal("preset"),
     modelRef: z.string().min(1),
+    clothingImageUrl: clothingImageUrlSchema,
   }),
   z.object({
     productRef: z.string().min(1),
     modelSource: z.literal("upload"),
     modelRef: z.string().min(1),
     modelImageUrl: z.string().url(),
+    clothingImageUrl: clothingImageUrlSchema,
   }),
 ]);
 
@@ -52,11 +57,13 @@ export const createGenerationActionInputSchema = z.discriminatedUnion(
       productRef: z.string().min(1),
       modelSource: z.literal("preset"),
       modelRef: z.string().min(1),
+      clothingFile: clothingUploadSchema.optional(),
     }),
     z.object({
       productRef: z.string().min(1),
       modelSource: z.literal("upload"),
       modelFile: modelUploadSchema,
+      clothingFile: clothingUploadSchema.optional(),
     }),
   ],
 );

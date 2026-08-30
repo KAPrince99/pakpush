@@ -43,7 +43,7 @@ export function StudioStepIndicator() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{step.label}</span>
-                  <span className="hidden truncate text-xs text-zinc-500 dark:text-zinc-400 sm:block">
+                  <span className="hidden truncate text-xs text-zinc-500 dark:text-zinc-400 xl:block">
                     {step.description}
                   </span>
                 </span>

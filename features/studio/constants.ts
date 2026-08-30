@@ -10,6 +10,11 @@ export const STUDIO_STEPS = [
     description: "Choose glasses to try on",
   },
   {
+    id: "clothing",
+    label: "Clothing",
+    description: "Optional — upload a top",
+  },
+  {
     id: "generate",
     label: "Generate",
     description: "Create your campaign photo",

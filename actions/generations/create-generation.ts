@@ -13,6 +13,15 @@ import type { ActionResult } from "@/lib/actions/result";
 import type { Generation } from "@/types/generation";
 import type { CreateGenerationActionInput } from "@/schemas/generations/generation.schema";
 
+async function uploadOptionalImage(userId: string, file: File) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const { publicUrl } = await uploadModelImage(userId, buffer, {
+    contentType: file.type || "image/jpeg",
+  });
+
+  return publicUrl;
+}
+
 export async function createGenerationAction(
   input: CreateGenerationActionInput,
 ): Promise<ActionResult<Generation>> {
@@ -21,6 +30,10 @@ export async function createGenerationAction(
     const parsed = createGenerationActionInputSchema.parse(input);
 
     let generation: Generation;
+
+    const clothingImageUrl = parsed.clothingFile
+      ? await uploadOptionalImage(user.id, parsed.clothingFile)
+      : undefined;
 
     if (parsed.modelSource === "upload") {
       const file = parsed.modelFile;
@@ -34,12 +47,14 @@ export async function createGenerationAction(
         modelSource: "upload",
         modelRef: fileId,
         modelImageUrl: publicUrl,
+        ...(clothingImageUrl ? { clothingImageUrl } : {}),
       });
     } else {
       generation = await createGeneration(user.id, {
         productRef: parsed.productRef,
         modelSource: "preset",
         modelRef: parsed.modelRef,
+        ...(clothingImageUrl ? { clothingImageUrl } : {}),
       });
     }
 

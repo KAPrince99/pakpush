@@ -15,6 +15,11 @@ export const REFERENCE_STEPS = [
     description: "Choose glasses to wear",
   },
   {
+    id: "clothing",
+    label: "Clothing",
+    description: "Optional — replace the top",
+  },
+  {
     id: "generate",
     label: "Generate",
     description: "Create the scene-locked campaign shot",

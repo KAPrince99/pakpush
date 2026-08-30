@@ -18,11 +18,33 @@ import type {
   ReferenceGenerationInsert,
 } from "@/types/reference-generation";
 
-const REFERENCE_GENERATION_LIST_COLUMNS =
+const REFERENCE_GENERATION_COLUMNS =
+  "id, user_id, reference_image_url, product_ref, model_ref, model_source, model_image_url, clothing_image_url, user_prompt, status, output_url, error, created_at, updated_at, completed_at";
+
+const REFERENCE_GENERATION_COLUMNS_WITHOUT_CLOTHING =
   "id, user_id, reference_image_url, product_ref, model_ref, model_source, model_image_url, user_prompt, status, output_url, error, created_at, updated_at, completed_at";
 
-const REFERENCE_GENERATION_COLUMNS =
-  "id, user_id, reference_image_url, product_ref, model_ref, model_source, model_image_url, user_prompt, status, output_url, error, created_at, updated_at, completed_at";
+const REFERENCE_GENERATION_COLUMNS_LEGACY =
+  "id, user_id, reference_image_url, product_ref, model_ref, model_source, model_image_url, status, output_url, error, created_at, updated_at, completed_at";
+
+function isMissingClothingColumnError(error: { message?: string }) {
+  const message = error.message?.toLowerCase() ?? "";
+  return (
+    message.includes("clothing_image_url") &&
+    (message.includes("does not exist") || message.includes("schema cache"))
+  );
+}
+
+function withNullClothing(
+  row: Omit<ReferenceGeneration, "clothing_image_url"> & {
+    clothing_image_url?: string | null;
+  },
+): ReferenceGeneration {
+  return {
+    ...row,
+    clothing_image_url: row.clothing_image_url ?? null,
+  };
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -66,6 +88,9 @@ export async function createReferenceGeneration(
     model_image_url: validated.modelImageUrl,
     status: "pending",
     ...(validated.userPrompt ? { user_prompt: validated.userPrompt } : {}),
+    ...(validated.clothingImageUrl
+      ? { clothing_image_url: validated.clothingImageUrl }
+      : { clothing_image_url: null }),
   };
 
   const { data, error } = await supabase
@@ -75,6 +100,71 @@ export async function createReferenceGeneration(
     .single();
 
   if (error) {
+    if (isMissingClothingColumnError(error) && validated.clothingImageUrl) {
+      throw AppError.validation(
+        "Clothing uploads require a database update. Run migration 013_reference_generations_clothing_image.sql.",
+      );
+    }
+
+    if (isMissingClothingColumnError(error)) {
+      const fallback = await supabase
+        .from("reference_generations")
+        .insert({
+          user_id: userId,
+          reference_image_url: validated.referenceImageUrl,
+          product_ref: validated.productRef,
+          model_ref: validated.modelRef,
+          model_source: validated.modelSource,
+          model_image_url: validated.modelImageUrl,
+          status: "pending",
+          ...(validated.userPrompt ? { user_prompt: validated.userPrompt } : {}),
+        })
+        .select(REFERENCE_GENERATION_COLUMNS_WITHOUT_CLOTHING)
+        .single();
+
+      if (fallback.error) {
+        if (isMissingUserPromptColumnError(fallback.error) && !validated.userPrompt) {
+          const legacy = await supabase
+            .from("reference_generations")
+            .insert({
+              user_id: userId,
+              reference_image_url: validated.referenceImageUrl,
+              product_ref: validated.productRef,
+              model_ref: validated.modelRef,
+              model_source: validated.modelSource,
+              model_image_url: validated.modelImageUrl,
+              status: "pending",
+            })
+            .select(
+              "id, user_id, reference_image_url, product_ref, model_ref, model_source, model_image_url, status, output_url, error, created_at, updated_at, completed_at",
+            )
+            .single();
+
+          if (legacy.error) {
+            logServerError(
+              legacy.error,
+              "referenceGenerationService.createReferenceGeneration.legacy",
+            );
+            throw new AppError("Unable to start generation.", "INTERNAL", 500);
+          }
+
+          return {
+            ...legacy.data,
+            user_prompt: null,
+            clothing_image_url: null,
+          };
+        }
+
+        logServerError(
+          fallback.error,
+          "referenceGenerationService.createReferenceGeneration.fallback",
+        );
+        throw new AppError("Unable to start generation.", "INTERNAL", 500);
+      }
+
+      return withNullClothing(fallback.data);
+    }
+
     if (isMissingUserPromptColumnError(error) && !validated.userPrompt) {
       const fallback = await supabase
         .from("reference_generations")
@@ -87,7 +177,7 @@ export async function createReferenceGeneration(
           model_image_url: validated.modelImageUrl,
           status: "pending",
         })
-        .select(REFERENCE_GENERATION_LIST_COLUMNS)
+        .select(REFERENCE_GENERATION_COLUMNS_WITHOUT_CLOTHING)
         .single();
 
       if (fallback.error) {
@@ -98,7 +188,7 @@ export async function createReferenceGeneration(
         throw new AppError("Unable to start generation.", "INTERNAL", 500);
       }
 
-      return { ...fallback.data, user_prompt: null };
+      return { ...fallback.data, user_prompt: null, clothing_image_url: null };
     }
 
     if (isMissingUserPromptColumnError(error) && validated.userPrompt) {
@@ -135,7 +225,10 @@ export async function getReferenceGenerationById(
   const { data, error } = await query.maybeSingle();
 
   if (error) {
-    // Fallback when migration 007 (user_prompt) has not been applied yet.
+    if (isMissingClothingColumnError(error)) {
+      return getReferenceGenerationByIdWithoutClothing(generationId, userId);
+    }
+
     if (isMissingUserPromptColumnError(error)) {
       return getReferenceGenerationByIdWithoutUserPrompt(generationId, userId);
     }
@@ -150,6 +243,38 @@ export async function getReferenceGenerationById(
   return data;
 }
 
+async function getReferenceGenerationByIdWithoutClothing(
+  generationId: string,
+  userId?: string,
+): Promise<ReferenceGeneration | null> {
+  const supabase = createAdminSupabaseClient();
+
+  let query = supabase
+    .from("reference_generations")
+    .select(REFERENCE_GENERATION_COLUMNS_WITHOUT_CLOTHING)
+    .eq("id", generationId);
+
+  if (userId) {
+    query = query.eq("user_id", userId);
+  }
+
+  const { data, error } = await query.maybeSingle();
+
+  if (error) {
+    if (isMissingUserPromptColumnError(error)) {
+      return getReferenceGenerationByIdWithoutUserPrompt(generationId, userId);
+    }
+
+    logServerError(
+      error,
+      "referenceGenerationService.getReferenceGenerationByIdWithoutClothing",
+    );
+    throw new AppError("Unable to load generation.", "INTERNAL", 500);
+  }
+
+  return data ? withNullClothing(data) : null;
+}
+
 async function getReferenceGenerationByIdWithoutUserPrompt(
   generationId: string,
   userId?: string,
@@ -158,7 +283,7 @@ async function getReferenceGenerationByIdWithoutUserPrompt(
 
   let query = supabase
     .from("reference_generations")
-    .select(REFERENCE_GENERATION_LIST_COLUMNS)
+    .select(REFERENCE_GENERATION_COLUMNS_LEGACY)
     .eq("id", generationId);
 
   if (userId) {
@@ -179,7 +304,7 @@ async function getReferenceGenerationByIdWithoutUserPrompt(
     return null;
   }
 
-  return { ...data, user_prompt: null };
+  return { ...data, user_prompt: null, clothing_image_url: null };
 }
 
 function isMissingUserPromptColumnError(error: {
@@ -203,12 +328,33 @@ export async function listCompletedReferenceGenerationsForUser(
 
   const { data, error } = await supabase
     .from("reference_generations")
-    .select(REFERENCE_GENERATION_LIST_COLUMNS)
+    .select(REFERENCE_GENERATION_COLUMNS)
     .eq("user_id", userId)
     .eq("status", "completed")
     .not("output_url", "is", null)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
+
+  if (error && isMissingClothingColumnError(error)) {
+    const fallback = await supabase
+      .from("reference_generations")
+      .select(REFERENCE_GENERATION_COLUMNS_WITHOUT_CLOTHING)
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .not("output_url", "is", null)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (fallback.error) {
+      logServerError(
+        fallback.error,
+        "referenceGenerationService.listCompletedReferenceGenerationsForUser",
+      );
+      throw new AppError("Unable to load your library.", "INTERNAL", 500);
+    }
+
+    return (fallback.data ?? []).map(withNullClothing);
+  }
 
   if (error) {
     logServerError(
@@ -279,6 +425,31 @@ async function updateStatus(
     .select(REFERENCE_GENERATION_COLUMNS)
     .single();
 
+  if (error && isMissingClothingColumnError(error)) {
+    const fallback = await supabase
+      .from("reference_generations")
+      .update({
+        status: update.status,
+        output_url: update.outputUrl,
+        error: update.error,
+        updated_at: timestamp,
+        completed_at: isTerminal ? timestamp : null,
+      })
+      .eq("id", generationId)
+      .select(REFERENCE_GENERATION_COLUMNS_WITHOUT_CLOTHING)
+      .single();
+
+    if (fallback.error) {
+      logServerError(
+        fallback.error,
+        "referenceGenerationService.updateStatus",
+      );
+      throw new AppError("Unable to update generation.", "INTERNAL", 500);
+    }
+
+    return withNullClothing(fallback.data);
+  }
+
   if (error) {
     logServerError(error, "referenceGenerationService.updateStatus");
     throw new AppError("Unable to update generation.", "INTERNAL", 500);
@@ -315,6 +486,13 @@ export async function deleteReferenceGeneration(
     const modelPath = getGenerationStoragePath(existing.model_image_url);
     if (modelPath) {
       storagePaths.push(modelPath);
+    }
+  }
+
+  if (existing.clothing_image_url) {
+    const clothingPath = getGenerationStoragePath(existing.clothing_image_url);
+    if (clothingPath) {
+      storagePaths.push(clothingPath);
     }
   }
 

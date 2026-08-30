@@ -106,6 +106,14 @@ function getEmptyStateCopy(activeStep: StudioStepId) {
     };
   }
 
+  if (activeStep === "clothing") {
+    return {
+      title: "No top uploaded",
+      description:
+        "Optional. Upload a shirt, tank, or hoodie on a flat lay or hanger, or skip to keep the model's clothes.",
+    };
+  }
+
   return {
     title: "No preview yet",
     description:

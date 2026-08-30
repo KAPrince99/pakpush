@@ -1,6 +1,7 @@
 import "server-only";
 
 import OpenAI, { toFile } from "openai";
+import { buildClothingSecondPassPrompt } from "@/features/generations/prompt";
 import { serverEnv } from "@/lib/env/server";
 import { AppError, logServerError } from "@/lib/errors";
 import type {
@@ -24,6 +25,18 @@ const MAX_EDIT_ATTEMPTS = 3;
  */
 function supportsInputFidelity(model: string): boolean {
   return model === "gpt-image-1" || model.startsWith("gpt-image-1.5");
+}
+
+function isModerationBlockedError(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+
+  const record = error as { code?: unknown; error?: { code?: unknown } };
+  return (
+    record.code === "moderation_blocked" ||
+    record.error?.code === "moderation_blocked"
+  );
 }
 
 function isRetryableNetworkError(error: unknown): boolean {
@@ -63,6 +76,69 @@ function wait(ms: number) {
 
 async function toOpenAIFile(image: ImageInput) {
   return toFile(image.data, image.filename, { type: image.contentType });
+}
+
+function resultAsImageInput(
+  result: ImageGenerationResult,
+  filename: string,
+): ImageInput {
+  return {
+    data: result.imageBuffer,
+    contentType: result.contentType,
+    filename,
+  };
+}
+
+const CLOTHING_SAFETY_FILTER_MESSAGE =
+  "This take was blocked by the image safety filter. Try a different top photo (flat lay or hanger works best) or generate without clothing.";
+
+function isClothingSafetyError(error: unknown): boolean {
+  return (
+    error instanceof AppError &&
+    error.code === "VALIDATION" &&
+    error.message === CLOTHING_SAFETY_FILTER_MESSAGE
+  );
+}
+
+async function applyClothingSecondPass(
+  base: ImageGenerationResult,
+  clothingImage: ImageInput,
+  context: string,
+  lockColorGrade: boolean,
+): Promise<ImageGenerationResult> {
+  try {
+    return await runImageEdit({
+      images: [resultAsImageInput(base, "campaign.webp"), clothingImage],
+      prompt: buildClothingSecondPassPrompt({ lockColorGrade }),
+      context,
+      inputFidelity: "high",
+    });
+  } catch (error) {
+    if (!isClothingSafetyError(error)) {
+      throw error;
+    }
+
+    logServerError(error, `${context}.retryConservative`);
+
+    try {
+      return await runImageEdit({
+        images: [resultAsImageInput(base, "campaign.webp"), clothingImage],
+        prompt: buildClothingSecondPassPrompt({
+          lockColorGrade,
+          conservative: true,
+        }),
+        context: `${context}.conservative`,
+        inputFidelity: "high",
+      });
+    } catch (retryError) {
+      if (!isClothingSafetyError(retryError)) {
+        throw retryError;
+      }
+
+      logServerError(retryError, `${context}.keptGlassesOnly`);
+      return base;
+    }
+  }
 }
 
 async function runImageEdit(params: {
@@ -136,6 +212,15 @@ async function runImageEdit(params: {
       }
 
       logServerError(error, params.context);
+
+      if (isModerationBlockedError(error)) {
+        throw AppError.validation(
+          params.context.includes(".clothing")
+            ? CLOTHING_SAFETY_FILTER_MESSAGE
+            : "This take was blocked by the image safety filter. Try again with a different photo.",
+        );
+      }
+
       throw new AppError("Unable to generate image.", "INTERNAL", 500);
     }
   }
@@ -147,7 +232,7 @@ async function runImageEdit(params: {
 export function createOpenAIProvider(): ImageGenerationProvider {
   return {
     async generateTryOn(request: TryOnRequest): Promise<ImageGenerationResult> {
-      return runImageEdit({
+      const glasses = await runImageEdit({
         images: [
           request.modelImage,
           request.productImage,
@@ -158,6 +243,17 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         context: "openAIProvider.generateTryOn",
         inputFidelity: "high",
       });
+
+      if (!request.clothingImage) {
+        return glasses;
+      }
+
+      return applyClothingSecondPass(
+        glasses,
+        request.clothingImage,
+        "openAIProvider.generateTryOn.clothing",
+        false,
+      );
     },
 
     async generateStudioPortrait(
@@ -177,7 +273,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
     async generateReferenceTryOn(
       request: ReferenceTryOnRequest,
     ): Promise<ImageGenerationResult> {
-      return runImageEdit({
+      const glasses = await runImageEdit({
         images: [
           request.referenceImage,
           request.modelImage,
@@ -189,6 +285,17 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         context: "openAIProvider.generateReferenceTryOn",
         inputFidelity: "high",
       });
+
+      if (!request.clothingImage) {
+        return glasses;
+      }
+
+      return applyClothingSecondPass(
+        glasses,
+        request.clothingImage,
+        "openAIProvider.generateReferenceTryOn.clothing",
+        Boolean(request.lockGrayscale),
+      );
     },
 
     async generateCampaignProductShot(

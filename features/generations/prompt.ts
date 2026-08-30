@@ -54,9 +54,70 @@ export function buildSideAngleSentence(imagePosition: string): string {
   return [
     `The ${imagePosition} image is the SAME product photographed from the side.`,
     "Copy temple shape, temple thickness, hinge, wrap depth, and how the arms",
-    "leave the frame from this photo. Do not invent a different side angle or",
-    "side profile. Front identity, lens color, and finish still come from the",
-    "front product image.",
+    "leave the frame from this photo. If the model's head is turned or in",
+    "three-quarter view, the wrap and temple must still match this side photo —",
+    "do not flatten the glasses into a front-facing fashion pair. Do not invent",
+    "a different side profile. Front identity, lens color, and finish still come",
+    "from the front product image.",
+  ].join(" ");
+}
+
+/**
+ * Second-pass garment match on an already-finished campaign photo.
+ * Commercial styling language only — wardrobe-swap wording trips output
+ * moderation on fashion references.
+ */
+export function buildClothingSecondPassPrompt(options?: {
+  lockColorGrade?: boolean;
+  conservative?: boolean;
+}): string {
+  if (options?.conservative) {
+    return [
+      "Commercial eyewear campaign retouch.",
+      "The first image is the finished photo. The second image is a shirt",
+      "product still. Match the shirt color, print, and fabric from the second",
+      "image onto the first image. Keep the glasses, face, pose, and background",
+      "the same.",
+    options?.lockColorGrade
+      ? "Keep the first image fully black and white. Do not introduce color."
+      : "Keep the first image in full color. Do not convert it to black and white.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  return [
+    "Edit the first image. It is a finished commercial eyewear campaign photograph.",
+    "The second image is a garment product still of a shirt, tank, or hoodie.",
+    "Update only the upper garment in the first image to match the second image:",
+    "same color, print, fabric, and cut. Ignore pants or extra clothing in the",
+    "second image. Do not invent a different shirt.",
+    "Keep the glasses, face, hair, pose, hands, lower outfit, jewelry,",
+    "background, and crop the same.",
+    options?.lockColorGrade
+      ? "Keep the first image fully black and white. Do not introduce color."
+      : "Keep the first image in full color. Do not convert it to black and white.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Optional shirt photo. Identity and glasses stay locked.
+ */
+export function buildClothingSentence(imagePosition: string): string {
+  return [
+    `The ${imagePosition} image is a photo of a shirt, tank, or hoodie.`,
+    "Prefer a flat lay or hanger. If that photo also shows pants, a person, or a",
+    "full outfit, use only the upper garment and ignore everything else.",
+    "Dress the model in that exact shirt: same color, print, neckline, fabric,",
+    "and cut. Do not invent a different shirt. Do not substitute a similar top.",
+    "Change only the shirt. Do not change pants, shorts, shoes, or accessories",
+    "unless they are physically covered by the shirt. Keep the subject fully",
+    "clothed for a commercial eyewear campaign. Do not restyle, recolor, or",
+    "reshape the glasses to match the clothes. Glasses still come only from the",
+    "product photos. Keep the model's identity, pose, and body unchanged except",
+    "for the shirt.",
   ].join(" ");
 }
 
@@ -67,6 +128,7 @@ const IMAGE_ORDINALS = [
   "fourth",
   "fifth",
   "sixth",
+  "seventh",
 ] as const;
 
 /**
@@ -74,14 +136,23 @@ const IMAGE_ORDINALS = [
  * Try-on support starts at "third"; reference try-on starts at "fourth".
  */
 export function productSupportImagePositions(
-  options: { hasSideAngle?: boolean; hasShapeReference?: boolean },
+  options: {
+    hasSideAngle?: boolean;
+    hasClothing?: boolean;
+    hasShapeReference?: boolean;
+  },
   firstSupport: "third" | "fourth" = "third",
-): { side?: string; shape?: string } {
+): { side?: string; clothing?: string; shape?: string } {
   let index = firstSupport === "third" ? 2 : 3;
-  const positions: { side?: string; shape?: string } = {};
+  const positions: { side?: string; clothing?: string; shape?: string } = {};
 
   if (options.hasSideAngle) {
     positions.side = IMAGE_ORDINALS[index];
+    index += 1;
+  }
+
+  if (options.hasClothing) {
+    positions.clothing = IMAGE_ORDINALS[index];
     index += 1;
   }
 
@@ -109,8 +180,9 @@ export const PRODUCT_FIDELITY_SENTENCES = [
 
 export const SPORTS_EYEWEAR_FIT_SENTENCES = [
   "SPORTS-EYEWEAR FIT is second priority. The product is performance/sports",
-  "eyewear. Sporty describes the fit and wearing position, not a redesign of",
-  "the product. Wear the existing glasses with this exact on-face placement:",
+  "eyewear. Sporty describes the fit and wearing position, not a redesign and",
+  "not a larger pair. Wear the existing glasses with this exact on-face",
+  "placement:",
   "top rim sits just below the eyebrows, following the brow curve — brows stay",
   "fully visible, no covering brow hair;",
   "bottom rim sits snug at the upper cheekbones with only a hairline gap — not",
@@ -119,20 +191,31 @@ export const SPORTS_EYEWEAR_FIT_SENTENCES = [
   "bridge high and firm on the nose, centered between the eyes;",
   "frame hugs the head with a true wrap; temples run straight back and disappear",
   "into the hair above the ears;",
-  "from the front, the pair covers the eye sockets fully, hinges at the temples,",
-  "no big overhang past the skull.",
-  "This is a close, sealed sports fit — close to the skin all around, not",
-  "oversized lifestyle sunglasses and not a small pair sitting high with empty",
-  "space under the lenses. Do not shrink or reshape the product to achieve the",
-  "fit. Use the reference product's actual geometry and place it this way.",
+  "from the front, hinges sit at the temples with no overhang past the sides of",
+  "the head.",
+  "This is a close, sealed sports fit — wrap and contact with the face, not",
+  "oversized lifestyle or fashion sunglasses. The glasses must not look big on",
+  "the face or dominate the portrait. Do not scale them up to look more athletic.",
+  "Do not shrink or reshape the product to achieve the fit. Use the packshot's",
+  "actual geometry and place it this way.",
 ] as const;
 
 export const SIZE_RULE_SENTENCES = [
   "IMPORTANT SIZE RULE: determine the glasses' apparent size from the product",
-  "reference itself and from realistic facial placement. Do not infer size from",
-  "lens darkness, mirror finish, black frame color, or visual contrast. Dark or",
-  "mirrored lenses are not larger than clear or bright lenses. The frame must",
-  "maintain the same proportions regardless of lens color.",
+  "packshot and from realistic facial placement. Keep them compact on the head —",
+  "true to the packshot, never enlarged for drama or a 'campaign' look. Do not",
+  "infer size from lens darkness, mirror finish, black frame color, or visual",
+  "contrast. Dark or mirrored lenses are not larger than clear or bright lenses.",
+  "The frame must keep the same proportions regardless of lens color. If unsure",
+  "between slightly small and slightly big, choose slightly small — never big.",
+] as const;
+
+export const SKIN_REALISM_SENTENCES = [
+  "SKIN must look like a real photograph of a person, not an AI render or",
+  "beauty filter. Keep natural pores, fine texture, subtle uneven tone,",
+  "peach fuzz, and any stubble or marks from the model photo. Do not",
+  "airbrush, plasticize, wax, over-smooth, or even out the skin. No CGI,",
+  "illustration, or doll-like complexion.",
 ] as const;
 
 const FACE_PRESERVATION_SENTENCES = [
@@ -141,6 +224,14 @@ const FACE_PRESERVATION_SENTENCES = [
   "referenced glasses naturally to the model. Do not reshape the face to make",
   "the glasses fit. Do not alter the model's eyes, nose, eyebrows, cheeks, jaw,",
   "or facial proportions.",
+] as const;
+
+const FACE_PRESERVATION_WITH_CLOTHING_SENTENCES = [
+  "Keep the model's facial identity, facial structure, skin tone, hair,",
+  "hairstyle, head shape, and natural proportions unchanged. Add the referenced",
+  "glasses and dress the model in the uploaded top only. Do not reshape the",
+  "face to make the glasses fit. Do not alter the model's eyes, nose, eyebrows,",
+  "cheeks, jaw, or facial proportions.",
 ] as const;
 
 const CONTACT_OCCLUSION_SENTENCES = [
@@ -154,13 +245,12 @@ const CONTACT_OCCLUSION_SENTENCES = [
 ] as const;
 
 const VISUAL_STYLE_SENTENCES = [
-  "Create a premium photorealistic sports-eyewear campaign image. Use realistic",
-  "studio/editorial lighting, natural skin rendering, sharp product detail,",
-  "accurate lens reflections, realistic shadows, and high-quality photographic",
-  "depth. The final image should look like a professionally photographed model",
-  "wearing the actual referenced product. Do not make the glasses more luxurious,",
-  "futuristic, aggressive, aerodynamic, fashionable, or premium than the",
-  "reference product.",
+  "Create a photorealistic sports-eyewear campaign photograph. Use realistic",
+  "studio/editorial lighting, sharp product detail, accurate lens reflections,",
+  "realistic shadows, and photographic depth. It must look like a camera shot",
+  "of a real person wearing the actual product — not a generated or retouched",
+  "avatar. Do not make the glasses more luxurious, futuristic, aggressive,",
+  "aerodynamic, fashionable, or premium than the reference product.",
 ] as const;
 
 const PRIORITY_ORDER_SENTENCES = [
@@ -175,18 +265,20 @@ const PRIORITY_ORDER_SENTENCES = [
 
 /**
  * High-fidelity sports eyewear try-on. Images: [0] model, [1] front packshot,
- * optionally a side packshot of the same SKU, then optional shape reference.
+ * optionally a side packshot, optional top photo, then optional shape reference.
  */
 export function buildTryOnPrompt(
   product: Product,
   options: {
     hasShapeReference?: boolean;
     hasSideAngle?: boolean;
+    hasClothing?: boolean;
   } = {},
 ): string {
   const color = product.color.toLowerCase();
   const support = productSupportImagePositions({
     hasSideAngle: options.hasSideAngle,
+    hasClothing: options.hasClothing,
     hasShapeReference: options.hasShapeReference,
   });
 
@@ -198,15 +290,22 @@ export function buildTryOnPrompt(
     "truth for identity, color, lens treatment, and front geometry.",
     `The product has ${color} lenses.`,
     support.side ? buildSideAngleSentence(support.side) : "",
+    support.clothing ? buildClothingSentence(support.clothing) : "",
     support.shape ? buildShapeReferenceSentence(support.shape) : "",
     buildProductDetailSentence(product),
     ...PRODUCT_FIDELITY_SENTENCES,
     ...SPORTS_EYEWEAR_FIT_SENTENCES,
     ...SIZE_RULE_SENTENCES,
-    ...FACE_PRESERVATION_SENTENCES,
+    ...(options.hasClothing
+      ? FACE_PRESERVATION_WITH_CLOTHING_SENTENCES
+      : FACE_PRESERVATION_SENTENCES),
+    ...SKIN_REALISM_SENTENCES,
     ...CONTACT_OCCLUSION_SENTENCES,
     ...VISUAL_STYLE_SENTENCES,
     ...PRIORITY_ORDER_SENTENCES,
+    options.hasClothing
+      ? "Never sacrifice product identity to match the uploaded clothes. Glasses stay from the product photos even if they clash with the top."
+      : "",
   ]
     .filter(Boolean)
     .join(" ");

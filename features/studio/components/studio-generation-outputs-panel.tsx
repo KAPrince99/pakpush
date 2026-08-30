@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -8,6 +9,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getGenerationOutputs } from "@/features/generations/get-generation-outputs";
+import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
+import {
+  getGenerationModelImage,
+  getGenerationModelName,
+  getGenerationProductImage,
+  getGenerationProductName,
+} from "@/features/library/utils";
 import { StudioGenerateButton } from "@/features/studio/components/studio-generate-button";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 import { useStudioGenerate } from "@/hooks/generations/use-studio-generate";
@@ -20,11 +28,12 @@ export function StudioGenerationOutputsPanel() {
   const setSelectedGenerationAngle = useStudioStore(
     (state) => state.setSelectedGenerationAngle,
   );
+  const setActiveStep = useStudioStore((state) => state.setActiveStep);
   const { activeGeneration } = useStudioGenerate();
 
   const outputs = getGenerationOutputs(activeGeneration);
 
-  if (outputs.length === 0) {
+  if (!activeGeneration || outputs.length === 0) {
     return null;
   }
 
@@ -72,6 +81,42 @@ export function StudioGenerationOutputsPanel() {
               </button>
             );
           })}
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            Used in this take
+          </p>
+          <LibraryAssetRow
+            src={getGenerationModelImage(activeGeneration)}
+            label="Model"
+            name={getGenerationModelName(activeGeneration)}
+          />
+          <LibraryAssetRow
+            src={getGenerationProductImage(activeGeneration)}
+            label="Product"
+            name={getGenerationProductName(activeGeneration)}
+          />
+          {activeGeneration.clothing_image_url ? (
+            <LibraryAssetRow
+              src={activeGeneration.clothing_image_url}
+              label="Top"
+              name="Uploaded top"
+            />
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              No top on this take
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            onClick={() => setActiveStep("clothing")}
+          >
+            Change top
+          </Button>
         </div>
 
         <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">

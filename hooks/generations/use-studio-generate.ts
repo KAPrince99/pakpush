@@ -13,6 +13,7 @@ export function useStudioGenerate() {
   const selectedProductId = useStudioStore((state) => state.selectedProductId);
   const selectedModelId = useStudioStore((state) => state.selectedModelId);
   const uploadedModel = useStudioStore((state) => state.uploadedModel);
+  const uploadedClothing = useStudioStore((state) => state.uploadedClothing);
   const activeGenerationId = useStudioStore((state) => state.activeGenerationId);
   const setActiveGenerationId = useStudioStore(
     (state) => state.setActiveGenerationId,
@@ -38,6 +39,9 @@ export function useStudioGenerate() {
           productRef: selectedProductId,
           modelSource: "upload",
           modelFile: uploadedModel.file,
+          ...(uploadedClothing?.confirmedTop
+            ? { clothingFile: uploadedClothing.file }
+            : {}),
         },
         {
           onSuccess: (generation) => {
@@ -54,6 +58,9 @@ export function useStudioGenerate() {
           productRef: selectedProductId,
           modelSource: "preset",
           modelRef: selectedModelId,
+          ...(uploadedClothing?.confirmedTop
+            ? { clothingFile: uploadedClothing.file }
+            : {}),
         },
         {
           onSuccess: (generation) => {

@@ -16,6 +16,7 @@ export function useReferenceStudioGenerate() {
   );
   const selectedModelId = useReferenceStore((state) => state.selectedModelId);
   const uploadedModel = useReferenceStore((state) => state.uploadedModel);
+  const uploadedClothing = useReferenceStore((state) => state.uploadedClothing);
   const changePrompt = useReferenceStore((state) => state.changePrompt);
   const activeGenerationId = useReferenceStore(
     (state) => state.activeGenerationId,
@@ -47,6 +48,9 @@ export function useReferenceStudioGenerate() {
           modelSource: "upload",
           modelFile: uploadedModel.file,
           userPrompt,
+          ...(uploadedClothing?.confirmedTop
+            ? { clothingFile: uploadedClothing.file }
+            : {}),
         },
         {
           onSuccess: (generation) => {
@@ -65,6 +69,9 @@ export function useReferenceStudioGenerate() {
           modelSource: "preset",
           modelRef: selectedModelId,
           userPrompt,
+          ...(uploadedClothing?.confirmedTop
+            ? { clothingFile: uploadedClothing.file }
+            : {}),
         },
         {
           onSuccess: (generation) => {

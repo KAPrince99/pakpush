@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { CLOTHING_CONFIRM_BEFORE_GENERATE } from "@/features/studio/clothing-guardrails";
 import { useStudioGenerate } from "@/hooks/generations/use-studio-generate";
+import { useStudioStore } from "@/features/studio/store/studio-store";
 import { cn } from "@/lib/utils";
 
 type StudioGenerateButtonProps = {
@@ -16,16 +18,27 @@ export function StudioGenerateButton({
   label = "Generate campaign photo",
 }: StudioGenerateButtonProps) {
   const { canStart, isGenerating, startGeneration } = useStudioGenerate();
+  const uploadedClothing = useStudioStore((state) => state.uploadedClothing);
+  const needsTopConfirm = Boolean(
+    uploadedClothing && !uploadedClothing.confirmedTop,
+  );
 
   return (
-    <Button
-      type="button"
-      className={cn("w-full sm:w-auto", className)}
-      disabled={!canStart}
-      onClick={startGeneration}
-      size={size}
-    >
-      {isGenerating ? "Generating..." : label}
-    </Button>
+    <div className="space-y-2">
+      <Button
+        type="button"
+        className={cn("w-full sm:w-auto", className)}
+        disabled={!canStart}
+        onClick={startGeneration}
+        size={size}
+      >
+        {isGenerating ? "Generating..." : label}
+      </Button>
+      {needsTopConfirm ? (
+        <p className="text-center text-xs text-red-600 dark:text-red-400">
+          {CLOTHING_CONFIRM_BEFORE_GENERATE}
+        </p>
+      ) : null}
+    </div>
   );
 }

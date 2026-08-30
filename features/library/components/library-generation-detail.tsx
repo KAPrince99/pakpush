@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
+import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
 import {
   formatGenerationDate,
   getCampaignProductImage,
@@ -23,6 +24,7 @@ import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
 import { useOpenInStudio } from "@/hooks/studio/use-open-in-studio";
+import { useOpenInReference } from "@/hooks/reference-generations/use-open-in-reference";
 import { useOpenModelPortraitInStudio } from "@/hooks/studio/use-open-model-portrait-in-studio";
 import { useAddUserModelFromGeneration } from "@/hooks/user-models/use-add-user-model-from-generation";
 import { useUserModels } from "@/hooks/user-models/use-user-models";
@@ -58,22 +60,6 @@ function DetailShell({ children }: { children: React.ReactNode }) {
         <span aria-hidden="true">&larr;</span> Library
       </Link>
       {children}
-    </div>
-  );
-}
-
-function AssetThumb({ src, alt }: { src: string | null; alt: string }) {
-  return (
-    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
-      {src ? (
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          sizes="64px"
-          className="object-contain p-1"
-        />
-      ) : null}
     </div>
   );
 }
@@ -186,32 +172,25 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb src={modelImage} alt={modelName} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Model
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {modelName}
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {isUploadedModel ? "Uploaded model" : "Preset model"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb src={productImage} alt={productName} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Product
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {productName}
-              </p>
-            </div>
-          </div>
+          <LibraryAssetRow
+            src={modelImage}
+            label="Model"
+            name={modelName}
+            detail={isUploadedModel ? "Uploaded model" : "Preset model"}
+          />
+          <LibraryAssetRow
+            src={productImage}
+            label="Product"
+            name={productName}
+          />
+          {generation.clothing_image_url ? (
+            <LibraryAssetRow
+              src={generation.clothing_image_url}
+              label="Top"
+              name="Uploaded top"
+              detail="Used in this take"
+            />
+          ) : null}
         </div>
 
         <div className="mt-auto space-y-2">
@@ -365,17 +344,11 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-          <AssetThumb src={generation.source_image_url} alt="Source photo" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-              Source
-            </p>
-            <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Uploaded photo
-            </p>
-          </div>
-        </div>
+        <LibraryAssetRow
+          src={generation.source_image_url}
+          label="Source"
+          name="Uploaded photo"
+        />
 
         {canAdd || activeSavedId ? (
           <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
@@ -502,6 +475,7 @@ function ReferenceDetailContent({
 }) {
   const router = useRouter();
   const deleteReferenceGeneration = useDeleteReferenceGeneration();
+  const { openInReference, isPreparing, error } = useOpenInReference();
   const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
@@ -556,56 +530,45 @@ function ReferenceDetailContent({
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb
-              src={generation.reference_image_url}
-              alt="Reference photo"
+          <LibraryAssetRow
+            src={generation.reference_image_url}
+            label="Reference"
+            name="Scene lock"
+          />
+          <LibraryAssetRow
+            src={modelImage}
+            label="Model"
+            name={modelName}
+            detail={isUploadedModel ? "Uploaded model" : "Preset model"}
+          />
+          <LibraryAssetRow
+            src={productImage}
+            label="Product"
+            name={productName}
+          />
+          {generation.clothing_image_url ? (
+            <LibraryAssetRow
+              src={generation.clothing_image_url}
+              label="Top"
+              name="Uploaded top"
+              detail="Used in this take"
             />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Reference
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                Scene lock
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb src={modelImage} alt={modelName} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Model
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {modelName}
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {isUploadedModel ? "Uploaded model" : "Preset model"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb src={productImage} alt={productName} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Product
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {productName}
-              </p>
-            </div>
-          </div>
+          ) : null}
         </div>
 
         <div className="mt-auto space-y-2">
-          <Link
-            href={APP_ROUTES.reference}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          <Button
+            className="w-full"
+            onClick={() => openInReference(generation)}
+            disabled={isPreparing}
           >
-            Open Reference
-          </Link>
+            {isPreparing ? "Opening..." : "Open in Reference"}
+          </Button>
+          {error ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          ) : null}
           {outputUrl ? (
             <Button
               variant="secondary"
@@ -715,32 +678,16 @@ function CampaignDetailContent({
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb
-              src={generation.reference_image_url}
-              alt="Campaign reference"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Reference
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                Campaign still
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <AssetThumb src={productImage} alt={productName} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Product
-              </p>
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {productName}
-              </p>
-            </div>
-          </div>
+          <LibraryAssetRow
+            src={generation.reference_image_url}
+            label="Reference"
+            name="Campaign still"
+          />
+          <LibraryAssetRow
+            src={productImage}
+            label="Product"
+            name={productName}
+          />
         </div>
 
         <div className="mt-auto space-y-2">

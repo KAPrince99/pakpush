@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GENERATION_STATUSES } from "@/features/generations/constants";
+import { clothingUploadSchema } from "@/schemas/clothing/clothing-upload.schema";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
 
 export const referenceGenerationIdSchema = z.string().uuid();
@@ -13,6 +14,8 @@ export const referenceUserPromptSchema = z
   .optional()
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
+const clothingImageUrlSchema = z.string().url().optional();
+
 export const createReferenceGenerationSchema = z.discriminatedUnion(
   "modelSource",
   [
@@ -22,6 +25,7 @@ export const createReferenceGenerationSchema = z.discriminatedUnion(
       modelSource: z.literal("preset"),
       modelRef: z.string().min(1),
       userPrompt: referenceUserPromptSchema,
+      clothingImageUrl: clothingImageUrlSchema,
     }),
     z.object({
       referenceImageUrl: z.string().url(),
@@ -30,6 +34,7 @@ export const createReferenceGenerationSchema = z.discriminatedUnion(
       modelRef: z.string().min(1),
       modelImageUrl: z.string().url(),
       userPrompt: referenceUserPromptSchema,
+      clothingImageUrl: clothingImageUrlSchema,
     }),
   ],
 );
@@ -47,6 +52,7 @@ export const createReferenceGenerationActionInputSchema = z.discriminatedUnion(
       modelSource: z.literal("preset"),
       modelRef: z.string().min(1),
       userPrompt: referenceUserPromptSchema,
+      clothingFile: clothingUploadSchema.optional(),
     }),
     z.object({
       referenceFile: modelUploadSchema,
@@ -54,6 +60,7 @@ export const createReferenceGenerationActionInputSchema = z.discriminatedUnion(
       modelSource: z.literal("upload"),
       modelFile: modelUploadSchema,
       userPrompt: referenceUserPromptSchema,
+      clothingFile: clothingUploadSchema.optional(),
     }),
   ],
 );

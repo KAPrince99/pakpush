@@ -1,5 +1,6 @@
 "use client";
 
+import { StudioClothingTab } from "@/features/studio/components/studio-clothing-tab";
 import { StudioGenerateTab } from "@/features/studio/components/studio-generate-tab";
 import { StudioModelTab } from "@/features/studio/components/studio-model-tab";
 import { StudioProductTab } from "@/features/studio/components/studio-product-tab";
@@ -9,6 +10,7 @@ import { useStudioStore } from "@/features/studio/store/studio-store";
 const tabViews = {
   model: StudioModelTab,
   product: StudioProductTab,
+  clothing: StudioClothingTab,
   generate: StudioGenerateTab,
 } as const;
 
