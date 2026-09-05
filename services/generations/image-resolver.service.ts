@@ -64,7 +64,8 @@ export async function resolveImageInput(
     const raw = await loadRawBytes(source);
     let pipeline = sharp(raw, { failOn: "none" })
       .rotate()
-      .toColorspace("srgb");
+      .toColorspace("srgb")
+      .withIccProfile("srgb");
 
     if (maxEdge > 0) {
       pipeline = pipeline.resize({

@@ -227,13 +227,11 @@ export const SIZE_RULE_SENTENCES = [
 ] as const;
 
 export const SKIN_REALISM_SENTENCES = [
-  "SKIN must look like a real photograph of a real person — imperfect, textured,",
-  "and human. Keep natural pores, fine lines, subtle uneven tone, peach fuzz,",
-  "any visible stubble, blemishes, or marks from the model photo. The skin must",
-  "NOT be airbrushed, smoothed, plasticized, waxed, or evened out. Deliberately",
-  "preserve every imperfection. No CGI skin, no beauty-filter effect, no",
-  "doll-like or illustration complexion. If anything, err toward more texture",
-  "and imperfection, not less.",
+  "SKIN must look like a real photograph of a person, not an AI render or",
+  "beauty filter. Keep natural pores, fine texture, subtle uneven tone,",
+  "peach fuzz, and the complexion from the model photo. Do not airbrush,",
+  "plasticize, wax, or over-smooth the skin. No CGI, illustration, or",
+  "doll-like complexion.",
 ] as const;
 
 const FACE_PRESERVATION_SENTENCES = [

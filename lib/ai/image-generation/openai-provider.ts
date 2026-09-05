@@ -39,6 +39,47 @@ function isModerationBlockedError(error: unknown): boolean {
   );
 }
 
+type ModerationDetails = {
+  stage?: string;
+  categories?: unknown;
+};
+
+function getModerationDetails(error: unknown): ModerationDetails | null {
+  if (!error || typeof error !== "object") {
+    return null;
+  }
+
+  const nested = (error as { error?: { moderation_details?: unknown } }).error
+    ?.moderation_details;
+
+  if (!nested || typeof nested !== "object") {
+    return null;
+  }
+
+  const details = nested as {
+    moderation_stage?: unknown;
+    categories?: unknown;
+  };
+
+  return {
+    stage:
+      typeof details.moderation_stage === "string"
+        ? details.moderation_stage
+        : undefined,
+    categories: details.categories,
+  };
+}
+
+/** Output-stage blocks are often false positives; same inputs usually pass on retry. */
+function isRetryableModerationError(error: unknown): boolean {
+  if (!isModerationBlockedError(error)) {
+    return false;
+  }
+
+  const stage = getModerationDetails(error)?.stage;
+  return stage === "output" || stage == null;
+}
+
 function isRetryableNetworkError(error: unknown): boolean {
   if (!(error instanceof Error)) {
     return false;
@@ -208,6 +249,21 @@ async function runImageEdit(params: {
           `${params.context}.retryable (attempt ${attempt}/${MAX_EDIT_ATTEMPTS})`,
         );
         await wait(1000 * attempt);
+        continue;
+      }
+
+      if (attempt < MAX_EDIT_ATTEMPTS && isRetryableModerationError(error)) {
+        const details = getModerationDetails(error);
+        logServerError(
+          {
+            message: "Output safety filter blocked this take; retrying.",
+            stage: details?.stage,
+            categories: details?.categories,
+            requestID: (error as { requestID?: string }).requestID,
+          },
+          `${params.context}.moderationRetry (attempt ${attempt}/${MAX_EDIT_ATTEMPTS})`,
+        );
+        await wait(500 * attempt);
         continue;
       }
 
