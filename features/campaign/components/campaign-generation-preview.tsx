@@ -141,7 +141,7 @@ export function CampaignGenerationPreview() {
     : !hasReference
       ? "Upload a campaign still on the Reference step first."
       : !hasSelectedProduct
-        ? "Select a product on the Product step, then return here."
+        ? "Select glasses or upload a custom packshot on the Product step, then return here."
         : "Complete all steps to generate.";
 
   return (

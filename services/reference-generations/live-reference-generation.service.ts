@@ -1,7 +1,7 @@
 import "server-only";
 
 import { buildReferenceTryOnPrompt } from "@/features/reference/prompt";
-import { getProductById } from "@/features/products/catalog";
+import { resolveProductForGeneration } from "@/features/products/catalog";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput, isMostlyGrayscale } from "@/services/generations/image-resolver.service";
@@ -24,7 +24,7 @@ export async function processLiveReferenceGeneration(
       throw AppError.notFound("Generation not found.");
     }
 
-    const product = getProductById(generation.product_ref);
+    const product = resolveProductForGeneration(generation);
 
     if (!product) {
       throw AppError.validation("Selected product was not found.");

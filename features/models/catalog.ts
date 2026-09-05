@@ -6,6 +6,7 @@ export const MODEL_CATALOG: Model[] = [
   { id: "ayo", name: "Ayo", imageUrl: "/models/Ayo.png" },
   { id: "diego", name: "Diego", imageUrl: "/models/Diego.png" },
   { id: "iris", name: "Iris", imageUrl: "/models/Iris.png" },
+  { id: "malik", name: "Malik", imageUrl: "/models/Malik.png" },
   { id: "ren", name: "Ren", imageUrl: "/models/Ren.png" },
   { id: "sade", name: "Sade", imageUrl: "/models/Sade.png" },
   { id: "zael", name: "Zael", imageUrl: "/models/Zael.png" },

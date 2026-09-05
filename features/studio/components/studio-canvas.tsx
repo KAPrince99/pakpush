@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { getActiveModel } from "@/features/models/get-active-model";
-import { getProductById } from "@/features/products/catalog";
+import { getActiveProduct } from "@/features/products/get-active-product";
 import type { StudioStepId } from "@/features/studio/constants";
 import { StudioEmptyState } from "@/features/studio/components/studio-empty-state";
 import { studioIcons } from "@/features/studio/components/studio-icons";
@@ -20,7 +20,7 @@ type PreviewContent = {
 type StepPreviewInput = {
   activeStep: StudioStepId;
   activeModel: ReturnType<typeof getActiveModel>;
-  product: ReturnType<typeof getProductById>;
+  product: ReturnType<typeof getActiveProduct>;
 };
 
 function getStepPreview({
@@ -54,9 +54,12 @@ function getStepPreview({
     return {
       src: product.imageUrl,
       alt: product.name,
-      title: product.name,
-      subtitle: `${product.color} · product identity preserved in generation`,
-      isBlob: false,
+      title: product.source === "upload" ? product.fileName ?? product.name : product.name,
+      subtitle:
+        product.source === "upload"
+          ? "Custom glasses · product identity preserved in generation"
+          : `${product.color} · product identity preserved in generation`,
+      isBlob: product.source === "upload",
       kind: "product",
     };
   }
@@ -80,9 +83,12 @@ function getStepPreview({
     return {
       src: product.imageUrl,
       alt: product.name,
-      title: product.name,
-      subtitle: `${product.color} · add a model to generate the try-on`,
-      isBlob: false,
+      title: product.source === "upload" ? product.fileName ?? product.name : product.name,
+      subtitle:
+        product.source === "upload"
+          ? "Custom glasses · add a model to generate the try-on"
+          : `${product.color} · add a model to generate the try-on`,
+      isBlob: product.source === "upload",
       kind: "product",
     };
   }
@@ -102,7 +108,7 @@ function getEmptyStateCopy(activeStep: StudioStepId) {
   if (activeStep === "product") {
     return {
       title: "No product selected",
-      description: "Choose glasses from the catalog to preview them here.",
+      description: "Choose catalog glasses or upload a custom packshot to preview them here.",
     };
   }
 
@@ -186,11 +192,10 @@ export function StudioCanvas() {
   const selectedModelId = useStudioStore((state) => state.selectedModelId);
   const uploadedModel = useStudioStore((state) => state.uploadedModel);
   const selectedProductId = useStudioStore((state) => state.selectedProductId);
+  const uploadedProduct = useStudioStore((state) => state.uploadedProduct);
 
   const activeModel = getActiveModel({ selectedModelId, uploadedModel });
-  const product = selectedProductId
-    ? getProductById(selectedProductId)
-    : undefined;
+  const product = getActiveProduct({ selectedProductId, uploadedProduct });
   const preview = getStepPreview({ activeStep, activeModel, product });
   const emptyState = getEmptyStateCopy(activeStep);
   const ImageIcon = studioIcons.image;

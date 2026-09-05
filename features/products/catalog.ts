@@ -81,7 +81,7 @@ export const GLASSES_CATALOG: Product[] = [
     name: "Glasses with Gray Lens",
     color: "Gray",
     imageUrl: "/product/packshot-grey-clean.png",
-    lensDescription: "mirrored gray sports iridium lenses",
+    lensDescription: "opaque mirrored dark-gray sports iridium lenses — not transparent, not see-through, eyes not visible through the lenses",
     sideImageUrl: "/product/packshot-grey-angle.png",
     ...SHARED_GLASSES_SPEC,
     category: "glasses",
@@ -98,6 +98,50 @@ export const GLASSES_CATALOG: Product[] = [
   },
 ];
 
+export const CUSTOM_PRODUCT_REF = "custom";
+export const CUSTOM_PRODUCT_NAME = "Custom glasses";
+
+/**
+ * Temple/ear side packshot sent with a custom front upload so try-on still
+ * sees how the arms leave the frame. Orange is the geometry stand-in;
+ * lens color still comes from the uploaded front.
+ */
+export const CUSTOM_PRODUCT_SIDE_IMAGE_URL =
+  "/product/packshot-orange-angle.png";
+
+export function isCustomProductRef(productId: string): boolean {
+  return productId === CUSTOM_PRODUCT_REF;
+}
+
+export function isCustomProduct(product: Product): boolean {
+  return product.id === CUSTOM_PRODUCT_REF;
+}
+
+export function buildCustomProduct(imageUrl: string): Product {
+  return {
+    id: CUSTOM_PRODUCT_REF,
+    name: CUSTOM_PRODUCT_NAME,
+    color: "Custom",
+    imageUrl,
+    category: "glasses",
+    sideImageUrl: CUSTOM_PRODUCT_SIDE_IMAGE_URL,
+  };
+}
+
 export function getProductById(productId: string): Product | undefined {
   return GLASSES_CATALOG.find((product) => product.id === productId);
+}
+
+export function resolveProductForGeneration(generation: {
+  product_ref: string;
+  product_image_url?: string | null;
+}): Product | undefined {
+  if (
+    isCustomProductRef(generation.product_ref) &&
+    generation.product_image_url
+  ) {
+    return buildCustomProduct(generation.product_image_url);
+  }
+
+  return getProductById(generation.product_ref);
 }

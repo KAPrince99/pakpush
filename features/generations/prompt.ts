@@ -1,4 +1,5 @@
 import type { Product } from "@/features/products/types";
+import { isCustomProduct } from "@/features/products/catalog";
 
 /**
  * Builds a qualitative description of the glasses to reinforce fidelity.
@@ -59,6 +60,21 @@ export function buildSideAngleSentence(imagePosition: string): string {
     "do not flatten the glasses into a front-facing fashion pair. Do not invent",
     "a different side profile. Front identity, lens color, and finish still come",
     "from the front product image.",
+  ].join(" ");
+}
+
+/**
+ * Supporting temple/ear view sent with a custom front upload. Geometry only —
+ * do not copy lens color from this file.
+ */
+export function buildCustomSideAngleSentence(imagePosition: string): string {
+  return [
+    `The ${imagePosition} image is a side view of the glasses — temples, hinges,`,
+    "and how the arms run back toward the ears. Copy that side profile: temple",
+    "shape, thickness, how the arms leave the front, wrap, and how they sit by",
+    "the ear. Do not invent a flat fashion side. Do not copy lens color, tint,",
+    "or finish from this side photo. Front identity, color, and finish still",
+    "come from the front product image.",
   ].join(" ");
 }
 
@@ -211,11 +227,13 @@ export const SIZE_RULE_SENTENCES = [
 ] as const;
 
 export const SKIN_REALISM_SENTENCES = [
-  "SKIN must look like a real photograph of a person, not an AI render or",
-  "beauty filter. Keep natural pores, fine texture, subtle uneven tone,",
-  "peach fuzz, and any stubble or marks from the model photo. Do not",
-  "airbrush, plasticize, wax, over-smooth, or even out the skin. No CGI,",
-  "illustration, or doll-like complexion.",
+  "SKIN must look like a real photograph of a real person — imperfect, textured,",
+  "and human. Keep natural pores, fine lines, subtle uneven tone, peach fuzz,",
+  "any visible stubble, blemishes, or marks from the model photo. The skin must",
+  "NOT be airbrushed, smoothed, plasticized, waxed, or evened out. Deliberately",
+  "preserve every imperfection. No CGI skin, no beauty-filter effect, no",
+  "doll-like or illustration complexion. If anything, err toward more texture",
+  "and imperfection, not less.",
 ] as const;
 
 const FACE_PRESERVATION_SENTENCES = [
@@ -267,6 +285,12 @@ const PRIORITY_ORDER_SENTENCES = [
  * High-fidelity sports eyewear try-on. Images: [0] model, [1] front packshot,
  * optionally a side packshot, optional top photo, then optional shape reference.
  */
+const CUSTOM_PLACEMENT_SENTENCES = [
+  "Place the glasses naturally on the face using the front packshot for",
+  "identity and the side photo for temples and how the arms sit by the ear.",
+  "Do not enlarge them. Do not replace them with a different style of eyewear.",
+] as const;
+
 export function buildTryOnPrompt(
   product: Product,
   options: {
@@ -275,6 +299,7 @@ export function buildTryOnPrompt(
     hasClothing?: boolean;
   } = {},
 ): string {
+  const custom = isCustomProduct(product);
   const color = product.color.toLowerCase();
   const support = productSupportImagePositions({
     hasSideAngle: options.hasSideAngle,
@@ -288,13 +313,19 @@ export function buildTryOnPrompt(
     "The second image is the exact product that must be worn by the model,",
     "photographed from the front. This front product image is the source of",
     "truth for identity, color, lens treatment, and front geometry.",
-    `The product has ${color} lenses.`,
-    support.side ? buildSideAngleSentence(support.side) : "",
+    custom
+      ? "Copy the uploaded glasses exactly for the front."
+      : `The product has ${color} lenses.`,
+    support.side
+      ? custom
+        ? buildCustomSideAngleSentence(support.side)
+        : buildSideAngleSentence(support.side)
+      : "",
     support.clothing ? buildClothingSentence(support.clothing) : "",
     support.shape ? buildShapeReferenceSentence(support.shape) : "",
-    buildProductDetailSentence(product),
+    custom ? "" : buildProductDetailSentence(product),
     ...PRODUCT_FIDELITY_SENTENCES,
-    ...SPORTS_EYEWEAR_FIT_SENTENCES,
+    ...(custom ? CUSTOM_PLACEMENT_SENTENCES : SPORTS_EYEWEAR_FIT_SENTENCES),
     ...SIZE_RULE_SENTENCES,
     ...(options.hasClothing
       ? FACE_PRESERVATION_WITH_CLOTHING_SENTENCES

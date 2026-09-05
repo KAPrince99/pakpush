@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getProductById } from "@/features/products/catalog";
+import { getProductById, isCustomProductRef } from "@/features/products/catalog";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
 import {
@@ -27,7 +27,10 @@ function nowIso() {
 function validateInput(input: CreateCampaignGenerationInput) {
   const parsed = createCampaignGenerationSchema.parse(input);
 
-  if (!getProductById(parsed.productRef)) {
+  if (
+    !isCustomProductRef(parsed.productRef) &&
+    !getProductById(parsed.productRef)
+  ) {
     throw AppError.validation("Selected product was not found.");
   }
 
@@ -208,6 +211,13 @@ export async function deleteCampaignGeneration(
   const referencePath = getGenerationStoragePath(existing.reference_image_url);
   if (referencePath) {
     storagePaths.push(referencePath);
+  }
+
+  if (isCustomProductRef(existing.product_ref)) {
+    const productPath = getGenerationStoragePath(existing.product_image_url);
+    if (productPath) {
+      storagePaths.push(productPath);
+    }
   }
 
   await removeGenerationObjects(storagePaths);

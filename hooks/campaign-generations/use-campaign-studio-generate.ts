@@ -7,6 +7,7 @@ import {
   selectCanGenerate,
   useCampaignStore,
 } from "@/features/campaign/store/campaign-store";
+import type { CreateCampaignGenerationActionInput } from "@/schemas/campaign/campaign-generation.schema";
 
 export function useCampaignStudioGenerate() {
   const canGenerate = useCampaignStore(selectCanGenerate);
@@ -14,6 +15,7 @@ export function useCampaignStudioGenerate() {
   const selectedProductId = useCampaignStore(
     (state) => state.selectedProductId,
   );
+  const uploadedProduct = useCampaignStore((state) => state.uploadedProduct);
   const changePrompt = useCampaignStore((state) => state.changePrompt);
   const activeGenerationId = useCampaignStore(
     (state) => state.activeGenerationId,
@@ -33,22 +35,37 @@ export function useCampaignStudioGenerate() {
   const userPrompt = changePrompt.trim() || undefined;
 
   function startGeneration() {
-    if (!canStart || !selectedProductId || !reference) {
+    if (!canStart || !reference) {
       return;
     }
 
-    createGeneration.mutate(
-      {
+    let input: CreateCampaignGenerationActionInput | null = null;
+
+    if (uploadedProduct) {
+      input = {
         referenceFile: reference.file,
+        productSource: "upload",
+        productFile: uploadedProduct.file,
+        userPrompt,
+      };
+    } else if (selectedProductId) {
+      input = {
+        referenceFile: reference.file,
+        productSource: "preset",
         productRef: selectedProductId,
         userPrompt,
+      };
+    }
+
+    if (!input) {
+      return;
+    }
+
+    createGeneration.mutate(input, {
+      onSuccess: (generation) => {
+        setActiveGenerationId(generation.id);
       },
-      {
-        onSuccess: (generation) => {
-          setActiveGenerationId(generation.id);
-        },
-      },
-    );
+    });
   }
 
   return {

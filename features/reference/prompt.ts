@@ -1,9 +1,11 @@
 import type { Product } from "@/features/products/types";
+import { isCustomProduct } from "@/features/products/catalog";
 import {
   PRODUCT_FIDELITY_SENTENCES,
   SIZE_RULE_SENTENCES,
   SKIN_REALISM_SENTENCES,
   SPORTS_EYEWEAR_FIT_SENTENCES,
+  buildCustomSideAngleSentence,
   buildShapeReferenceSentence,
   buildSideAngleSentence,
   productSupportImagePositions,
@@ -84,6 +86,7 @@ export function buildReferenceTryOnPrompt(
     lockGrayscale?: boolean;
   } = {},
 ): string {
+  const custom = isCustomProduct(product);
   const color = product.color.toLowerCase();
   const trimmedUserPrompt = userPrompt?.trim();
   const lockGrayscale = Boolean(options.lockGrayscale);
@@ -154,30 +157,36 @@ export function buildReferenceTryOnPrompt(
     "the pose to a hand-on-glasses or sunglasses-adjustment pose.",
     ...identityLock,
     "The third image is the exact product photographed from the front. It is the",
-    `source of truth for identity, color, and front geometry (${color} lenses).`,
+    custom
+      ? "source of truth for identity, color, and front geometry. Copy those glasses exactly for the front."
+      : `source of truth for identity, color, and front geometry (${color} lenses).`,
     "The first image may already show different eyewear. Completely remove those",
     "original glasses — every rim, lens, temple, and silhouette. Do not blend,",
     "slim, or keep any geometry from the first image's glasses. Replace them",
-    "with only the packshot product: the same tactical wrap, lens shape,",
-    "rim thickness, flared hinge corners, and wrap curve, at true packshot scale",
-    "on the face — not enlarged. Do not substitute fashion sunglasses,",
-    "wayfarers, semi-rimless frames, or a slimmer shield to match the",
-    "editorial photo.",
+    custom
+      ? "with only the packshot product at true packshot scale on the face — not enlarged. Do not substitute a different style of eyewear."
+      : "with only the packshot product: the same tactical wrap, lens shape, rim thickness, flared hinge corners, and wrap curve, at true packshot scale on the face — not enlarged. Do not substitute fashion sunglasses, wayfarers, semi-rimless frames, or a slimmer shield to match the editorial photo.",
     "Composite those exact packshot glasses onto the avatar’s face in the locked",
     "scene.",
-    support.side ? buildSideAngleSentence(support.side) : "",
+    support.side
+      ? custom
+        ? buildCustomSideAngleSentence(support.side)
+        : buildSideAngleSentence(support.side)
+      : "",
     support.clothing
       ? buildReferenceClothingSentence(support.clothing, lockGrayscale)
       : "",
     support.shape ? buildShapeReferenceSentence(support.shape) : "",
-    buildProductDetailSentence(product),
+    custom ? "" : buildProductDetailSentence(product),
     ...PRODUCT_FIDELITY_SENTENCES,
     "Glasses placement must not break the locked pose: if a hand or fingers",
     "cover part of an eye in the reference, keep that hand exactly where it is;",
     "the glasses may be partially occluded by that hand. Never move the hand so",
     "it holds, touches, or adjusts the frames.",
-    "Apply this fit only after the scene, pose, and expression are locked:",
-    ...SPORTS_EYEWEAR_FIT_SENTENCES,
+    custom
+      ? "Place the glasses using the front packshot for identity and the side photo for temples and ear contact."
+      : "Apply this fit only after the scene, pose, and expression are locked:",
+    ...(custom ? [] : SPORTS_EYEWEAR_FIT_SENTENCES),
     ...SIZE_RULE_SENTENCES,
     ...SKIN_REALISM_SENTENCES,
     options.hasClothing

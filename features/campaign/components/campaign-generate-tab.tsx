@@ -11,6 +11,7 @@ import { CampaignChangePrompt } from "@/features/campaign/components/campaign-ch
 import { CampaignGenerateButton } from "@/features/campaign/components/campaign-generate-button";
 import { CampaignGenerationPreview } from "@/features/campaign/components/campaign-generation-preview";
 import { CampaignSelectedProductPanel } from "@/features/campaign/components/campaign-selected-product-panel";
+import { CampaignSelectionBar } from "@/features/campaign/components/campaign-selection-bar";
 import { useCampaignStore } from "@/features/campaign/store/campaign-store";
 import { StudioTabLayout } from "@/features/studio/components/studio-tab-layout";
 import { useCampaignStudioGenerate } from "@/hooks/campaign-generations/use-campaign-studio-generate";
@@ -25,7 +26,9 @@ export function CampaignGenerateTab() {
     !isGenerating;
 
   return (
-    <StudioTabLayout
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CampaignSelectionBar />
+      <StudioTabLayout
       main={
         <Card className="flex h-full min-h-[740px] flex-col lg:min-h-[860px]">
           <CardHeader>
@@ -96,5 +99,6 @@ export function CampaignGenerateTab() {
         </div>
       }
     />
+    </div>
   );
 }

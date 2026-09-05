@@ -1,17 +1,49 @@
 "use client";
 
+import { useState } from "react";
 import { ProductCatalog } from "@/features/studio/components/product-catalog";
-import { ProductViewTabs } from "@/features/studio/components/product-view-tabs";
+import { ProductUploadZone } from "@/features/studio/components/product-upload-zone";
+import {
+  ProductViewTabs,
+  type ProductView,
+} from "@/features/studio/components/product-view-tabs";
 import { StudioSelectionBar } from "@/features/studio/components/studio-selection-bar";
+import { useStudioStore } from "@/features/studio/store/studio-store";
 
 export function StudioProductTab() {
+  const uploadedProduct = useStudioStore((state) => state.uploadedProduct);
+  const setUploadedProduct = useStudioStore((state) => state.setUploadedProduct);
+  const [view, setView] = useState<ProductView>(
+    uploadedProduct ? "upload" : "glasses",
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ProductViewTabs value="glasses" />
+      <ProductViewTabs value={view} onChange={setView} allowUpload />
       <StudioSelectionBar />
 
       <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-4 sm:px-6">
-        <ProductCatalog />
+        {view === "glasses" ? (
+          <ProductCatalog />
+        ) : (
+          <div className="flex w-full max-w-xl flex-col items-center gap-6">
+            {uploadedProduct ? (
+              <div className="relative aspect-[4/3] w-full max-w-[280px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={uploadedProduct.previewUrl}
+                  alt={uploadedProduct.fileName}
+                  className="h-full w-full object-contain p-4"
+                />
+              </div>
+            ) : null}
+            <ProductUploadZone
+              fullPage
+              uploadedProduct={uploadedProduct}
+              onUpload={setUploadedProduct}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,10 +1,12 @@
 import "server-only";
 
+import { buildCampaignLensRecolorPrompt, buildCampaignSceneCompositePrompt } from "@/features/campaign/prompt";
 import {
-  buildCampaignLensRecolorPrompt,
-  buildCampaignSceneCompositePrompt,
-} from "@/features/campaign/prompt";
-import { getProductById } from "@/features/products/catalog";
+  buildCustomProduct,
+  getProductById,
+  isCustomProduct,
+  isCustomProductRef,
+} from "@/features/products/catalog";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
@@ -27,30 +29,38 @@ export async function processLiveCampaignGeneration(
       throw AppError.notFound("Generation not found.");
     }
 
-    const product = getProductById(generation.product_ref);
+    const product = isCustomProductRef(generation.product_ref)
+      ? buildCustomProduct(generation.product_image_url)
+      : getProductById(generation.product_ref);
 
     if (!product) {
       throw AppError.validation("Selected product was not found.");
     }
 
-    const frameImageUrl = product.frameImageUrl;
+    const custom = isCustomProduct(product);
+    const frameImageUrl = custom
+      ? generation.product_image_url
+      : product.frameImageUrl;
 
     if (!frameImageUrl) {
       throw AppError.validation(
-        "Selected product has no frame identity packshot configured.",
+        custom
+          ? "Custom glasses upload is missing."
+          : "Selected product has no frame identity packshot configured.",
       );
     }
 
     await markCampaignGenerationProcessing(generation.id);
 
-    const isOrangeBase = product.color.toLowerCase() === "orange";
+    const isOrangeBase = !custom && product.color.toLowerCase() === "orange";
     const sceneCompositePrompt = buildCampaignSceneCompositePrompt(
       product,
       generation.user_prompt,
     );
-    const lensRecolorPrompt = isOrangeBase
-      ? undefined
-      : buildCampaignLensRecolorPrompt(product);
+    const lensRecolorPrompt =
+      custom || isOrangeBase
+        ? undefined
+        : buildCampaignLensRecolorPrompt(product);
 
     const [referenceImage, frameImage] = await Promise.all([
       resolveImageInput(generation.reference_image_url, "campaign-ref.jpg", {
@@ -58,10 +68,14 @@ export async function processLiveCampaignGeneration(
         format: "jpeg",
         jpegQuality: 92,
       }),
-      resolveImageInput(frameImageUrl, "frame-top-diagonal.png", {
-        maxEdge: 0,
-        format: "png",
-      }),
+      resolveImageInput(
+        frameImageUrl,
+        custom ? "custom-product.png" : "frame-top-diagonal.png",
+        {
+          maxEdge: 0,
+          format: "png",
+        },
+      ),
     ]);
 
     const provider = getImageGenerationProvider();

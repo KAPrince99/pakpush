@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { runAction } from "@/lib/actions/run-action";
 import { getGenerationMode } from "@/lib/generations/mode";
+import { CUSTOM_PRODUCT_REF } from "@/features/products/catalog";
 import { createGenerationActionInputSchema } from "@/schemas/generations/generation.schema";
 import { createGeneration } from "@/services/generations";
 import { processDummyGeneration } from "@/services/generations/dummy-generation.service";
@@ -35,6 +36,15 @@ export async function createGenerationAction(
       ? await uploadOptionalImage(user.id, parsed.clothingFile)
       : undefined;
 
+    const productImageUrl =
+      parsed.productSource === "upload"
+        ? await uploadOptionalImage(user.id, parsed.productFile)
+        : undefined;
+    const productRef =
+      parsed.productSource === "upload"
+        ? CUSTOM_PRODUCT_REF
+        : parsed.productRef;
+
     if (parsed.modelSource === "upload") {
       const file = parsed.modelFile;
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -43,7 +53,8 @@ export async function createGenerationAction(
       });
 
       generation = await createGeneration(user.id, {
-        productRef: parsed.productRef,
+        productRef,
+        ...(productImageUrl ? { productImageUrl } : {}),
         modelSource: "upload",
         modelRef: fileId,
         modelImageUrl: publicUrl,
@@ -51,7 +62,8 @@ export async function createGenerationAction(
       });
     } else {
       generation = await createGeneration(user.id, {
-        productRef: parsed.productRef,
+        productRef,
+        ...(productImageUrl ? { productImageUrl } : {}),
         modelSource: "preset",
         modelRef: parsed.modelRef,
         ...(clothingImageUrl ? { clothingImageUrl } : {}),

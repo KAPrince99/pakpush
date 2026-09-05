@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { runAction } from "@/lib/actions/run-action";
 import { getGenerationMode } from "@/lib/generations/mode";
+import { CUSTOM_PRODUCT_REF } from "@/features/products/catalog";
 import {
   createReferenceGenerationActionInputSchema,
   type CreateReferenceGenerationActionInput,
@@ -44,6 +45,15 @@ export async function createReferenceGenerationAction(
       ? await uploadOptionalImage(user.id, parsed.clothingFile)
       : undefined;
 
+    const productImageUrl =
+      parsed.productSource === "upload"
+        ? await uploadOptionalImage(user.id, parsed.productFile)
+        : undefined;
+    const productRef =
+      parsed.productSource === "upload"
+        ? CUSTOM_PRODUCT_REF
+        : parsed.productRef;
+
     let generation: ReferenceGeneration;
 
     if (parsed.modelSource === "upload") {
@@ -56,7 +66,8 @@ export async function createReferenceGenerationAction(
 
       generation = await createReferenceGeneration(user.id, {
         referenceImageUrl,
-        productRef: parsed.productRef,
+        productRef,
+        ...(productImageUrl ? { productImageUrl } : {}),
         modelSource: "upload",
         modelRef: fileId,
         modelImageUrl,
@@ -66,7 +77,8 @@ export async function createReferenceGenerationAction(
     } else {
       generation = await createReferenceGeneration(user.id, {
         referenceImageUrl,
-        productRef: parsed.productRef,
+        productRef,
+        ...(productImageUrl ? { productImageUrl } : {}),
         modelSource: "preset",
         modelRef: parsed.modelRef,
         userPrompt: parsed.userPrompt,

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { GENERATION_STATUSES } from "@/features/generations/constants";
 import { clothingUploadSchema } from "@/schemas/clothing/clothing-upload.schema";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
+import { productUploadSchema } from "@/schemas/products/product-upload.schema";
 
 export const referenceGenerationIdSchema = z.string().uuid();
 
@@ -15,13 +16,19 @@ export const referenceUserPromptSchema = z
   .transform((value) => (value && value.length > 0 ? value : undefined));
 
 const clothingImageUrlSchema = z.string().url().optional();
+const productImageUrlSchema = z.string().url().optional();
+
+const productFields = {
+  productRef: z.string().min(1),
+  productImageUrl: productImageUrlSchema,
+};
 
 export const createReferenceGenerationSchema = z.discriminatedUnion(
   "modelSource",
   [
     z.object({
       referenceImageUrl: z.string().url(),
-      productRef: z.string().min(1),
+      ...productFields,
       modelSource: z.literal("preset"),
       modelRef: z.string().min(1),
       userPrompt: referenceUserPromptSchema,
@@ -29,7 +36,7 @@ export const createReferenceGenerationSchema = z.discriminatedUnion(
     }),
     z.object({
       referenceImageUrl: z.string().url(),
-      productRef: z.string().min(1),
+      ...productFields,
       modelSource: z.literal("upload"),
       modelRef: z.string().min(1),
       modelImageUrl: z.string().url(),
@@ -43,27 +50,52 @@ export type CreateReferenceGenerationInput = z.infer<
   typeof createReferenceGenerationSchema
 >;
 
-export const createReferenceGenerationActionInputSchema = z.discriminatedUnion(
-  "modelSource",
-  [
-    z.object({
-      referenceFile: modelUploadSchema,
-      productRef: z.string().min(1),
-      modelSource: z.literal("preset"),
-      modelRef: z.string().min(1),
-      userPrompt: referenceUserPromptSchema,
-      clothingFile: clothingUploadSchema.optional(),
-    }),
-    z.object({
-      referenceFile: modelUploadSchema,
-      productRef: z.string().min(1),
-      modelSource: z.literal("upload"),
-      modelFile: modelUploadSchema,
-      userPrompt: referenceUserPromptSchema,
-      clothingFile: clothingUploadSchema.optional(),
-    }),
-  ],
-);
+const clothingFileField = {
+  clothingFile: clothingUploadSchema.optional(),
+};
+
+const userPromptField = {
+  userPrompt: referenceUserPromptSchema,
+};
+
+export const createReferenceGenerationActionInputSchema = z.union([
+  z.object({
+    referenceFile: modelUploadSchema,
+    productSource: z.literal("preset"),
+    productRef: z.string().min(1),
+    modelSource: z.literal("preset"),
+    modelRef: z.string().min(1),
+    ...userPromptField,
+    ...clothingFileField,
+  }),
+  z.object({
+    referenceFile: modelUploadSchema,
+    productSource: z.literal("preset"),
+    productRef: z.string().min(1),
+    modelSource: z.literal("upload"),
+    modelFile: modelUploadSchema,
+    ...userPromptField,
+    ...clothingFileField,
+  }),
+  z.object({
+    referenceFile: modelUploadSchema,
+    productSource: z.literal("upload"),
+    productFile: productUploadSchema,
+    modelSource: z.literal("preset"),
+    modelRef: z.string().min(1),
+    ...userPromptField,
+    ...clothingFileField,
+  }),
+  z.object({
+    referenceFile: modelUploadSchema,
+    productSource: z.literal("upload"),
+    productFile: productUploadSchema,
+    modelSource: z.literal("upload"),
+    modelFile: modelUploadSchema,
+    ...userPromptField,
+    ...clothingFileField,
+  }),
+]);
 
 export type CreateReferenceGenerationActionInput = z.infer<
   typeof createReferenceGenerationActionInputSchema

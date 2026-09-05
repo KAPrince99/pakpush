@@ -10,6 +10,7 @@ export type Database = {
           model_source: Database["public"]["Enums"]["model_source"];
           model_image_url: string;
           clothing_image_url: string | null;
+          product_image_url: string | null;
           status: Database["public"]["Enums"]["generation_status"];
           output_url: string | null;
           error: string | null;
@@ -25,6 +26,7 @@ export type Database = {
           model_source: Database["public"]["Enums"]["model_source"];
           model_image_url: string;
           clothing_image_url?: string | null;
+          product_image_url?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
           output_url?: string | null;
           error?: string | null;
@@ -40,6 +42,7 @@ export type Database = {
           model_source?: Database["public"]["Enums"]["model_source"];
           model_image_url?: string;
           clothing_image_url?: string | null;
+          product_image_url?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
           output_url?: string | null;
           error?: string | null;
@@ -158,6 +161,7 @@ export type Database = {
           model_source: Database["public"]["Enums"]["model_source"];
           model_image_url: string;
           clothing_image_url: string | null;
+          product_image_url: string | null;
           user_prompt: string | null;
           status: Database["public"]["Enums"]["generation_status"];
           output_url: string | null;
@@ -175,6 +179,7 @@ export type Database = {
           model_source: Database["public"]["Enums"]["model_source"];
           model_image_url: string;
           clothing_image_url?: string | null;
+          product_image_url?: string | null;
           user_prompt?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
           output_url?: string | null;
@@ -192,6 +197,7 @@ export type Database = {
           model_source?: Database["public"]["Enums"]["model_source"];
           model_image_url?: string;
           clothing_image_url?: string | null;
+          product_image_url?: string | null;
           user_prompt?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
           output_url?: string | null;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getProductById } from "@/features/products/catalog";
+import { CUSTOM_PRODUCT_REF, getProductById } from "@/features/products/catalog";
 import { GENERATION_LIST_DEFAULT_LIMIT } from "@/features/generations/constants";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
@@ -19,28 +19,53 @@ import {
 import type { Generation, GenerationInsert } from "@/types/generation";
 
 const GENERATION_COLUMNS =
+  "id, user_id, product_ref, model_ref, model_source, model_image_url, clothing_image_url, product_image_url, status, output_url, error, created_at, updated_at, completed_at";
+
+const GENERATION_COLUMNS_WITHOUT_PRODUCT =
   "id, user_id, product_ref, model_ref, model_source, model_image_url, clothing_image_url, status, output_url, error, created_at, updated_at, completed_at";
+
+const GENERATION_COLUMNS_WITHOUT_CLOTHING =
+  "id, user_id, product_ref, model_ref, model_source, model_image_url, product_image_url, status, output_url, error, created_at, updated_at, completed_at";
 
 const GENERATION_COLUMNS_LEGACY =
   "id, user_id, product_ref, model_ref, model_source, model_image_url, status, output_url, error, created_at, updated_at, completed_at";
 
-function isMissingClothingColumnError(error: { message?: string }) {
+function isMissingColumnError(error: { message?: string }, column: string) {
   const message = error.message?.toLowerCase() ?? "";
   return (
-    message.includes("clothing_image_url") &&
+    message.includes(column) &&
     (message.includes("does not exist") || message.includes("schema cache"))
   );
 }
 
-function withNullClothing(
-  row: Omit<Generation, "clothing_image_url"> & {
+function isMissingClothingColumnError(error: { message?: string }) {
+  return isMissingColumnError(error, "clothing_image_url");
+}
+
+function isMissingProductImageColumnError(error: { message?: string }) {
+  return isMissingColumnError(error, "product_image_url");
+}
+
+function withOptionalImageColumns(
+  row: Omit<Generation, "clothing_image_url" | "product_image_url"> & {
     clothing_image_url?: string | null;
+    product_image_url?: string | null;
   },
 ): Generation {
   return {
     ...row,
     clothing_image_url: row.clothing_image_url ?? null,
+    product_image_url: row.product_image_url ?? null,
   };
+}
+
+function withNullClothing(
+  row: Omit<Generation, "clothing_image_url" | "product_image_url"> & {
+    clothing_image_url?: string | null;
+    product_image_url?: string | null;
+  },
+): Generation {
+  return withOptionalImageColumns(row);
 }
 
 function nowIso() {
@@ -55,7 +80,11 @@ async function validateGenerationInput(
 
   const product = getProductById(parsed.productRef);
 
-  if (!product) {
+  if (parsed.productImageUrl) {
+    if (parsed.productRef !== CUSTOM_PRODUCT_REF) {
+      throw AppError.validation("Custom glasses uploads must use the custom product.");
+    }
+  } else if (!product) {
     throw AppError.validation("Selected product was not found.");
   }
 
@@ -88,6 +117,9 @@ export async function createGeneration(
     ...(validated.clothingImageUrl
       ? { clothing_image_url: validated.clothingImageUrl }
       : { clothing_image_url: null }),
+    ...(validated.productImageUrl
+      ? { product_image_url: validated.productImageUrl }
+      : { product_image_url: null }),
   };
 
   const { data, error } = await supabase
@@ -97,10 +129,69 @@ export async function createGeneration(
     .single();
 
   if (error) {
+    if (isMissingProductImageColumnError(error) && validated.productImageUrl) {
+      throw AppError.validation(
+        "Custom glasses uploads require a database update. Run migration 014_generations_product_image.sql.",
+      );
+    }
+
     if (isMissingClothingColumnError(error) && validated.clothingImageUrl) {
       throw AppError.validation(
         "Clothing uploads require a database update. Run migration 012_generations_clothing_image.sql.",
       );
+    }
+
+    if (isMissingProductImageColumnError(error)) {
+      const fallback = await supabase
+        .from("generations")
+        .insert({
+          user_id: userId,
+          product_ref: validated.productRef,
+          model_ref: validated.modelRef,
+          model_source: validated.modelSource,
+          model_image_url: validated.modelImageUrl,
+          status: "pending",
+          ...(validated.clothingImageUrl
+            ? { clothing_image_url: validated.clothingImageUrl }
+            : { clothing_image_url: null }),
+        })
+        .select(GENERATION_COLUMNS_WITHOUT_PRODUCT)
+        .single();
+
+      if (fallback.error && isMissingClothingColumnError(fallback.error)) {
+        const legacy = await supabase
+          .from("generations")
+          .insert({
+            user_id: userId,
+            product_ref: validated.productRef,
+            model_ref: validated.modelRef,
+            model_source: validated.modelSource,
+            model_image_url: validated.modelImageUrl,
+            status: "pending",
+          })
+          .select(GENERATION_COLUMNS_LEGACY)
+          .single();
+
+        if (legacy.error) {
+          logServerError(
+            legacy.error,
+            "generationService.createGeneration.legacy",
+          );
+          throw new AppError("Unable to start generation.", "INTERNAL", 500);
+        }
+
+        return withOptionalImageColumns(legacy.data);
+      }
+
+      if (fallback.error) {
+        logServerError(
+          fallback.error,
+          "generationService.createGeneration.withoutProduct",
+        );
+        throw new AppError("Unable to start generation.", "INTERNAL", 500);
+      }
+
+      return withOptionalImageColumns(fallback.data);
     }
 
     if (isMissingClothingColumnError(error)) {
@@ -113,8 +204,11 @@ export async function createGeneration(
           model_source: validated.modelSource,
           model_image_url: validated.modelImageUrl,
           status: "pending",
+          ...(validated.productImageUrl
+            ? { product_image_url: validated.productImageUrl }
+            : { product_image_url: null }),
         })
-        .select(GENERATION_COLUMNS_LEGACY)
+        .select(GENERATION_COLUMNS_WITHOUT_CLOTHING)
         .single();
 
       if (fallback.error) {
@@ -125,14 +219,14 @@ export async function createGeneration(
         throw new AppError("Unable to start generation.", "INTERNAL", 500);
       }
 
-      return withNullClothing(fallback.data);
+      return withOptionalImageColumns(fallback.data);
     }
 
     logServerError(error, "generationService.createGeneration");
     throw new AppError("Unable to start generation.", "INTERNAL", 500);
   }
 
-  return data;
+  return withOptionalImageColumns(data);
 }
 
 export async function getGenerationById(
@@ -151,6 +245,46 @@ export async function getGenerationById(
   }
 
   const { data, error } = await query.maybeSingle();
+
+  if (error && isMissingProductImageColumnError(error)) {
+    let fallbackQuery = supabase
+      .from("generations")
+      .select(GENERATION_COLUMNS_WITHOUT_PRODUCT)
+      .eq("id", generationId);
+
+    if (userId) {
+      fallbackQuery = fallbackQuery.eq("user_id", userId);
+    }
+
+    const fallback = await fallbackQuery.maybeSingle();
+
+    if (fallback.error && isMissingClothingColumnError(fallback.error)) {
+      let legacyQuery = supabase
+        .from("generations")
+        .select(GENERATION_COLUMNS_LEGACY)
+        .eq("id", generationId);
+
+      if (userId) {
+        legacyQuery = legacyQuery.eq("user_id", userId);
+      }
+
+      const legacy = await legacyQuery.maybeSingle();
+
+      if (legacy.error) {
+        logServerError(legacy.error, "generationService.getGenerationById");
+        throw new AppError("Unable to load generation.", "INTERNAL", 500);
+      }
+
+      return legacy.data ? withOptionalImageColumns(legacy.data) : null;
+    }
+
+    if (fallback.error) {
+      logServerError(fallback.error, "generationService.getGenerationById");
+      throw new AppError("Unable to load generation.", "INTERNAL", 500);
+    }
+
+    return fallback.data ? withOptionalImageColumns(fallback.data) : null;
+  }
 
   if (error && isMissingClothingColumnError(error)) {
     let fallbackQuery = supabase
@@ -177,7 +311,7 @@ export async function getGenerationById(
     throw new AppError("Unable to load generation.", "INTERNAL", 500);
   }
 
-  return data;
+  return data ? withOptionalImageColumns(data) : null;
 }
 
 export async function listGenerationsForUser(
@@ -193,6 +327,38 @@ export async function listGenerationsForUser(
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(parsedLimit);
+
+  if (error && isMissingProductImageColumnError(error)) {
+    const fallback = await supabase
+      .from("generations")
+      .select(GENERATION_COLUMNS_WITHOUT_PRODUCT)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(parsedLimit);
+
+    if (fallback.error && isMissingClothingColumnError(fallback.error)) {
+      const legacy = await supabase
+        .from("generations")
+        .select(GENERATION_COLUMNS_LEGACY)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(parsedLimit);
+
+      if (legacy.error) {
+        logServerError(legacy.error, "generationService.listGenerationsForUser");
+        throw new AppError("Unable to load generation history.", "INTERNAL", 500);
+      }
+
+      return (legacy.data ?? []).map(withOptionalImageColumns);
+    }
+
+    if (fallback.error) {
+      logServerError(fallback.error, "generationService.listGenerationsForUser");
+      throw new AppError("Unable to load generation history.", "INTERNAL", 500);
+    }
+
+    return (fallback.data ?? []).map(withOptionalImageColumns);
+  }
 
   if (error && isMissingClothingColumnError(error)) {
     const fallback = await supabase
@@ -215,7 +381,7 @@ export async function listGenerationsForUser(
     throw new AppError("Unable to load generation history.", "INTERNAL", 500);
   }
 
-  return data ?? [];
+  return (data ?? []).map(withOptionalImageColumns);
 }
 
 export type LibraryGenerationsPage = {
@@ -239,6 +405,60 @@ export async function listCompletedGenerationsForUser(
     .not("output_url", "is", null)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit);
+
+  if (error && isMissingProductImageColumnError(error)) {
+    const fallback = await supabase
+      .from("generations")
+      .select(GENERATION_COLUMNS_WITHOUT_PRODUCT)
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .not("output_url", "is", null)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit);
+
+    if (fallback.error && isMissingClothingColumnError(fallback.error)) {
+      const legacy = await supabase
+        .from("generations")
+        .select(GENERATION_COLUMNS_LEGACY)
+        .eq("user_id", userId)
+        .eq("status", "completed")
+        .not("output_url", "is", null)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + limit);
+
+      if (legacy.error) {
+        logServerError(
+          legacy.error,
+          "generationService.listCompletedGenerationsForUser",
+        );
+        throw new AppError("Unable to load your library.", "INTERNAL", 500);
+      }
+
+      const legacyRows = (legacy.data ?? []).map(withOptionalImageColumns);
+      const legacyHasMore = legacyRows.length > limit;
+
+      return {
+        items: legacyHasMore ? legacyRows.slice(0, limit) : legacyRows,
+        hasMore: legacyHasMore,
+      };
+    }
+
+    if (fallback.error) {
+      logServerError(
+        fallback.error,
+        "generationService.listCompletedGenerationsForUser",
+      );
+      throw new AppError("Unable to load your library.", "INTERNAL", 500);
+    }
+
+    const fallbackRows = (fallback.data ?? []).map(withOptionalImageColumns);
+    const fallbackHasMore = fallbackRows.length > limit;
+
+    return {
+      items: fallbackHasMore ? fallbackRows.slice(0, limit) : fallbackRows,
+      hasMore: fallbackHasMore,
+    };
+  }
 
   if (error && isMissingClothingColumnError(error)) {
     const fallback = await supabase
@@ -272,7 +492,7 @@ export async function listCompletedGenerationsForUser(
     throw new AppError("Unable to load your library.", "INTERNAL", 500);
   }
 
-  const rows = data ?? [];
+  const rows = (data ?? []).map(withOptionalImageColumns);
   const hasMore = rows.length > limit;
 
   return {
@@ -339,6 +559,56 @@ async function updateGenerationStatus(
     .select(GENERATION_COLUMNS)
     .single();
 
+  if (error && isMissingProductImageColumnError(error)) {
+    const fallback = await supabase
+      .from("generations")
+      .update({
+        status: update.status,
+        output_url: update.outputUrl,
+        error: update.error,
+        updated_at: timestamp,
+        completed_at: isTerminal ? timestamp : null,
+      })
+      .eq("id", generationId)
+      .select(GENERATION_COLUMNS_WITHOUT_PRODUCT)
+      .single();
+
+    if (fallback.error && isMissingClothingColumnError(fallback.error)) {
+      const legacy = await supabase
+        .from("generations")
+        .update({
+          status: update.status,
+          output_url: update.outputUrl,
+          error: update.error,
+          updated_at: timestamp,
+          completed_at: isTerminal ? timestamp : null,
+        })
+        .eq("id", generationId)
+        .select(GENERATION_COLUMNS_LEGACY)
+        .single();
+
+      if (legacy.error) {
+        logServerError(
+          legacy.error,
+          "generationService.updateGenerationStatus",
+        );
+        throw new AppError("Unable to update generation.", "INTERNAL", 500);
+      }
+
+      return withOptionalImageColumns(legacy.data);
+    }
+
+    if (fallback.error) {
+      logServerError(
+        fallback.error,
+        "generationService.updateGenerationStatus",
+      );
+      throw new AppError("Unable to update generation.", "INTERNAL", 500);
+    }
+
+    return withOptionalImageColumns(fallback.data);
+  }
+
   if (error && isMissingClothingColumnError(error)) {
     const fallback = await supabase
       .from("generations")
@@ -369,7 +639,7 @@ async function updateGenerationStatus(
     throw new AppError("Unable to update generation.", "INTERNAL", 500);
   }
 
-  return data;
+  return withOptionalImageColumns(data);
 }
 
 export async function retryGeneration(
@@ -387,10 +657,12 @@ export async function retryGeneration(
   }
 
   const clothingImageUrl = existing.clothing_image_url ?? undefined;
+  const productImageUrl = existing.product_image_url ?? undefined;
   const input: CreateGenerationInput =
     existing.model_source === "upload"
       ? {
           productRef: existing.product_ref,
+          productImageUrl,
           modelSource: "upload",
           modelRef: existing.model_ref,
           modelImageUrl: existing.model_image_url,
@@ -398,6 +670,7 @@ export async function retryGeneration(
         }
       : {
           productRef: existing.product_ref,
+          productImageUrl,
           modelSource: "preset",
           modelRef: existing.model_ref,
           clothingImageUrl,
@@ -436,6 +709,13 @@ export async function deleteGeneration(
     const clothingPath = getGenerationStoragePath(existing.clothing_image_url);
     if (clothingPath) {
       storagePaths.push(clothingPath);
+    }
+  }
+
+  if (existing.product_image_url) {
+    const productPath = getGenerationStoragePath(existing.product_image_url);
+    if (productPath) {
+      storagePaths.push(productPath);
     }
   }
 

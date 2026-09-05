@@ -35,6 +35,9 @@ export function useOpenInReference() {
   const setSelectedProductId = useReferenceStore(
     (state) => state.setSelectedProductId,
   );
+  const setUploadedProduct = useReferenceStore(
+    (state) => state.setUploadedProduct,
+  );
   const setSelectedModelId = useReferenceStore(
     (state) => state.setSelectedModelId,
   );
@@ -82,7 +85,21 @@ export function useOpenInReference() {
         setSelectedModelId(generation.model_ref);
       }
 
-      setSelectedProductId(generation.product_ref);
+      if (generation.product_image_url) {
+        const productFile = await urlToFile(
+          generation.product_image_url,
+          "glasses",
+        );
+        setUploadedProduct({
+          file: productFile,
+          previewUrl: generation.product_image_url,
+          fileName: productFile.name,
+          fileSize: productFile.size,
+          mimeType: productFile.type,
+        });
+      } else {
+        setSelectedProductId(generation.product_ref);
+      }
 
       if (generation.clothing_image_url) {
         const clothingFile = await urlToFile(

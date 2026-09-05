@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { getActiveModel } from "@/features/models/get-active-model";
-import { getProductById } from "@/features/products/catalog";
+import { getActiveProduct } from "@/features/products/get-active-product";
 import { getNextStudioStep, STUDIO_STEPS } from "@/features/studio/constants";
 import {
   selectCanAdvanceFromStep,
@@ -18,6 +18,7 @@ export function StudioSelectionBar() {
   const selectedModelId = useStudioStore((state) => state.selectedModelId);
   const uploadedModel = useStudioStore((state) => state.uploadedModel);
   const selectedProductId = useStudioStore((state) => state.selectedProductId);
+  const uploadedProduct = useStudioStore((state) => state.uploadedProduct);
   const uploadedClothing = useStudioStore((state) => state.uploadedClothing);
   const clearSelectedModel = useStudioStore(
     (state) => state.clearSelectedModel,
@@ -31,9 +32,7 @@ export function StudioSelectionBar() {
   const canAdvance = useStudioStore(selectCanAdvanceFromStep);
 
   const activeModel = getActiveModel({ selectedModelId, uploadedModel });
-  const product = selectedProductId
-    ? getProductById(selectedProductId)
-    : undefined;
+  const product = getActiveProduct({ selectedProductId, uploadedProduct });
 
   const nextStepId = getNextStudioStep(activeStep);
   const nextStep = nextStepId
@@ -84,16 +83,29 @@ export function StudioSelectionBar() {
           {product ? (
             <SelectionChip
               label="Product"
-              name={product.name}
-              detail={`${product.color} · Glasses`}
+              name={product.source === "upload" ? product.fileName ?? product.name : product.name}
+              detail={
+                product.source === "upload"
+                  ? "Custom glasses"
+                  : `${product.color} · Glasses`
+              }
               image={
-                <Image
-                  src={product.imageUrl}
-                  alt={product.name}
-                  fill
-                  sizes="80px"
-                  className="object-contain p-1"
-                />
+                product.source === "upload" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="h-full w-full object-contain p-1"
+                  />
+                ) : (
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    fill
+                    sizes="80px"
+                    className="object-contain p-1"
+                  />
+                )
               }
               imageClassName="h-16 w-20"
               onClear={clearSelectedProduct}

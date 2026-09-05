@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { getProductById } from "@/features/products/catalog";
+import { getActiveProduct } from "@/features/products/get-active-product";
 import {
   CAMPAIGN_STEPS,
   getNextCampaignStep,
@@ -21,15 +21,14 @@ export function CampaignSelectionBar() {
   const selectedProductId = useCampaignStore(
     (state) => state.selectedProductId,
   );
+  const uploadedProduct = useCampaignStore((state) => state.uploadedProduct);
   const clearReference = useCampaignStore((state) => state.clearReference);
   const clearSelectedProduct = useCampaignStore(
     (state) => state.clearSelectedProduct,
   );
   const canAdvance = useCampaignStore(selectCanAdvanceFromStep);
 
-  const product = selectedProductId
-    ? getProductById(selectedProductId)
-    : undefined;
+  const product = getActiveProduct({ selectedProductId, uploadedProduct });
 
   const nextStepId = getNextCampaignStep(activeStep);
   const nextStep = nextStepId
@@ -66,16 +65,33 @@ export function CampaignSelectionBar() {
           {product ? (
             <SelectionChip
               label="Product"
-              name={product.name}
-              detail={`${product.color} · Glasses`}
+              name={
+                product.source === "upload"
+                  ? product.fileName ?? product.name
+                  : product.name
+              }
+              detail={
+                product.source === "upload"
+                  ? "Custom glasses"
+                  : `${product.color} · Glasses`
+              }
               image={
-                <Image
-                  src={product.imageUrl}
-                  alt={product.name}
-                  fill
-                  sizes="80px"
-                  className="object-contain p-1"
-                />
+                product.source === "upload" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    className="h-full w-full object-contain p-1"
+                  />
+                ) : (
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    fill
+                    sizes="80px"
+                    className="object-contain p-1"
+                  />
+                )
               }
               imageClassName="h-16 w-20"
               onClear={clearSelectedProduct}

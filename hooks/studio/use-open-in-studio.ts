@@ -34,6 +34,7 @@ export function useOpenInStudio() {
   const setSelectedProductId = useStudioStore(
     (state) => state.setSelectedProductId,
   );
+  const setUploadedProduct = useStudioStore((state) => state.setUploadedProduct);
   const setSelectedModelId = useStudioStore(
     (state) => state.setSelectedModelId,
   );
@@ -68,7 +69,18 @@ export function useOpenInStudio() {
         setSelectedModelId(generation.model_ref);
       }
 
-      setSelectedProductId(generation.product_ref);
+      if (generation.product_image_url) {
+        const productFile = await urlToFile(generation.product_image_url);
+        setUploadedProduct({
+          file: productFile,
+          previewUrl: generation.product_image_url,
+          fileName: productFile.name,
+          fileSize: productFile.size,
+          mimeType: productFile.type,
+        });
+      } else {
+        setSelectedProductId(generation.product_ref);
+      }
 
       if (generation.clothing_image_url) {
         const clothingFile = await urlToFile(generation.clothing_image_url);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { GENERATION_STATUSES } from "@/features/generations/constants";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
+import { productUploadSchema } from "@/schemas/products/product-upload.schema";
 
 export const campaignGenerationIdSchema = z.string().uuid();
 
@@ -26,11 +27,24 @@ export type CreateCampaignGenerationInput = z.infer<
   typeof createCampaignGenerationSchema
 >;
 
-export const createCampaignGenerationActionInputSchema = z.object({
-  referenceFile: modelUploadSchema,
-  productRef: z.string().min(1),
+const userPromptField = {
   userPrompt: campaignUserPromptSchema,
-});
+};
+
+export const createCampaignGenerationActionInputSchema = z.union([
+  z.object({
+    referenceFile: modelUploadSchema,
+    productSource: z.literal("preset"),
+    productRef: z.string().min(1),
+    ...userPromptField,
+  }),
+  z.object({
+    referenceFile: modelUploadSchema,
+    productSource: z.literal("upload"),
+    productFile: productUploadSchema,
+    ...userPromptField,
+  }),
+]);
 
 export type CreateCampaignGenerationActionInput = z.infer<
   typeof createCampaignGenerationActionInputSchema

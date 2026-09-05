@@ -1,23 +1,28 @@
 import { z } from "zod";
 import { clothingUploadSchema } from "@/schemas/clothing/clothing-upload.schema";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
-import {
-  GENERATION_STATUSES,
-} from "@/features/generations/constants";
+import { productUploadSchema } from "@/schemas/products/product-upload.schema";
+import { GENERATION_STATUSES } from "@/features/generations/constants";
 
 export const generationIdSchema = z.string().uuid();
 
 const clothingImageUrlSchema = z.string().url().optional();
+const productImageUrlSchema = z.string().url().optional();
+
+const productFields = {
+  productRef: z.string().min(1),
+  productImageUrl: productImageUrlSchema,
+};
 
 export const createGenerationSchema = z.discriminatedUnion("modelSource", [
   z.object({
-    productRef: z.string().min(1),
+    ...productFields,
     modelSource: z.literal("preset"),
     modelRef: z.string().min(1),
     clothingImageUrl: clothingImageUrlSchema,
   }),
   z.object({
-    productRef: z.string().min(1),
+    ...productFields,
     modelSource: z.literal("upload"),
     modelRef: z.string().min(1),
     modelImageUrl: z.string().url(),
@@ -50,23 +55,40 @@ export type ListLibraryGenerationsInput = z.infer<
   typeof listLibraryGenerationsSchema
 >;
 
-export const createGenerationActionInputSchema = z.discriminatedUnion(
-  "modelSource",
-  [
-    z.object({
-      productRef: z.string().min(1),
-      modelSource: z.literal("preset"),
-      modelRef: z.string().min(1),
-      clothingFile: clothingUploadSchema.optional(),
-    }),
-    z.object({
-      productRef: z.string().min(1),
-      modelSource: z.literal("upload"),
-      modelFile: modelUploadSchema,
-      clothingFile: clothingUploadSchema.optional(),
-    }),
-  ],
-);
+const clothingFileField = {
+  clothingFile: clothingUploadSchema.optional(),
+};
+
+export const createGenerationActionInputSchema = z.union([
+  z.object({
+    productSource: z.literal("preset"),
+    productRef: z.string().min(1),
+    modelSource: z.literal("preset"),
+    modelRef: z.string().min(1),
+    ...clothingFileField,
+  }),
+  z.object({
+    productSource: z.literal("preset"),
+    productRef: z.string().min(1),
+    modelSource: z.literal("upload"),
+    modelFile: modelUploadSchema,
+    ...clothingFileField,
+  }),
+  z.object({
+    productSource: z.literal("upload"),
+    productFile: productUploadSchema,
+    modelSource: z.literal("preset"),
+    modelRef: z.string().min(1),
+    ...clothingFileField,
+  }),
+  z.object({
+    productSource: z.literal("upload"),
+    productFile: productUploadSchema,
+    modelSource: z.literal("upload"),
+    modelFile: modelUploadSchema,
+    ...clothingFileField,
+  }),
+]);
 
 export type CreateGenerationActionInput = z.infer<
   typeof createGenerationActionInputSchema

@@ -7,6 +7,7 @@ import {
   selectCanGenerate,
   useReferenceStore,
 } from "@/features/reference/store/reference-store";
+import type { CreateReferenceGenerationActionInput } from "@/schemas/reference/reference-generation.schema";
 
 export function useReferenceStudioGenerate() {
   const canGenerate = useReferenceStore(selectCanGenerate);
@@ -14,6 +15,7 @@ export function useReferenceStudioGenerate() {
   const selectedProductId = useReferenceStore(
     (state) => state.selectedProductId,
   );
+  const uploadedProduct = useReferenceStore((state) => state.uploadedProduct);
   const selectedModelId = useReferenceStore((state) => state.selectedModelId);
   const uploadedModel = useReferenceStore((state) => state.uploadedModel);
   const uploadedClothing = useReferenceStore((state) => state.uploadedClothing);
@@ -36,50 +38,61 @@ export function useReferenceStudioGenerate() {
   const userPrompt = changePrompt.trim() || undefined;
 
   function startGeneration() {
-    if (!canStart || !selectedProductId || !reference) {
+    if (!canStart || !reference) {
       return;
     }
+
+    const productInput = uploadedProduct
+      ? {
+          productSource: "upload" as const,
+          productFile: uploadedProduct.file,
+        }
+      : selectedProductId
+        ? {
+            productSource: "preset" as const,
+            productRef: selectedProductId,
+          }
+        : null;
+
+    if (!productInput) {
+      return;
+    }
+
+    const clothingInput = uploadedClothing?.confirmedTop
+      ? { clothingFile: uploadedClothing.file }
+      : {};
+
+    let input: CreateReferenceGenerationActionInput | null = null;
 
     if (uploadedModel) {
-      createGeneration.mutate(
-        {
-          referenceFile: reference.file,
-          productRef: selectedProductId,
-          modelSource: "upload",
-          modelFile: uploadedModel.file,
-          userPrompt,
-          ...(uploadedClothing?.confirmedTop
-            ? { clothingFile: uploadedClothing.file }
-            : {}),
-        },
-        {
-          onSuccess: (generation) => {
-            setActiveGenerationId(generation.id);
-          },
-        },
-      );
+      input = {
+        referenceFile: reference.file,
+        ...productInput,
+        modelSource: "upload",
+        modelFile: uploadedModel.file,
+        userPrompt,
+        ...clothingInput,
+      };
+    } else if (selectedModelId) {
+      input = {
+        referenceFile: reference.file,
+        ...productInput,
+        modelSource: "preset",
+        modelRef: selectedModelId,
+        userPrompt,
+        ...clothingInput,
+      };
+    }
+
+    if (!input) {
       return;
     }
 
-    if (selectedModelId) {
-      createGeneration.mutate(
-        {
-          referenceFile: reference.file,
-          productRef: selectedProductId,
-          modelSource: "preset",
-          modelRef: selectedModelId,
-          userPrompt,
-          ...(uploadedClothing?.confirmedTop
-            ? { clothingFile: uploadedClothing.file }
-            : {}),
-        },
-        {
-          onSuccess: (generation) => {
-            setActiveGenerationId(generation.id);
-          },
-        },
-      );
-    }
+    createGeneration.mutate(input, {
+      onSuccess: (generation) => {
+        setActiveGenerationId(generation.id);
+      },
+    });
   }
 
   return {

@@ -1,5 +1,21 @@
 export type ProductCategory = "glasses";
 
+export type UploadedProduct = {
+  file: File;
+  previewUrl: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+};
+
+export type ActiveProduct = {
+  imageUrl: string;
+  name: string;
+  color: string;
+  source: "preset" | "upload";
+  fileName?: string;
+};
+
 export type ProductDimensions = {
   frameWidthMm: number;
   frameHeightMm: number;
