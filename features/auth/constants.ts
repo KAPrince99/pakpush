@@ -4,6 +4,7 @@ export const APP_ROUTES = {
   studio: "/studio",
   library: "/library",
   applyAi: "/applyai",
+  applyAiProfile: "/applyai/profile",
   models: "/models",
   reference: "/reference",
   campaign: "/campaign",

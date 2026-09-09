@@ -272,6 +272,347 @@ export type Database = {
           },
         ];
       };
+      apply_profiles: {
+        Row: {
+          id: string;
+          user_id: string;
+          full_name: string | null;
+          email: string | null;
+          phone: string | null;
+          location: string | null;
+          headline: string | null;
+          professional_summary: string | null;
+          linkedin_url: string | null;
+          github_url: string | null;
+          portfolio_url: string | null;
+          website_url: string | null;
+          source_cv_text: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          full_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          location?: string | null;
+          headline?: string | null;
+          professional_summary?: string | null;
+          linkedin_url?: string | null;
+          github_url?: string | null;
+          portfolio_url?: string | null;
+          website_url?: string | null;
+          source_cv_text?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          full_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          location?: string | null;
+          headline?: string | null;
+          professional_summary?: string | null;
+          linkedin_url?: string | null;
+          github_url?: string | null;
+          portfolio_url?: string | null;
+          website_url?: string | null;
+          source_cv_text?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_profiles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_experiences: {
+        Row: {
+          id: string;
+          user_id: string;
+          profile_id: string;
+          company: string;
+          title: string;
+          location: string | null;
+          start_date: string | null;
+          end_date: string | null;
+          is_current: boolean;
+          bullets: string[];
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          profile_id: string;
+          company: string;
+          title: string;
+          location?: string | null;
+          start_date?: string | null;
+          end_date?: string | null;
+          is_current?: boolean;
+          bullets?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          profile_id?: string;
+          company?: string;
+          title?: string;
+          location?: string | null;
+          start_date?: string | null;
+          end_date?: string | null;
+          is_current?: boolean;
+          bullets?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_experiences_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_experiences_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_projects: {
+        Row: {
+          id: string;
+          user_id: string;
+          profile_id: string;
+          name: string;
+          description: string | null;
+          url: string | null;
+          technologies: string[];
+          bullets: string[];
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          profile_id: string;
+          name: string;
+          description?: string | null;
+          url?: string | null;
+          technologies?: string[];
+          bullets?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          profile_id?: string;
+          name?: string;
+          description?: string | null;
+          url?: string | null;
+          technologies?: string[];
+          bullets?: string[];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_projects_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_projects_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_skills: {
+        Row: {
+          id: string;
+          user_id: string;
+          profile_id: string;
+          name: string;
+          category: Database["public"]["Enums"]["apply_skill_category"];
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          profile_id: string;
+          name: string;
+          category: Database["public"]["Enums"]["apply_skill_category"];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          profile_id?: string;
+          name?: string;
+          category?: Database["public"]["Enums"]["apply_skill_category"];
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_skills_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_skills_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_education: {
+        Row: {
+          id: string;
+          user_id: string;
+          profile_id: string;
+          institution: string;
+          degree: string | null;
+          field: string | null;
+          start_date: string | null;
+          end_date: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          profile_id: string;
+          institution: string;
+          degree?: string | null;
+          field?: string | null;
+          start_date?: string | null;
+          end_date?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          profile_id?: string;
+          institution?: string;
+          degree?: string | null;
+          field?: string | null;
+          start_date?: string | null;
+          end_date?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_education_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_education_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_certifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          profile_id: string;
+          name: string;
+          issuer: string | null;
+          issued_on: string | null;
+          url: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          profile_id: string;
+          name: string;
+          issuer?: string | null;
+          issued_on?: string | null;
+          url?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          profile_id?: string;
+          name?: string;
+          issuer?: string | null;
+          issued_on?: string | null;
+          url?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_certifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_certifications_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       users: {
         Row: {
           id: string;
@@ -308,6 +649,12 @@ export type Database = {
     Enums: {
       generation_status: "pending" | "processing" | "completed" | "failed";
       model_source: "preset" | "upload";
+      apply_skill_category:
+        | "language"
+        | "framework"
+        | "tool"
+        | "domain"
+        | "soft";
     };
     CompositeTypes: Record<string, never>;
   };

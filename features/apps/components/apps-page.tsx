@@ -1,6 +1,6 @@
 import { AppCard } from "@/features/apps/components/app-card";
 import { AppsSidebar } from "@/features/apps/components/apps-sidebar";
-import { TOOL_APPS } from "@/features/apps/constants";
+import { CAREER_APPS, GENERATION_APPS } from "@/features/apps/constants";
 
 export function AppsPage() {
   return (
@@ -14,7 +14,7 @@ export function AppsPage() {
               All tools
             </h1>
             <p className="text-base text-zinc-600 dark:text-zinc-400">
-              Pick a studio and start generating.
+              Pick a tool to get started.
             </p>
           </div>
 
@@ -23,7 +23,18 @@ export function AppsPage() {
               Generation tools
             </h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {TOOL_APPS.map((app) => (
+              {GENERATION_APPS.map((app) => (
+                <AppCard key={app.id} app={app} variant="tool" />
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-5">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--landing-accent)]">
+              Career tools
+            </h2>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {CAREER_APPS.map((app) => (
                 <AppCard key={app.id} app={app} variant="tool" />
               ))}
             </div>

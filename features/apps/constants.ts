@@ -1,6 +1,7 @@
 import { APP_ROUTES } from "@/features/auth/constants";
 
 export type AppStatus = "live" | "coming_soon";
+export type AppCategory = "generation" | "career";
 
 export type AppCatalogItem = {
   id: string;
@@ -8,6 +9,7 @@ export type AppCatalogItem = {
   description: string;
   href: string;
   status: AppStatus;
+  category: AppCategory;
   featured?: boolean;
   accentClassName: string;
   thumbnailSrc?: string;
@@ -22,6 +24,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
       "Put glasses on a model and generate campaign-quality fashion photos in seconds.",
     href: APP_ROUTES.studio,
     status: "live",
+    category: "generation",
     featured: true,
     accentClassName: "from-orange-500/90 to-amber-600/80",
     thumbnailSrc: "/landing/hero.png",
@@ -34,6 +37,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
       "Lock a fashion photo’s scene, drop in your model, and put your glasses on them.",
     href: APP_ROUTES.reference,
     status: "live",
+    category: "generation",
     featured: true,
     accentClassName: "from-stone-600 to-stone-800",
     thumbnailSrc: "/landing/proof-2.png",
@@ -46,6 +50,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
       "Upload a photo and generate a studio-ready model portrait for your campaigns.",
     href: APP_ROUTES.models,
     status: "live",
+    category: "generation",
     accentClassName: "from-zinc-700 to-zinc-900",
     thumbnailSrc: "/models/Amani.png",
     thumbnailAlt: "Studio model portrait",
@@ -57,12 +62,29 @@ export const APPS_CATALOG: AppCatalogItem[] = [
       "Lock a product-still campaign pose and restyle it with your glasses.",
     href: APP_ROUTES.campaign,
     status: "live",
+    category: "generation",
     featured: true,
     accentClassName: "from-amber-700/90 to-stone-800",
     thumbnailSrc: "/landing/proof-2.png",
     thumbnailAlt: "Glasses product campaign still life",
   },
+  {
+    id: "apply-ai",
+    title: "ApplyAI",
+    description:
+      "Save a master profile, then tailor CVs to real job descriptions without inventing experience.",
+    href: APP_ROUTES.applyAi,
+    status: "live",
+    category: "career",
+    accentClassName: "from-slate-700 to-zinc-900",
+  },
 ];
 
 export const FEATURED_APPS = APPS_CATALOG.filter((app) => app.featured);
 export const TOOL_APPS = APPS_CATALOG;
+export const GENERATION_APPS = APPS_CATALOG.filter(
+  (app) => app.category === "generation",
+);
+export const CAREER_APPS = APPS_CATALOG.filter(
+  (app) => app.category === "career",
+);
