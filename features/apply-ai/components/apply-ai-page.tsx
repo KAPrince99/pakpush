@@ -11,35 +11,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ApplyAiShell } from "@/features/apply-ai/components/apply-ai-shell";
+import { getApplyApplicationStats } from "@/features/apply-ai/application-stats";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
-import { APP_ROUTES } from "@/features/auth/constants";
+import { APPLY_APPLICATION_STATUS_LABELS } from "@/features/apply-ai/labels";
+import {
+  APP_ROUTES,
+  applyAiApplicationPath,
+} from "@/features/auth/constants";
+import { useApplyApplications } from "@/hooks/apply-ai/use-apply-applications";
 import { useApplyProfile } from "@/hooks/apply-ai/use-apply-profile";
-import type { ApplyProfile } from "@/types/apply-ai";
-
-const EMPTY_STATS = [
-  { label: "Applications", value: "0" },
-  { label: "This week", value: "0" },
-  { label: "Interviews", value: "0" },
-  { label: "Average fit", value: "—" },
-] as const;
-
-function ApplyAiDashboardSkeleton() {
-  return (
-    <ApplyAiShell
-      title={APPLY_AI_COPY.dashboardTitle}
-      description={APPLY_AI_COPY.dashboardDescription}
-    >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {EMPTY_STATS.map((stat) => (
-          <div
-            key={stat.label}
-            className="h-24 animate-pulse rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
-          />
-        ))}
-      </div>
-    </ApplyAiShell>
-  );
-}
+import type { ApplyApplicationListItem, ApplyProfile } from "@/types/apply-ai";
 
 function ProfileSummaryCard({ profile }: { profile: ApplyProfile }) {
   return (
@@ -69,9 +50,26 @@ function ProfileSummaryCard({ profile }: { profile: ApplyProfile }) {
 
 export function ApplyAiPage() {
   const profileQuery = useApplyProfile();
+  const applicationsQuery = useApplyApplications();
 
   if (profileQuery.isPending) {
-    return <ApplyAiDashboardSkeleton />;
+    return (
+      <ApplyAiShell
+        title={APPLY_AI_COPY.dashboardTitle}
+        description={APPLY_AI_COPY.dashboardDescription}
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {["Applications", "This week", "Interviews", "Average fit"].map(
+            (label) => (
+              <div
+                key={label}
+                className="h-24 animate-pulse rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+              />
+            ),
+          )}
+        </div>
+      </ApplyAiShell>
+    );
   }
 
   if (profileQuery.isError) {
@@ -93,6 +91,14 @@ export function ApplyAiPage() {
   }
 
   const profile = profileQuery.data?.profile ?? null;
+  const applications: ApplyApplicationListItem[] = applicationsQuery.data ?? [];
+  const stats = getApplyApplicationStats(applications);
+  const statCards = [
+    { label: "Applications", value: String(stats.total) },
+    { label: "This week", value: String(stats.thisWeek) },
+    { label: "Interviews", value: String(stats.interviews) },
+    { label: "Average fit", value: "—" },
+  ];
 
   return (
     <ApplyAiShell
@@ -101,7 +107,7 @@ export function ApplyAiPage() {
     >
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {EMPTY_STATS.map((stat) => (
+          {statCards.map((stat) => (
             <Card key={stat.label}>
               <CardHeader className="p-4">
                 <CardDescription>{stat.label}</CardDescription>
@@ -130,10 +136,42 @@ export function ApplyAiPage() {
         )}
 
         <Card>
-          <CardHeader>
-            <CardTitle>Recent applications</CardTitle>
-            <CardDescription>{APPLY_AI_COPY.applicationsEmpty}</CardDescription>
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <CardTitle>{APPLY_AI_COPY.recentApplications}</CardTitle>
+              <CardDescription>
+                {applications.length === 0
+                  ? APPLY_AI_COPY.applicationsEmpty
+                  : `${applications.length} saved`}
+              </CardDescription>
+            </div>
+            <Link href={APP_ROUTES.applyAiApplicationNew}>
+              <Button size="sm">{APPLY_AI_COPY.newApplication}</Button>
+            </Link>
           </CardHeader>
+          {applications.length > 0 ? (
+            <CardContent className="space-y-2">
+              {applications.slice(0, 5).map((application) => (
+                <Link
+                  key={application.id}
+                  href={applyAiApplicationPath(application.id)}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-zinc-100 px-3 py-2 dark:border-zinc-800"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      {application.title}
+                    </p>
+                    <p className="truncate text-xs text-zinc-500">
+                      {application.company}
+                    </p>
+                  </div>
+                  <Badge>
+                    {APPLY_APPLICATION_STATUS_LABELS[application.status]}
+                  </Badge>
+                </Link>
+              ))}
+            </CardContent>
+          ) : null}
         </Card>
       </div>
     </ApplyAiShell>

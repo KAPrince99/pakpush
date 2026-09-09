@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: APP_ROUTES.applyAi, label: "Dashboard", exact: true },
+  { href: APP_ROUTES.applyAiApplicationNew, label: "New job", exact: true },
+  { href: APP_ROUTES.applyAiApplications, label: "Applications", exact: false },
   { href: APP_ROUTES.applyAiProfile, label: "Profile", exact: false },
 ] as const;
 
@@ -16,9 +18,14 @@ export function ApplyAiSubnav() {
   return (
     <nav className="flex gap-1 rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-950">
       {ITEMS.map((item) => {
-        const isActive = item.exact
-          ? pathname === item.href
-          : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const isActive =
+          item.href === APP_ROUTES.applyAiApplications
+            ? pathname === item.href ||
+              (pathname.startsWith(`${item.href}/`) &&
+                pathname !== APP_ROUTES.applyAiApplicationNew)
+            : item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
         return (
           <Link

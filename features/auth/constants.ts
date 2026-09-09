@@ -5,10 +5,16 @@ export const APP_ROUTES = {
   library: "/library",
   applyAi: "/applyai",
   applyAiProfile: "/applyai/profile",
+  applyAiApplications: "/applyai/applications",
+  applyAiApplicationNew: "/applyai/applications/new",
   models: "/models",
   reference: "/reference",
   campaign: "/campaign",
 } as const;
+
+export function applyAiApplicationPath(id: string) {
+  return `${APP_ROUTES.applyAiApplications}/${id}`;
+}
 
 export const AUTH_ROUTES = {
   signIn: "/sign-in",

@@ -1,3 +1,4 @@
+import type { JobAnalysisContent } from "@/schemas/apply-ai/job-analysis.schema";
 import type { Database } from "@/types/database";
 
 export type ApplySkillCategory =
@@ -49,4 +50,54 @@ export type ApplyProfileDefaults = {
 export type ApplyProfileQueryResult = {
   profile: ApplyProfile | null;
   defaults: ApplyProfileDefaults;
+};
+
+export type ApplyJobRecord = Database["public"]["Tables"]["apply_jobs"]["Row"];
+export type ApplyJobInsert =
+  Database["public"]["Tables"]["apply_jobs"]["Insert"];
+
+export type ApplyApplicationRecord =
+  Database["public"]["Tables"]["apply_applications"]["Row"];
+export type ApplyApplicationInsert =
+  Database["public"]["Tables"]["apply_applications"]["Insert"];
+
+export type ApplyJobAnalysisRecord =
+  Database["public"]["Tables"]["apply_job_analyses"]["Row"];
+export type ApplyJobAnalysisInsert =
+  Database["public"]["Tables"]["apply_job_analyses"]["Insert"];
+
+export type ApplyApplicationStatus =
+  Database["public"]["Enums"]["apply_application_status"];
+
+export type ApplyJobAnalysis = {
+  id: string;
+  model: string;
+  promptVersion: string;
+  createdAt: string;
+  content: JobAnalysisContent;
+};
+
+export type ApplyApplicationWorkspace = {
+  id: string;
+  status: ApplyApplicationStatus;
+  notes: string;
+  createdAt: string;
+  job: {
+    id: string;
+    title: string;
+    company: string;
+    location: string | null;
+    url: string | null;
+    description: string;
+  };
+  analysis: ApplyJobAnalysis | null;
+};
+
+export type ApplyApplicationListItem = {
+  id: string;
+  status: ApplyApplicationStatus;
+  createdAt: string;
+  title: string;
+  company: string;
+  hasAnalysis: boolean;
 };

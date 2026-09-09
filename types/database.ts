@@ -1,3 +1,11 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 export type Database = {
   public: {
     Tables: {
@@ -613,6 +621,156 @@ export type Database = {
           },
         ];
       };
+      apply_jobs: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          company: string;
+          location: string | null;
+          url: string | null;
+          description: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title: string;
+          company: string;
+          location?: string | null;
+          url?: string | null;
+          description: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          title?: string;
+          company?: string;
+          location?: string | null;
+          url?: string | null;
+          description?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_jobs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_applications: {
+        Row: {
+          id: string;
+          user_id: string;
+          job_id: string;
+          status: Database["public"]["Enums"]["apply_application_status"];
+          notes: string;
+          fit_score: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          job_id: string;
+          status?: Database["public"]["Enums"]["apply_application_status"];
+          notes?: string;
+          fit_score?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          job_id?: string;
+          status?: Database["public"]["Enums"]["apply_application_status"];
+          notes?: string;
+          fit_score?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_applications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_applications_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      apply_job_analyses: {
+        Row: {
+          id: string;
+          user_id: string;
+          application_id: string;
+          job_id: string;
+          content: Json;
+          model: string;
+          prompt_version: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          application_id: string;
+          job_id: string;
+          content: Json;
+          model: string;
+          prompt_version: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          application_id?: string;
+          job_id?: string;
+          content?: Json;
+          model?: string;
+          prompt_version?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_job_analyses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_job_analyses_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: true;
+            referencedRelation: "apply_applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "apply_job_analyses_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "apply_jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       users: {
         Row: {
           id: string;
@@ -655,6 +813,12 @@ export type Database = {
         | "tool"
         | "domain"
         | "soft";
+      apply_application_status:
+        | "interested"
+        | "applied"
+        | "interview"
+        | "rejected"
+        | "offer";
     };
     CompositeTypes: Record<string, never>;
   };
