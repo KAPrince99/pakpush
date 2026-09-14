@@ -33,6 +33,7 @@ export const APPLY_AI_COPY = {
   createCvError: "Unable to tailor a CV for that job. Try again.",
   cvTitle: "Tailored CV",
   cvDescription: "Built from your saved resume for",
+  downloadPdf: "Download PDF",
 } as const;
 
 export const APPLY_SKILL_CATEGORY_LABELS: Record<

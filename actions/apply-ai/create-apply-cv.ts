@@ -4,14 +4,15 @@ import { runAction } from "@/lib/actions/run-action";
 import { generateTailoredCv } from "@/lib/ai/apply-ai";
 import { AppError } from "@/lib/errors";
 import { applyJobFormSchema, type ApplyJobFormValues } from "@/schemas/apply-ai/job.schema";
-import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
+import { renderApplyCvPdf } from "@/lib/pdf/apply-ai/render-cv-pdf";
+import type { ApplyCvPdfResult } from "@/schemas/apply-ai/tailored-cv.schema";
 import { getApplyProfileForUser } from "@/services/apply-ai";
 import { syncCurrentUser } from "@/services/users/user.service";
 import type { ActionResult } from "@/lib/actions/result";
 
 export async function createApplyCvAction(
   input: ApplyJobFormValues,
-): Promise<ActionResult<ApplyTailoredCv>> {
+): Promise<ActionResult<ApplyCvPdfResult>> {
   return runAction(async () => {
     const user = await syncCurrentUser();
     const parsed = applyJobFormSchema.safeParse(input);
@@ -33,6 +34,6 @@ export async function createApplyCvAction(
       );
     }
 
-    return generateTailoredCv(resume, parsed.data);
+    return renderApplyCvPdf(await generateTailoredCv(resume, parsed.data));
   }, "createApplyCvAction");
 }

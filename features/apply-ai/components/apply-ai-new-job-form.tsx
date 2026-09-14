@@ -14,12 +14,12 @@ import {
   applyJobFormSchema,
   type ApplyJobFormValues,
 } from "@/schemas/apply-ai/job.schema";
-import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
+import type { ApplyCvPdfResult } from "@/schemas/apply-ai/tailored-cv.schema";
 
 export function ApplyAiNewJobForm({
   onCreated,
 }: {
-  onCreated: (cv: ApplyTailoredCv) => void;
+  onCreated: (file: ApplyCvPdfResult) => void;
 }) {
   const createCv = useCreateApplyCv();
   const form = useForm<ApplyJobFormValues>({
@@ -31,8 +31,8 @@ export function ApplyAiNewJobForm({
     form.clearErrors("root");
 
     try {
-      const cv = await createCv.mutateAsync(values);
-      onCreated(cv);
+      const file = await createCv.mutateAsync(values);
+      onCreated(file);
     } catch (error) {
       form.setError("root", {
         message:

@@ -3,17 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ApplyAiCvPreview } from "@/features/apply-ai/components/apply-ai-cv-preview";
+import { ApplyAiCvPdf } from "@/features/apply-ai/components/apply-ai-cv-pdf";
 import { ApplyAiNewJobForm } from "@/features/apply-ai/components/apply-ai-new-job-form";
 import { ApplyAiShell } from "@/features/apply-ai/components/apply-ai-shell";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { useApplyProfile } from "@/hooks/apply-ai/use-apply-profile";
-import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
+import type { ApplyCvPdfResult } from "@/schemas/apply-ai/tailored-cv.schema";
 
 export function ApplyAiNewJobPage() {
   const profileQuery = useApplyProfile();
-  const [cv, setCv] = useState<ApplyTailoredCv | null>(null);
+  const [cvFile, setCvFile] = useState<ApplyCvPdfResult | null>(null);
 
   if (profileQuery.isPending) {
     return (
@@ -68,8 +68,8 @@ export function ApplyAiNewJobPage() {
       description={APPLY_AI_COPY.newJobDescription}
     >
       <div className="space-y-6">
-        <ApplyAiNewJobForm onCreated={setCv} />
-        {cv ? <ApplyAiCvPreview cv={cv} /> : null}
+        <ApplyAiNewJobForm onCreated={setCvFile} />
+        {cvFile ? <ApplyAiCvPdf file={cvFile} /> : null}
       </div>
     </ApplyAiShell>
   );

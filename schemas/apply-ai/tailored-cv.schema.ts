@@ -46,3 +46,10 @@ export type ApplyTailoredCv = Pick<
   jobTitle: string;
   company: string;
 };
+
+export type ApplyCvPdfResult = {
+  fileName: string;
+  pdfBase64: string;
+  jobTitle: string;
+  company: string;
+};
