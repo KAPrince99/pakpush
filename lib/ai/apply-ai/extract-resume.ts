@@ -3,7 +3,7 @@ import "server-only";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { AppError, logServerError } from "@/lib/errors";
 import {
-  APPLY_AI_EXTRACT_MODEL,
+  APPLY_AI_TEXT_MODEL,
   getApplyAiOpenAIClient,
 } from "@/lib/ai/apply-ai/client";
 import { EXTRACT_RESUME_SYSTEM_PROMPT } from "@/lib/ai/apply-ai/prompts/extract-resume";
@@ -22,7 +22,7 @@ export async function extractResumeFormValuesFromText(
 
   try {
     const completion = await client.chat.completions.parse({
-      model: APPLY_AI_EXTRACT_MODEL,
+      model: APPLY_AI_TEXT_MODEL,
       temperature: 0,
       messages: [
         { role: "system", content: EXTRACT_RESUME_SYSTEM_PROMPT },

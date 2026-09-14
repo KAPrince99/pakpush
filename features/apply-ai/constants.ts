@@ -28,6 +28,11 @@ export const APPLY_AI_COPY = {
   goToProfile: "Go to profile",
   profileLoadError: "Unable to load your resume.",
   tryAgain: "Try again",
+  createCv: "Create CV",
+  creatingCv: "Creating CV…",
+  createCvError: "Unable to tailor a CV for that job. Try again.",
+  cvTitle: "Tailored CV",
+  cvDescription: "Built from your saved resume for",
 } as const;
 
 export const APPLY_SKILL_CATEGORY_LABELS: Record<

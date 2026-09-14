@@ -2,28 +2,52 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApplyAiField } from "@/features/apply-ai/components/apply-ai-field";
 import { ApplyAiSection } from "@/features/apply-ai/components/apply-ai-section";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
+import { useCreateApplyCv } from "@/hooks/apply-ai/use-create-apply-cv";
 import {
   APPLY_JOB_FORM_DEFAULTS,
   applyJobFormSchema,
   type ApplyJobFormValues,
 } from "@/schemas/apply-ai/job.schema";
+import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
 
-export function ApplyAiNewJobForm() {
+export function ApplyAiNewJobForm({
+  onCreated,
+}: {
+  onCreated: (cv: ApplyTailoredCv) => void;
+}) {
+  const createCv = useCreateApplyCv();
   const form = useForm<ApplyJobFormValues>({
     resolver: zodResolver(applyJobFormSchema),
     defaultValues: APPLY_JOB_FORM_DEFAULTS,
   });
 
+  const onSubmit = form.handleSubmit(async (values) => {
+    form.clearErrors("root");
+
+    try {
+      const cv = await createCv.mutateAsync(values);
+      onCreated(cv);
+    } catch (error) {
+      form.setError("root", {
+        message:
+          error instanceof Error ? error.message : APPLY_AI_COPY.createCvError,
+      });
+    }
+  });
+
   const errors = form.formState.errors;
+  const isSubmitting = form.formState.isSubmitting || createCv.isPending;
+  const rootError = errors.root?.message;
 
   return (
     <FormProvider {...form}>
-      <form className="space-y-6" onSubmit={(event) => event.preventDefault()} noValidate>
+      <form className="space-y-6" onSubmit={onSubmit} noValidate>
         <ApplyAiSection
           title={APPLY_AI_COPY.jobSectionTitle}
           description={APPLY_AI_COPY.jobSectionDescription}
@@ -34,14 +58,14 @@ export function ApplyAiNewJobForm() {
               htmlFor="title"
               error={errors.title?.message}
             >
-              <Input id="title" {...form.register("title")} />
+              <Input id="title" disabled={isSubmitting} {...form.register("title")} />
             </ApplyAiField>
             <ApplyAiField
               label={APPLY_AI_COPY.jobCompanyLabel}
               htmlFor="company"
               error={errors.company?.message}
             >
-              <Input id="company" {...form.register("company")} />
+              <Input id="company" disabled={isSubmitting} {...form.register("company")} />
             </ApplyAiField>
           </div>
           <ApplyAiField
@@ -50,9 +74,29 @@ export function ApplyAiNewJobForm() {
             hint={APPLY_AI_COPY.jobDescriptionHint}
             error={errors.description?.message}
           >
-            <Textarea id="description" rows={12} {...form.register("description")} />
+            <Textarea
+              id="description"
+              rows={12}
+              disabled={isSubmitting}
+              {...form.register("description")}
+            />
           </ApplyAiField>
         </ApplyAiSection>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p
+            className={
+              rootError
+                ? "min-h-5 text-sm text-red-600 dark:text-red-400"
+                : "min-h-5 text-sm text-zinc-600 dark:text-zinc-400"
+            }
+          >
+            {rootError ?? null}
+          </p>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? APPLY_AI_COPY.creatingCv : APPLY_AI_COPY.createCv}
+          </Button>
+        </div>
       </form>
     </FormProvider>
   );
