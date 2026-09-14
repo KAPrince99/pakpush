@@ -6,7 +6,7 @@ import { AppError } from "@/lib/errors";
 import { applyJobFormSchema, type ApplyJobFormValues } from "@/schemas/apply-ai/job.schema";
 import { renderApplyCvPdf } from "@/lib/pdf/apply-ai/render-cv-pdf";
 import type { ApplyCvPdfResult } from "@/schemas/apply-ai/tailored-cv.schema";
-import { getApplyProfileForUser } from "@/services/apply-ai";
+import { getApplyProfileForUser, saveApplyCvForUser } from "@/services/apply-ai";
 import { syncCurrentUser } from "@/services/users/user.service";
 import type { ActionResult } from "@/lib/actions/result";
 
@@ -34,6 +34,10 @@ export async function createApplyCvAction(
       );
     }
 
-    return renderApplyCvPdf(await generateTailoredCv(resume, parsed.data));
+    const file = await renderApplyCvPdf(
+      await generateTailoredCv(resume, parsed.data),
+    );
+
+    return saveApplyCvForUser(user.id, file);
   }, "createApplyCvAction");
 }

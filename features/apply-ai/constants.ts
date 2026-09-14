@@ -34,6 +34,14 @@ export const APPLY_AI_COPY = {
   cvTitle: "Tailored CV",
   cvDescription: "Built from your saved resume for",
   downloadPdf: "Download PDF",
+  cvsTitle: "CVs",
+  cvsDescription: "Tailored CVs stay here after you refresh.",
+  cvsEmpty: "No CVs yet. Create one from a job posting.",
+  goToNewJob: "New job",
+  cvsLoadError: "Unable to load your CVs.",
+  cvNotFound: "That CV is not in your list.",
+  savedToCvs: "Saved. Open it anytime from CVs.",
+  openInCvs: "Open in CVs",
 } as const;
 
 export const APPLY_SKILL_CATEGORY_LABELS: Record<

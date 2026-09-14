@@ -50,4 +50,6 @@ export const userModelKeys = {
 export const applyAiKeys = {
   all: ["apply-ai"] as const,
   profile: () => [...applyAiKeys.all, "profile"] as const,
+  cvs: () => [...applyAiKeys.all, "cvs"] as const,
+  cv: (id: string) => [...applyAiKeys.all, "cv", id] as const,
 };

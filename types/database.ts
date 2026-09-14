@@ -280,6 +280,44 @@ export type Database = {
           },
         ];
       };
+      apply_cvs: {
+        Row: {
+          id: string;
+          user_id: string;
+          job_title: string;
+          company: string;
+          file_name: string;
+          pdf_base64: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          job_title: string;
+          company: string;
+          file_name: string;
+          pdf_base64: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          job_title?: string;
+          company?: string;
+          file_name?: string;
+          pdf_base64?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apply_cvs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       apply_profiles: {
         Row: {
           id: string;

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: APP_ROUTES.applyAi, label: "New job" },
+  { href: APP_ROUTES.applyAiCvs, label: "CVs" },
   { href: APP_ROUTES.applyAiProfile, label: "Profile" },
 ] as const;
 

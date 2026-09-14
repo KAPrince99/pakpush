@@ -4,6 +4,7 @@ export const APP_ROUTES = {
   studio: "/studio",
   library: "/library",
   applyAi: "/applyai",
+  applyAiCvs: "/applyai/cvs",
   applyAiProfile: "/applyai/profile",
   models: "/models",
   reference: "/reference",
@@ -41,6 +42,10 @@ export function isProtectedRoute(pathname: string) {
   return PROTECTED_ROUTE_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix),
   );
+}
+
+export function applyAiCvPath(id: string) {
+  return `${APP_ROUTES.applyAiCvs}/${id}` as const;
 }
 
 export function isAuthRoute(pathname: string) {

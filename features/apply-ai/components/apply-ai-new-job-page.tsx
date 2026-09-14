@@ -7,7 +7,7 @@ import { ApplyAiCvPdf } from "@/features/apply-ai/components/apply-ai-cv-pdf";
 import { ApplyAiNewJobForm } from "@/features/apply-ai/components/apply-ai-new-job-form";
 import { ApplyAiShell } from "@/features/apply-ai/components/apply-ai-shell";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
-import { APP_ROUTES } from "@/features/auth/constants";
+import { APP_ROUTES, applyAiCvPath } from "@/features/auth/constants";
 import { useApplyProfile } from "@/hooks/apply-ai/use-apply-profile";
 import type { ApplyCvPdfResult } from "@/schemas/apply-ai/tailored-cv.schema";
 
@@ -69,7 +69,22 @@ export function ApplyAiNewJobPage() {
     >
       <div className="space-y-6">
         <ApplyAiNewJobForm onCreated={setCvFile} />
-        {cvFile ? <ApplyAiCvPdf file={cvFile} /> : null}
+        {cvFile ? (
+          <div className="space-y-3">
+            <ApplyAiCvPdf file={cvFile} />
+            {cvFile.id ? (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                {APPLY_AI_COPY.savedToCvs}{" "}
+                <Link
+                  href={applyAiCvPath(cvFile.id)}
+                  className="font-medium text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                >
+                  {APPLY_AI_COPY.openInCvs}
+                </Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </ApplyAiShell>
   );

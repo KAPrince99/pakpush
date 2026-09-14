@@ -15,3 +15,18 @@ export type ApplyProfileQueryResult = {
   resume: ApplyResume | null;
   defaults: ApplyProfileDefaults;
 };
+
+export type ApplyCvRecord = Database["public"]["Tables"]["apply_cvs"]["Row"];
+export type ApplyCvInsert = Database["public"]["Tables"]["apply_cvs"]["Insert"];
+
+export type ApplyCvListItem = {
+  id: string;
+  jobTitle: string;
+  company: string;
+  fileName: string;
+  createdAt: string;
+};
+
+export type ApplyCvDetail = ApplyCvListItem & {
+  pdfBase64: string;
+};
