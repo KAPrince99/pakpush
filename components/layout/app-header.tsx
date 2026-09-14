@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { label: "All Tools", href: APP_ROUTES.apps },
   { label: "Library", href: APP_ROUTES.library },
-  { label: "ApplyAI", href: APP_ROUTES.applyAi },
 ] as const;
 
 export function AppHeader() {

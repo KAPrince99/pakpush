@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CAREER_APPS,
   GENERATION_APPS,
   type AppCatalogItem,
 } from "@/features/apps/constants";
@@ -68,12 +67,6 @@ export function AppsSidebar() {
             Generation tools
           </p>
           <AppNavList apps={GENERATION_APPS} pathname={pathname} />
-        </div>
-        <div>
-          <p className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--landing-accent)]">
-            Career tools
-          </p>
-          <AppNavList apps={CAREER_APPS} pathname={pathname} />
         </div>
       </div>
     </aside>

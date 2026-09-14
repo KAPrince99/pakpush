@@ -1,7 +1,6 @@
 export {
   APP_ROUTES,
   AUTH_ROUTES,
-  applyAiApplicationPath,
   isAuthRoute,
   isProtectedRoute,
   isPublicRoute,

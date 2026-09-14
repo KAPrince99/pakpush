@@ -1,7 +1,7 @@
 import { APP_ROUTES } from "@/features/auth/constants";
 
 export type AppStatus = "live" | "coming_soon";
-export type AppCategory = "generation" | "career";
+export type AppCategory = "generation";
 
 export type AppCatalogItem = {
   id: string;
@@ -68,23 +68,10 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     thumbnailSrc: "/landing/proof-2.png",
     thumbnailAlt: "Glasses product campaign still life",
   },
-  {
-    id: "apply-ai",
-    title: "ApplyAI",
-    description:
-      "Save a master profile, then tailor CVs to real job descriptions without inventing experience.",
-    href: APP_ROUTES.applyAi,
-    status: "live",
-    category: "career",
-    accentClassName: "from-slate-700 to-zinc-900",
-  },
 ];
 
 export const FEATURED_APPS = APPS_CATALOG.filter((app) => app.featured);
 export const TOOL_APPS = APPS_CATALOG;
 export const GENERATION_APPS = APPS_CATALOG.filter(
   (app) => app.category === "generation",
-);
-export const CAREER_APPS = APPS_CATALOG.filter(
-  (app) => app.category === "career",
 );

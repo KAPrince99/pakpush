@@ -3,18 +3,10 @@ export const APP_ROUTES = {
   apps: "/apps",
   studio: "/studio",
   library: "/library",
-  applyAi: "/applyai",
-  applyAiProfile: "/applyai/profile",
-  applyAiApplications: "/applyai/applications",
-  applyAiApplicationNew: "/applyai/applications/new",
   models: "/models",
   reference: "/reference",
   campaign: "/campaign",
 } as const;
-
-export function applyAiApplicationPath(id: string) {
-  return `${APP_ROUTES.applyAiApplications}/${id}`;
-}
 
 export const AUTH_ROUTES = {
   signIn: "/sign-in",
@@ -31,7 +23,6 @@ export const PROTECTED_ROUTE_PREFIXES = [
   APP_ROUTES.apps,
   APP_ROUTES.studio,
   APP_ROUTES.library,
-  APP_ROUTES.applyAi,
   APP_ROUTES.models,
   APP_ROUTES.reference,
   APP_ROUTES.campaign,
