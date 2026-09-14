@@ -119,13 +119,15 @@ function Section({
 }
 
 function Bullets({ items }: { items: string[] }) {
-  if (items.length === 0) {
+  const bullets = items.filter((item) => item.trim().length > 0);
+
+  if (bullets.length === 0) {
     return null;
   }
 
   return (
     <View style={styles.bullets}>
-      {items.map((item, index) => (
+      {bullets.map((item, index) => (
         <View key={`${item}-${index}`} style={styles.bulletRow}>
           <Text style={styles.bulletMark}>•</Text>
           <Text style={styles.bulletText}>{item}</Text>

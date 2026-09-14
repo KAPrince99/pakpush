@@ -21,8 +21,8 @@ function uniqueIds(ids: string[]) {
 
 function cleanBullets(bullets: string[], max: number) {
   return bullets
-    .map((bullet) => bullet.trim())
-    .filter(Boolean)
+    .map((bullet) => bullet.replace(/^[•\-\u2022]\s*/, "").trim())
+    .filter((bullet) => bullet.length > 0)
     .slice(0, max);
 }
 
@@ -31,6 +31,52 @@ function pickByIds<T extends { id: string }>(items: T[], ids: string[]) {
   return uniqueIds(ids)
     .map((id) => byId.get(id))
     .filter((item): item is T => Boolean(item));
+}
+
+function normalizeTitle(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function groundedHeadline(
+  draftHeadline: string,
+  sourceHeadline: string,
+  jobTitle: string,
+) {
+  let headline = draftHeadline.trim().slice(0, 160);
+
+  if (!headline) {
+    return sourceHeadline;
+  }
+
+  if (normalizeTitle(headline) === normalizeTitle(jobTitle)) {
+    headline = headline.replace(/\(\s*Applied\s+AI\s*\)/gi, "(AI)").trim();
+    if (normalizeTitle(headline) === normalizeTitle(jobTitle)) {
+      return sourceHeadline;
+    }
+  }
+
+  return headline;
+}
+
+function skillsFromSelectedWork(
+  resume: ApplyResume,
+  experiences: ApplyResume["experiences"],
+  projects: ApplyResume["projects"],
+) {
+  const haystack = [
+    ...experiences.flatMap((item) => item.bullets),
+    ...projects.flatMap((item) => [
+      item.description,
+      ...item.technologies,
+      ...item.bullets,
+    ]),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  return resume.skills.filter((skill) =>
+    haystack.includes(skill.name.trim().toLowerCase()),
+  );
 }
 
 export function groundTailoredCv(
@@ -72,10 +118,20 @@ export function groundTailoredCv(
     })
     .filter((item): item is ApplyResume["projects"][number] => Boolean(item));
 
-  const skills = pickByIds(resume.skills, draft.skillIds);
+  const selectedSkills = pickByIds(resume.skills, draft.skillIds);
+  const mentionedSkills = skillsFromSelectedWork(resume, experiences, projects);
+  const skills = [
+    ...new Map(
+      [...selectedSkills, ...mentionedSkills].map((skill) => [skill.id, skill]),
+    ).values(),
+  ];
   const education = pickByIds(resume.education, draft.educationIds);
   const certifications = pickByIds(resume.certifications, draft.certificationIds);
-  const headline = draft.headline.trim().slice(0, 160) || resume.headline;
+  const headline = groundedHeadline(
+    draft.headline,
+    resume.headline,
+    job.title,
+  );
   const professionalSummary =
     draft.professionalSummary.trim().slice(0, 4000) || resume.professionalSummary;
 
