@@ -92,11 +92,10 @@ export function groundTailoredCv(
     githubUrl: resume.githubUrl,
     portfolioUrl: resume.portfolioUrl,
     websiteUrl: resume.websiteUrl,
-    skills: skills.length > 0 ? skills : resume.skills,
-    experiences: experiences.length > 0 ? experiences : resume.experiences,
-    projects: projects.length > 0 ? projects : resume.projects,
-    education: education.length > 0 ? education : resume.education,
-    certifications:
-      certifications.length > 0 ? certifications : resume.certifications,
+    skills,
+    experiences,
+    projects,
+    education,
+    certifications,
   };
 }
