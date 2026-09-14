@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-import { APP_ROUTES } from "@/features/auth/constants";
+import { ApplyAiNewJobPage } from "@/features/apply-ai";
 
 export default function ApplyAiRoutePage() {
-  redirect(APP_ROUTES.applyAiProfile);
+  return <ApplyAiNewJobPage />;
 }

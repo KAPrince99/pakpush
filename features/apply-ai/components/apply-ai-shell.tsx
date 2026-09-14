@@ -6,8 +6,17 @@ import { APP_ROUTES } from "@/features/auth/constants";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
+  { href: APP_ROUTES.applyAi, label: "New job" },
   { href: APP_ROUTES.applyAiProfile, label: "Profile" },
 ] as const;
+
+function isNavActive(pathname: string, href: string) {
+  if (href === APP_ROUTES.applyAi) {
+    return pathname === href;
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function ApplyAiSubnav() {
   const pathname = usePathname();
@@ -15,8 +24,7 @@ export function ApplyAiSubnav() {
   return (
     <nav className="flex gap-1 rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-950">
       {ITEMS.map((item) => {
-        const isActive =
-          pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const isActive = isNavActive(pathname, item.href);
 
         return (
           <Link

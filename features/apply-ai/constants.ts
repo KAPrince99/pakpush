@@ -15,6 +15,19 @@ export const APPLY_AI_COPY = {
   browsePdf: "Browse PDF",
   readingPdf: "Reading resume…",
   filledFromPdf: "Fields filled from your PDF. Review them, then save.",
+  newJobTitle: "New job",
+  newJobDescription:
+    "Paste the role. We'll tailor your saved resume to it — never invent experience.",
+  jobSectionTitle: "The job",
+  jobSectionDescription: "Title, company, and the posting as written.",
+  jobTitleLabel: "Job title",
+  jobCompanyLabel: "Company",
+  jobDescriptionLabel: "Job description",
+  jobDescriptionHint: "Paste the full posting.",
+  needResume: "Save your resume first. ApplyAI only rewrites what you put there.",
+  goToProfile: "Go to profile",
+  profileLoadError: "Unable to load your resume.",
+  tryAgain: "Try again",
 } as const;
 
 export const APPLY_SKILL_CATEGORY_LABELS: Record<

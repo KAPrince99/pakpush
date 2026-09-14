@@ -29,10 +29,10 @@ export function ApplyAiProfilePage() {
       >
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Unable to load your resume.
+            {APPLY_AI_COPY.profileLoadError}
           </p>
           <Button className="mt-4" onClick={() => profileQuery.refetch()}>
-            Try again
+            {APPLY_AI_COPY.tryAgain}
           </Button>
         </div>
       </ApplyAiShell>
