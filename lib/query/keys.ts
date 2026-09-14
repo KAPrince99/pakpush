@@ -46,3 +46,8 @@ export const userModelKeys = {
   all: ["user-models"] as const,
   list: () => [...userModelKeys.all, "list"] as const,
 };
+
+export const applyAiKeys = {
+  all: ["apply-ai"] as const,
+  profile: () => [...applyAiKeys.all, "profile"] as const,
+};

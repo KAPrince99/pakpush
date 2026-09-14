@@ -6,6 +6,7 @@ const supabaseHostname = supabaseUrl
   : undefined;
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["unpdf"],
   experimental: {
     serverActions: {
       // Model gen can send up to 4 × 10MB identity photos; reference up to 2.
