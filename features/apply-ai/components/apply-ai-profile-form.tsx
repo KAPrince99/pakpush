@@ -11,6 +11,9 @@ import { ProfileProjectsFields } from "@/features/apply-ai/components/profile-pr
 import { ProfileResumePdfUpload } from "@/features/apply-ai/components/profile-resume-pdf-upload";
 import { ProfileSkillsFields } from "@/features/apply-ai/components/profile-skills-fields";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
+import { downloadPdfFile } from "@/features/apply-ai/download-pdf";
+import { toApplyResumeFormValues } from "@/features/apply-ai/to-form-values";
+import { useDownloadApplyProfilePdf } from "@/hooks/apply-ai/use-download-apply-profile-pdf";
 import { useSaveApplyProfile } from "@/hooks/apply-ai/use-save-apply-profile";
 import {
   applyResumeFormSchema,
@@ -23,6 +26,7 @@ export function ApplyAiProfileForm({
   defaultValues: ApplyResumeFormValues;
 }) {
   const saveProfile = useSaveApplyProfile();
+  const downloadProfilePdf = useDownloadApplyProfilePdf();
   const form = useForm<ApplyResumeFormValues>({
     resolver: zodResolver(applyResumeFormSchema),
     defaultValues,
@@ -41,8 +45,39 @@ export function ApplyAiProfileForm({
     }
   });
 
-  const isSubmitting = form.formState.isSubmitting || saveProfile.isPending;
+  const isBusy =
+    form.formState.isSubmitting ||
+    saveProfile.isPending ||
+    downloadProfilePdf.isPending;
   const rootError = form.formState.errors.root?.message;
+
+  async function onDownloadPdf() {
+    form.clearErrors("root");
+    const valid = await form.trigger();
+
+    if (!valid) {
+      form.setError("root", {
+        message: "Fix the highlighted fields, then download.",
+      });
+      return;
+    }
+
+    try {
+      const file = await downloadProfilePdf.mutateAsync(form.getValues());
+      form.reset(
+        toApplyResumeFormValues(file.resume, {
+          fullName: file.resume.fullName,
+          email: file.resume.email,
+        }),
+      );
+      downloadPdfFile(file.pdfBase64, file.fileName);
+    } catch (error) {
+      form.setError("root", {
+        message:
+          error instanceof Error ? error.message : APPLY_AI_COPY.downloadPdfError,
+      });
+    }
+  }
 
   function applyParsedResume(values: ApplyResumeFormValues) {
     form.reset(values);
@@ -54,7 +89,7 @@ export function ApplyAiProfileForm({
     <FormProvider {...form}>
       <div className="space-y-6">
         <ProfileResumePdfUpload
-          disabled={isSubmitting}
+          disabled={isBusy}
           onParsed={applyParsedResume}
         />
         <form className="space-y-6" onSubmit={onSubmit} noValidate>
@@ -73,15 +108,30 @@ export function ApplyAiProfileForm({
                   : "min-h-5 text-sm text-zinc-600 dark:text-zinc-400"
               }
             >
-              {saveProfile.isSuccess && !rootError && !isSubmitting
+              {saveProfile.isSuccess &&
+              !downloadProfilePdf.isPending &&
+              !rootError &&
+              !isBusy
                 ? APPLY_AI_COPY.saved
                 : rootError
                   ? rootError
                   : null}
             </p>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? APPLY_AI_COPY.saving : APPLY_AI_COPY.save}
-            </Button>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isBusy}
+                onClick={onDownloadPdf}
+              >
+                {downloadProfilePdf.isPending
+                  ? APPLY_AI_COPY.downloadingPdf
+                  : APPLY_AI_COPY.downloadPdf}
+              </Button>
+              <Button type="submit" disabled={isBusy}>
+                {saveProfile.isPending ? APPLY_AI_COPY.saving : APPLY_AI_COPY.save}
+              </Button>
+            </div>
           </div>
         </form>
       </div>

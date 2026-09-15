@@ -34,6 +34,8 @@ export const APPLY_AI_COPY = {
   cvTitle: "Tailored CV",
   cvDescription: "Built from your saved resume for",
   downloadPdf: "Download PDF",
+  downloadingPdf: "Preparing PDF…",
+  downloadPdfError: "Unable to create a PDF of your resume. Try again.",
   cvsTitle: "CVs",
   cvsDescription: "Tailored CVs stay here after you refresh.",
   cvsEmpty: "No CVs yet. Create one from a job posting.",
@@ -48,9 +50,15 @@ export const APPLY_SKILL_CATEGORY_LABELS: Record<
   (typeof APPLY_SKILL_CATEGORIES)[number],
   string
 > = {
-  language: "Language",
-  framework: "Framework",
-  tool: "Tool",
+  language: "Languages",
+  frontend: "Frontend",
+  state: "State & Data",
+  backend: "Backend",
+  database: "Database",
+  ai: "AI & Real-Time",
+  payments: "Payments & Auth",
+  framework: "Frameworks",
+  tool: "Tools & Deployment",
   domain: "Domain",
-  soft: "Soft skill",
+  soft: "Soft Skills",
 };

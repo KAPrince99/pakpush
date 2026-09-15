@@ -8,8 +8,10 @@ import {
   View,
 } from "@react-pdf/renderer";
 import {
+  formatCvLinkLabel,
   formatCvMonthYear,
   formatCvRange,
+  groupCvSkills,
 } from "@/lib/pdf/apply-ai/format";
 import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
 
@@ -20,86 +22,109 @@ const styles = StyleSheet.create({
     color: "#111111",
     fontFamily: "Helvetica",
     fontSize: 10,
-    lineHeight: 1.35,
-    paddingBottom: 40,
-    paddingHorizontal: 48,
-    paddingTop: 40,
+    lineHeight: 1.2,
+    paddingBottom: 24,
+    paddingHorizontal: 36,
+    paddingTop: 24,
   },
   header: {
-    marginBottom: 12,
-    textAlign: "center",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  headerRow: {
+    marginBottom: 4,
+    width: "100%",
   },
   name: {
     fontFamily: "Helvetica-Bold",
-    fontSize: 18,
-    letterSpacing: 0.6,
+    fontSize: 16,
+    letterSpacing: 0.5,
+    lineHeight: 1.12,
+    textAlign: "center",
     textTransform: "uppercase",
   },
   headline: {
-    fontSize: 11,
-    marginTop: 4,
+    fontSize: 10.5,
+    lineHeight: 1.2,
+    textAlign: "center",
   },
   contact: {
     color: "#333333",
     fontSize: 9,
-    marginTop: 6,
+    lineHeight: 1.25,
+    textAlign: "center",
   },
   link: {
     color: "#111111",
     textDecoration: "none",
   },
   section: {
-    marginTop: 12,
+    marginTop: 7,
   },
   sectionTitle: {
     borderBottomColor: "#111111",
-    borderBottomWidth: 0.8,
+    borderBottomWidth: 0.7,
     fontFamily: "Helvetica-Bold",
-    fontSize: 10,
-    letterSpacing: 1.1,
-    marginBottom: 6,
-    paddingBottom: 2,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
+    marginBottom: 3,
+    paddingBottom: 1,
     textTransform: "uppercase",
   },
   summary: {
     textAlign: "justify",
   },
   row: {
+    alignItems: "flex-start",
     flexDirection: "row",
     justifyContent: "space-between",
-    gap: 12,
   },
   roleTitle: {
     flexGrow: 1,
     flexShrink: 1,
     fontFamily: "Helvetica-Bold",
+    fontSize: 10,
+    paddingRight: 10,
   },
   dates: {
+    color: "#333333",
     flexShrink: 0,
     fontSize: 9,
+    textAlign: "right",
   },
   muted: {
     color: "#333333",
     fontSize: 9,
-    marginTop: 1,
+    marginTop: 0,
   },
   item: {
-    marginBottom: 8,
+    marginBottom: 4,
   },
   bullets: {
-    marginTop: 3,
+    marginTop: 1,
   },
   bulletRow: {
     flexDirection: "row",
-    marginBottom: 2,
+    marginBottom: 1,
     paddingLeft: 2,
   },
   bulletMark: {
-    width: 10,
+    width: 9,
   },
   bulletText: {
     flexGrow: 1,
     flexShrink: 1,
+  },
+  skillRow: {
+    marginBottom: 1,
+  },
+  skillCategory: {
+    fontFamily: "Helvetica-Bold",
+    fontSize: 9,
+  },
+  skillNames: {
+    fontSize: 9,
+    lineHeight: 1.2,
   },
 });
 
@@ -114,6 +139,19 @@ function Section({
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {children}
+    </View>
+  );
+}
+
+function HeadingRow({ title, dates }: { title: string; dates: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.roleTitle}>{title}</Text>
+      {dates ? (
+        <Text style={styles.dates} wrap={false}>
+          {dates}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -139,37 +177,46 @@ function Bullets({ items }: { items: string[] }) {
 
 export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
   const contact = [cv.email, cv.phone, cv.location].filter(Boolean);
-  const links = [
-    cv.linkedinUrl && { href: cv.linkedinUrl, label: "LinkedIn" },
-    cv.githubUrl && { href: cv.githubUrl, label: "GitHub" },
-    cv.portfolioUrl && { href: cv.portfolioUrl, label: "Portfolio" },
-    cv.websiteUrl && { href: cv.websiteUrl, label: "Website" },
-  ].filter((link): link is { href: string; label: string } => Boolean(link));
+  const links = [cv.linkedinUrl, cv.githubUrl, cv.portfolioUrl, cv.websiteUrl]
+    .filter((href): href is string => Boolean(href))
+    .map((href) => ({ href, label: formatCvLinkLabel(href) }));
+  const skillGroups = groupCvSkills(cv.skills);
 
   return (
     <Document
       author={cv.fullName}
       title={`${cv.fullName} CV`}
-      subject={`${cv.jobTitle} at ${cv.company}`}
+      subject={
+        cv.jobTitle && cv.company
+          ? `${cv.jobTitle} at ${cv.company}`
+          : `${cv.fullName} CV`
+      }
     >
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.name}>{cv.fullName}</Text>
-          {cv.headline ? <Text style={styles.headline}>{cv.headline}</Text> : null}
-          {contact.length > 0 ? (
-            <Text style={styles.contact}>{contact.join("  ·  ")}</Text>
+          <View style={styles.headerRow}>
+            <Text style={styles.name}>{cv.fullName}</Text>
+          </View>
+          {cv.headline ? (
+            <View style={styles.headerRow}>
+              <Text style={styles.headline}>{cv.headline}</Text>
+            </View>
           ) : null}
-          {links.length > 0 ? (
-            <Text style={styles.contact}>
-              {links.map((link, index) => (
-                <Text key={link.href}>
-                  {index > 0 ? "  ·  " : ""}
-                  <Link src={link.href} style={styles.link}>
-                    {link.label}
-                  </Link>
-                </Text>
-              ))}
-            </Text>
+          {contact.length > 0 || links.length > 0 ? (
+            <View style={styles.headerRow}>
+              <Text style={styles.contact}>
+                {contact.length > 0 ? contact.join("  ·  ") : null}
+                {contact.length > 0 && links.length > 0 ? "  ·  " : null}
+                {links.map((link, index) => (
+                  <Text key={link.href}>
+                    {index > 0 ? "  ·  " : ""}
+                    <Link src={link.href} style={styles.link}>
+                      {link.label}
+                    </Link>
+                  </Text>
+                ))}
+              </Text>
+            </View>
           ) : null}
         </View>
 
@@ -179,82 +226,84 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
           </Section>
         ) : null}
 
-        {cv.skills.length > 0 ? (
+        {skillGroups.length > 0 ? (
           <Section title="Skills">
-            <Text>{cv.skills.map((skill) => skill.name).join("  ·  ")}</Text>
+            {skillGroups.map((group) => (
+              <Text key={group.category} style={styles.skillRow}>
+                <Text style={styles.skillCategory}>{group.label}: </Text>
+                <Text style={styles.skillNames}>{group.names.join(" · ")}</Text>
+              </Text>
+            ))}
           </Section>
         ) : null}
 
         {cv.experiences.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Experience</Text>
+          <Section title="Experience">
             {cv.experiences.map((item) => (
               <View key={item.id} style={styles.item}>
-                <View style={styles.row}>
-                  <Text style={styles.roleTitle}>
-                    {item.title}, {item.company}
-                  </Text>
-                  <Text style={styles.dates}>
-                    {formatCvRange(item.startDate, item.endDate, item.isCurrent)}
-                  </Text>
-                </View>
-                {item.location ? <Text style={styles.muted}>{item.location}</Text> : null}
+                <HeadingRow
+                  title={[item.title, item.company, item.location]
+                    .filter(Boolean)
+                    .join(", ")}
+                  dates={formatCvRange(
+                    item.startDate,
+                    item.endDate,
+                    item.isCurrent,
+                  )}
+                />
                 <Bullets items={item.bullets} />
               </View>
             ))}
-          </View>
+          </Section>
         ) : null}
 
         {cv.projects.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Projects</Text>
+          <Section title="Projects">
             {cv.projects.map((item) => (
               <View key={item.id} style={styles.item}>
-                <Text style={styles.roleTitle}>{item.name}</Text>
-                {item.description ? <Text style={styles.muted}>{item.description}</Text> : null}
-                {item.technologies.length > 0 ? (
-                  <Text style={styles.muted}>{item.technologies.join(" · ")}</Text>
-                ) : null}
+                <HeadingRow
+                  title={
+                    item.description
+                      ? `${item.name} — ${item.description}`
+                      : item.name
+                  }
+                  dates=""
+                />
                 <Bullets items={item.bullets} />
               </View>
             ))}
-          </View>
+          </Section>
         ) : null}
 
         {cv.education.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Education</Text>
+          <Section title="Education">
             {cv.education.map((item) => (
               <View key={item.id} style={styles.item}>
-                <View style={styles.row}>
-                  <Text style={styles.roleTitle}>
-                    {[item.degree, item.field].filter(Boolean).join(", ") || item.institution}
-                  </Text>
-                  <Text style={styles.dates}>
-                    {formatCvRange(item.startDate, item.endDate)}
-                  </Text>
-                </View>
-                <Text style={styles.muted}>{item.institution}</Text>
+                <HeadingRow
+                  title={[item.degree, item.field, item.institution]
+                    .filter(Boolean)
+                    .join(", ")}
+                  dates={formatCvRange(item.startDate, item.endDate)}
+                />
               </View>
             ))}
-          </View>
+          </Section>
         ) : null}
 
         {cv.certifications.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Certifications</Text>
+          <Section title="Certifications">
             {cv.certifications.map((item) => (
               <View key={item.id} style={styles.item}>
-                <View style={styles.row}>
-                  <Text style={styles.roleTitle}>{item.name}</Text>
-                  <Text style={styles.dates}>
-                    {item.issuedOn ? formatCvMonthYear(item.issuedOn) : ""}
-                  </Text>
-                </View>
-                {item.issuer ? <Text style={styles.muted}>{item.issuer}</Text> : null}
+                <HeadingRow
+                  title={item.name}
+                  dates={item.issuedOn ? formatCvMonthYear(item.issuedOn) : ""}
+                />
+                {item.issuer ? (
+                  <Text style={styles.muted}>{item.issuer}</Text>
+                ) : null}
               </View>
             ))}
-          </View>
+          </Section>
         ) : null}
       </Page>
     </Document>

@@ -2,6 +2,12 @@ import { z } from "zod";
 
 export const APPLY_SKILL_CATEGORIES = [
   "language",
+  "frontend",
+  "state",
+  "backend",
+  "database",
+  "ai",
+  "payments",
   "framework",
   "tool",
   "domain",

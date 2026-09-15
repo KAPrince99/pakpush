@@ -2,9 +2,11 @@ import "server-only";
 
 import type { ApplyJobFormValues } from "@/schemas/apply-ai/job.schema";
 import type { ApplyResume } from "@/schemas/apply-ai/profile.schema";
-import type {
-  ApplyTailoredCv,
-  ApplyTailoredCvDraft,
+import {
+  APPLY_CV_MAX_EXPERIENCE_BULLETS,
+  APPLY_CV_MAX_PROJECT_BULLETS,
+  type ApplyTailoredCv,
+  type ApplyTailoredCvDraft,
 } from "@/schemas/apply-ai/tailored-cv.schema";
 
 function uniqueIds(ids: string[]) {
@@ -34,7 +36,10 @@ function pickByIds<T extends { id: string }>(items: T[], ids: string[]) {
 }
 
 function normalizeTitle(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function groundedHeadline(
@@ -92,14 +97,22 @@ export function groundTailoredCv(
       }
 
       const drafted = draft.experiences.find((item) => item.id === id);
-      const bullets = cleanBullets(drafted?.bullets ?? [], 12);
+      const bullets = cleanBullets(
+        drafted?.bullets ?? [],
+        APPLY_CV_MAX_EXPERIENCE_BULLETS,
+      );
 
       return {
         ...source,
-        bullets: bullets.length > 0 ? bullets : source.bullets,
+        bullets:
+          bullets.length > 0
+            ? bullets
+            : cleanBullets(source.bullets, APPLY_CV_MAX_EXPERIENCE_BULLETS),
       };
     })
-    .filter((item): item is ApplyResume["experiences"][number] => Boolean(item));
+    .filter((item): item is ApplyResume["experiences"][number] =>
+      Boolean(item),
+    );
 
   const projects = uniqueIds(draft.projects.map((item) => item.id))
     .map((id) => {
@@ -109,11 +122,17 @@ export function groundTailoredCv(
       }
 
       const drafted = draft.projects.find((item) => item.id === id);
-      const bullets = cleanBullets(drafted?.bullets ?? [], 8);
+      const bullets = cleanBullets(
+        drafted?.bullets ?? [],
+        APPLY_CV_MAX_PROJECT_BULLETS,
+      );
 
       return {
         ...source,
-        bullets: bullets.length > 0 ? bullets : source.bullets,
+        bullets:
+          bullets.length > 0
+            ? bullets
+            : cleanBullets(source.bullets, APPLY_CV_MAX_PROJECT_BULLETS),
       };
     })
     .filter((item): item is ApplyResume["projects"][number] => Boolean(item));
@@ -126,14 +145,14 @@ export function groundTailoredCv(
     ).values(),
   ];
   const education = pickByIds(resume.education, draft.educationIds);
-  const certifications = pickByIds(resume.certifications, draft.certificationIds);
-  const headline = groundedHeadline(
-    draft.headline,
-    resume.headline,
-    job.title,
+  const certifications = pickByIds(
+    resume.certifications,
+    draft.certificationIds,
   );
+  const headline = groundedHeadline(draft.headline, resume.headline, job.title);
   const professionalSummary =
-    draft.professionalSummary.trim().slice(0, 4000) || resume.professionalSummary;
+    draft.professionalSummary.trim().slice(0, 4000) ||
+    resume.professionalSummary;
 
   return {
     jobTitle: job.title.trim(),

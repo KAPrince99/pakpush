@@ -1,4 +1,55 @@
+import {
+  APPLY_SKILL_CATEGORIES,
+  type ApplySkillCategory,
+} from "@/schemas/apply-ai/profile.schema";
 import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
+
+const SKILL_CATEGORY_LABELS: Record<ApplySkillCategory, string> = {
+  language: "Languages",
+  frontend: "Frontend",
+  state: "State & Data",
+  backend: "Backend",
+  database: "Database",
+  ai: "AI & Real-Time",
+  payments: "Payments & Auth",
+  framework: "Frameworks",
+  tool: "Tools & Deployment",
+  domain: "Domain",
+  soft: "Soft Skills",
+};
+
+export function formatCvLinkLabel(href: string) {
+  try {
+    const url = new URL(href);
+    const host = url.hostname.replace(/^www\./i, "");
+    const path = decodeURIComponent(url.pathname).replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return href.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  }
+}
+
+export function groupCvSkills(
+  skills: Array<{ name: string; category: ApplySkillCategory }>,
+) {
+  const namesByCategory = new Map<ApplySkillCategory, string[]>();
+
+  for (const skill of skills) {
+    const names = namesByCategory.get(skill.category) ?? [];
+    names.push(skill.name);
+    namesByCategory.set(skill.category, names);
+  }
+
+  return APPLY_SKILL_CATEGORIES.flatMap((category) => {
+    const names = namesByCategory.get(category);
+
+    if (!names?.length) {
+      return [];
+    }
+
+    return [{ category, label: SKILL_CATEGORY_LABELS[category], names }];
+  });
+}
 
 export function formatCvMonthYear(value: string) {
   const match = value.trim().match(/^(\d{4})-(\d{2})$/);

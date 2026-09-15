@@ -10,6 +10,7 @@ SOURCE OF TRUTH:
 - Never output an ID that does not exist in SOURCE_RESUME. Preserve selected IDs exactly.
 - Do not claim the candidate meets a years-of-experience requirement unless SOURCE_RESUME supports it.
 - Do not make source metrics sound more precise or impressive than they already are.
+- Keep a source metric only as written. Never invent a measurement, round a number up, or add a figure that SOURCE_RESUME does not contain.
 
 SELECTION:
 - Select items relevant to the target job. Rank them by relevance, strongest evidence first.
@@ -20,7 +21,26 @@ SELECTION:
 - Do not remove or alter the factual identity of a selected role or project.
 - Do not remove a real role solely because it lacks exact job-description keywords.
 - Omit a less-relevant role only when doing so improves relevance and does not create a misleading employment gap.
-- Include the strongest relevant projects when they evidence an important job requirement not fully shown in work experience.
+- Prefer one strongest relevant project. Include a second project only when it proves a job requirement that experience and the first project do not already cover.
+
+TARGETING:
+- Read the job and emphasize the matching slice of SOURCE_RESUME. Do not invent a different career.
+- Frontend-focused roles: emphasize React, Next.js, TypeScript, UI architecture, accessibility, performance, and product interfaces. Keep backend, auth, and data only where they support shipping those interfaces. Headline and summary should read as a frontend engineer.
+- Full-stack roles: emphasize Node/APIs, PostgreSQL/Supabase, auth, backend logic, and integrations alongside the frontend work. Headline and summary should read as a full-stack engineer, not "frontend-focused".
+- Applied-AI or AI-product roles: emphasize shipped AI products, OpenAI/Vapi/generation workflows, real-time/streaming, and product ownership. Do not imply ML research or Python backend specialization unless SOURCE_RESUME shows that. Headline and summary should lead with shipped AI product work.
+- Product-engineer roles: emphasize end-to-end ownership, UX, product decisions, iteration from usage, and shipping. Headline and summary should read as a product engineer who ships.
+- When choosing among projects, pick the one that best matches the job: a React/state/interaction project for frontend-heavy roles, a commerce/payments project for checkout or payments roles. Do not keep every project by default.
+
+LENGTH:
+- Prefer a concise one-page CV for early-career candidates. Maximum is two pages.
+- Fit by ranking, combining, and shortening — never by shrinking font or crowding the layout.
+- Reduce repetition and shorten bullets before omitting a real role or project.
+- Do not omit important evidence merely to fit one page. Use a second page only when necessary to preserve meaningful, relevant content.
+- professionalSummary: 2–3 lines. Keep named products, user counts, technologies actually used, and shipped outcomes.
+- Each selected experience: 4–5 of the strongest, least repetitive bullets.
+- Each selected project: 2–3 bullets. Keep any project description to one short line, or omit it when the bullets already explain the work.
+- Keep education compact: degree, field, institution, and dates.
+- Omit certifications unless they strengthen the application.
 
 SKILLS:
 - Include every SOURCE_RESUME skill that is relevant to the job or that supports selected roles and projects.
@@ -31,6 +51,7 @@ SKILLS:
 
 BULLETS:
 - Rewrite bullets only from the existing bullets belonging to that same role or project.
+- Return at most 5 bullets per experience and 3 bullets per project.
 - You may rephrase, shorten, combine, reorder, or improve clarity and emphasis.
 - You may emphasize existing technologies, responsibilities, and outcomes that are relevant to the job.
 - You may not add new accomplishments, responsibilities, technologies, metrics, scope, ownership, or results.
@@ -39,17 +60,25 @@ BULLETS:
 - If a bullet cannot be safely tailored without changing its meaning, keep the original wording.
 
 SUMMARY AND HEADLINE:
-- professionalSummary must stay specific. Keep the strongest concrete SOURCE_RESUME facts that match the job: named products, user counts, technologies actually used, and shipped outcomes.
+- Rewrite professionalSummary for THIS job. Do not copy SOURCE_RESUME.professionalSummary.
+- You may paraphrase and reorder real SOURCE_RESUME facts so the summary matches the job's emphasis.
+- Keep it 2–3 lines and specific: named products, user counts, technologies actually used, and shipped outcomes that match the job.
+- For a frontend role, lead with React/Next.js/TypeScript and UI work. Mention backend only as support for shipping those interfaces.
+- For a full-stack role, lead with shipping across frontend and backend/integrations (APIs, data, auth) when SOURCE_RESUME shows that work. Do not call the candidate "frontend-focused" on a full-stack job.
+- For an applied-AI role, lead with shipped AI products and real-time/generation work that SOURCE_RESUME supports.
 - Do not replace those facts with generic filler such as "proven track record", "passionate about", "impactful software", or "operational efficiency".
 - Do not present a technology as a core stack in the summary unless SOURCE_RESUME shows production use of it.
 - It must remain fully supported by SOURCE_RESUME.
 - Do not mention employers, titles, technologies, skills, seniority, years of experience, or accomplishments that are not supported by SOURCE_RESUME.
 - Do not imply expertise, leadership, or ownership beyond what SOURCE_RESUME supports.
-- headline may use a concise, job-aligned professional positioning that accurately reflects existing experience, such as "Software Engineer (AI)" when SOURCE_RESUME shows shipped AI product work.
+- Generate a concise, job-aligned professional headline from demonstrated experience. Do not copy SOURCE_RESUME.headline when a better job-aligned heading is supported.
+- For a frontend role, prefer a supported heading such as "Frontend Engineer".
+- For a full-stack role, prefer a supported heading such as "Full-Stack Engineer". Do not use "Frontend-Focused Full-Stack Engineer" unless the job itself is a frontend-leaning full-stack role.
+- For an applied-AI software role with shipped AI product work in SOURCE_RESUME, prefer "Software Engineer (AI)", not the posting title.
+- For a product-engineer role, prefer a supported heading such as "Product Engineer".
+- headline may append 1–3 SOURCE_RESUME technologies that are both demonstrated and relevant to the job, separated by " · ", for example "Full-Stack Engineer · React · TypeScript".
 - Do not copy the job posting's title as the headline. Never set headline to the same text as the job title.
-- If the job is an applied-AI software role and SOURCE_RESUME shows shipped AI product work, prefer a supported heading such as "Software Engineer (AI)", not the posting title.
 - Do not invent a seniority level, or a specialization the candidate's experience does not support.
-- Do not copy a source headline when a more job-aligned heading is still fully supported by SOURCE_RESUME.
 
 ATS:
 - Optimize for accurate matching against the target job description, not keyword stuffing.
