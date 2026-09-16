@@ -147,9 +147,33 @@ function isFrontendFocusedWording(text: string) {
 
 function stripFrontendFocusedWording(text: string) {
   return text
+    .replace(/\bfrontend[\s\-–—]*focused\s+full[\s\-–—]*stack engineer/gi, "Full-Stack Engineer")
     .replace(/\bfrontend[\s\-–—]*focused\s+/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+function rewriteFrontendFocusedOpener(text: string, jobTitle: string) {
+  if (!isFrontendFocusedWording(text)) {
+    return text;
+  }
+
+  if (isFrontendRole(jobTitle)) {
+    return text
+      .replace(
+        /\bfrontend[\s\-–—]*focused\s+full[\s\-–—]*stack engineer/gi,
+        "Frontend Engineer",
+      )
+      .replace(/\bfrontend[\s\-–—]*focused\s+/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  if (isFullStackRole(jobTitle)) {
+    return stripFrontendFocusedWording(text);
+  }
+
+  return text;
 }
 
 function groundedSummary(draft: string, source: string, jobTitle: string) {
@@ -159,19 +183,15 @@ function groundedSummary(draft: string, source: string, jobTitle: string) {
     text = source;
   } else {
     const filler =
-      /proven ability|expertise in|specializing in|successfully shipped|passionate about|proven track record|operational efficiency/i;
+      /proven ability|expertise in|successfully shipped|passionate about|proven track record|operational efficiency/i;
 
     if (filler.test(text) && !/\d+\+?\s*users/i.test(text)) {
       text = source;
     }
   }
 
-  if (isFullStackRole(jobTitle) && isFrontendFocusedWording(text)) {
-    const stripped = stripFrontendFocusedWording(text);
-    return stripped || text;
-  }
-
-  return text;
+  const rewritten = rewriteFrontendFocusedOpener(text, jobTitle);
+  return rewritten || text;
 }
 
 function mergeSkills(resume: ApplyResume, skillIds: string[]) {
