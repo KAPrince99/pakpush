@@ -44,6 +44,13 @@ export const APPLY_AI_COPY = {
   cvNotFound: "That CV is not in your list.",
   savedToCvs: "Saved. Open it anytime from CVs.",
   openInCvs: "Open in CVs",
+  deleteCv: "Delete",
+  deletingCv: "Deleting…",
+  deleteCvConfirmTitle: "Delete this CV?",
+  deleteCvConfirm:
+    "This permanently removes the tailored PDF. This can't be undone.",
+  deleteCvError: "Unable to delete that CV. Try again.",
+  cancel: "Cancel",
 } as const;
 
 export const APPLY_SKILL_CATEGORY_LABELS: Record<

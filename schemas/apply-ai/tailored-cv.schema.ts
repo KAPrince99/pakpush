@@ -10,12 +10,12 @@ export const applyTailoredCvDraftSchema = z.object({
   headline: z
     .string()
     .describe(
-      "Job-aligned headline from SOURCE_RESUME experience. Frontend role: Frontend Engineer. Full-stack role: Full-Stack Engineer, not Frontend-Focused Full-Stack Engineer. Do not copy the job posting title.",
+      "Job-aligned headline from SOURCE_RESUME. Frontend role: Frontend Engineer. Full-stack role: Full-Stack Engineer. Do not copy distinctive posting titles such as Product Engineer. Frontend Engineer and Full-Stack Engineer are allowed even when they match the posting.",
     ),
   professionalSummary: z
     .string()
     .describe(
-      "2-3 sentence summary rewritten for this job from SOURCE_RESUME facts only. Do not copy SOURCE_RESUME.professionalSummary. Match the job emphasis (frontend, full-stack, AI, or product).",
+      "2-3 sentence summary rewritten for this job using SOURCE_RESUME facts. Keep concrete products and user counts. No generic filler such as expertise or proven ability. Full-stack role: do not say frontend-focused.",
     ),
   skillIds: idList,
   experiences: z.array(

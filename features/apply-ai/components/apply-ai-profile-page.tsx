@@ -50,7 +50,11 @@ export function ApplyAiProfilePage() {
       description={APPLY_AI_COPY.profileDescription}
     >
       <ApplyAiProfileForm
-        key={profileQuery.data.resume ? "saved" : "new"}
+        key={
+          profileQuery.data.resume
+            ? `saved-${profileQuery.dataUpdatedAt}`
+            : "new"
+        }
         defaultValues={defaultValues}
       />
     </ApplyAiShell>

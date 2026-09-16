@@ -102,3 +102,26 @@ export async function saveApplyCvForUser(
     company: row.company,
   };
 }
+
+export async function deleteApplyCvForUser(
+  userId: string,
+  cvId: string,
+): Promise<void> {
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("apply_cvs")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", cvId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    logServerError(error, "applyCvService.deleteApplyCvForUser");
+    throw new AppError("Unable to delete that CV.", "INTERNAL", 500);
+  }
+
+  if (!data) {
+    throw AppError.notFound("That CV is not in your list.");
+  }
+}

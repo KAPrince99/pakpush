@@ -10,12 +10,12 @@ const SUMMARY =
 
 const CODRESS_BULLETS = [
   "Built production image and video generation workflows for an AI fashion platform that turns designer sketches into fashion visuals.",
-  "Developed React/Next.js interfaces connecting uploads, generation requests, asynchronous results, credits, and user interactions into a cohesive workflow.",
-  "Integrated AI image and video generation services with the application's Supabase-backed data layer and production APIs.",
+  "Developed React/Next.js interfaces connecting uploads, generation requests, asynchronous results, credits, and user interactions with the FastAPI backend.",
+  "Integrated AI image and video generation features with the FastAPI backend and the application's Supabase-backed data layer.",
   "Helped consolidate separate image and video creation flows into a shared studio workflow, creating a more consistent experience and reducing duplicated product flows.",
   "Improved application performance through Next.js image optimization, lazy loading, prefetching, and rendering improvements.",
   "Built generation history and favorites functionality while improving accessibility across modals and interactive components.",
-  "Collaborated remotely with the CTO and engineering team on product decisions, API integrations, generation pipelines, and production issues.",
+  "Collaborated remotely with the CTO and engineering team on product decisions, FastAPI integrations, generation pipelines, and production issues.",
 ];
 
 const STANECT_BULLETS = [
@@ -61,13 +61,19 @@ const SKILL_GROUPS: Array<{ category: ApplySkillCategory; names: string[] }> = [
   },
   {
     category: "state",
-    names: ["TanStack Query", "Zustand", "Redux", "Context API", "Data Fetching"],
+    names: [
+      "TanStack Query",
+      "Zustand",
+      "Redux",
+      "Context API",
+      "Data Fetching",
+    ],
   },
   {
     category: "backend",
     names: [
       "Node.js",
-      "Express.js",
+      "FastAPI",
       "REST APIs",
       "API Integration",
       "Authentication",
@@ -106,13 +112,21 @@ function matchKey(value: string, key: string) {
   return keyOf(value).includes(key);
 }
 
-function namedSkills() {
+function namedSkills(existing: ApplyResume["skills"]) {
+  const byName = new Map(
+    existing.map((skill) => [skill.name.trim().toLowerCase(), skill]),
+  );
+
   return SKILL_GROUPS.flatMap((group) =>
-    group.names.map((name) => ({
-      id: crypto.randomUUID(),
-      name,
-      category: group.category,
-    })),
+    group.names.map((name) => {
+      const previous = byName.get(name.trim().toLowerCase());
+
+      return {
+        id: previous?.id ?? crypto.randomUUID(),
+        name,
+        category: group.category,
+      };
+    }),
   );
 }
 
@@ -122,7 +136,7 @@ export function tightenBaseResume(resume: ApplyResume): ApplyResume {
     headline: HEADLINE,
     professionalSummary: SUMMARY,
     location: resume.location.trim() || "Accra, Ghana (Remote Ready)",
-    skills: namedSkills(),
+    skills: namedSkills(resume.skills),
     experiences: resume.experiences.map((item) => {
       if (matchKey(item.company, "codress")) {
         return {

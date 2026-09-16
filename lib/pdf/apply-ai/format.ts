@@ -61,6 +61,17 @@ export function formatCvMonthYear(value: string) {
   return date.toLocaleString("en-US", { month: "short", year: "numeric" });
 }
 
+export function formatCvYearRange(start: string, end: string) {
+  const from = start.trim().match(/^(\d{4})/)?.[1] ?? "";
+  const to = end.trim().match(/^(\d{4})/)?.[1] ?? "";
+
+  if (from && to) {
+    return `${from} – ${to}`;
+  }
+
+  return from || to;
+}
+
 export function formatCvRange(
   start: string,
   end: string,

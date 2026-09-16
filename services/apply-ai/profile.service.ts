@@ -1,5 +1,6 @@
 import "server-only";
 
+import { tightenBaseResume } from "@/lib/ai/apply-ai/tighten-base-resume";
 import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import {
@@ -39,7 +40,7 @@ export async function getApplyProfileForUser(
   const parsed = applyResumeSchema.safeParse((data as ApplyProfileRecord).content);
 
   return {
-    resume: parsed.success ? parsed.data : null,
+    resume: parsed.success ? tightenBaseResume(parsed.data) : null,
     defaults,
   };
 }

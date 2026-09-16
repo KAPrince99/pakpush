@@ -1,4 +1,5 @@
 export {
+  deleteApplyCvForUser,
   getApplyCvForUser,
   listApplyCvsForUser,
   saveApplyCvForUser,

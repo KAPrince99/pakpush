@@ -11,6 +11,7 @@ import {
   formatCvLinkLabel,
   formatCvMonthYear,
   formatCvRange,
+  formatCvYearRange,
   groupCvSkills,
 } from "@/lib/pdf/apply-ai/format";
 import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
   muted: {
     color: "#333333",
     fontSize: 9,
-    marginTop: 0,
+    marginTop: 1,
   },
   item: {
     marginBottom: 4,
@@ -202,11 +203,14 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
               <Text style={styles.headline}>{cv.headline}</Text>
             </View>
           ) : null}
-          {contact.length > 0 || links.length > 0 ? (
+          {contact.length > 0 ? (
+            <View style={styles.headerRow}>
+              <Text style={styles.contact}>{contact.join("  ·  ")}</Text>
+            </View>
+          ) : null}
+          {links.length > 0 ? (
             <View style={styles.headerRow}>
               <Text style={styles.contact}>
-                {contact.length > 0 ? contact.join("  ·  ") : null}
-                {contact.length > 0 && links.length > 0 ? "  ·  " : null}
                 {links.map((link, index) => (
                   <Text key={link.href}>
                     {index > 0 ? "  ·  " : ""}
@@ -242,15 +246,16 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
             {cv.experiences.map((item) => (
               <View key={item.id} style={styles.item}>
                 <HeadingRow
-                  title={[item.title, item.company, item.location]
-                    .filter(Boolean)
-                    .join(", ")}
+                  title={[item.title, item.company].filter(Boolean).join(", ")}
                   dates={formatCvRange(
                     item.startDate,
                     item.endDate,
                     item.isCurrent,
                   )}
                 />
+                {item.location ? (
+                  <Text style={styles.muted}>{item.location}</Text>
+                ) : null}
                 <Bullets items={item.bullets} />
               </View>
             ))}
@@ -261,14 +266,10 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
           <Section title="Projects">
             {cv.projects.map((item) => (
               <View key={item.id} style={styles.item}>
-                <HeadingRow
-                  title={
-                    item.description
-                      ? `${item.name} — ${item.description}`
-                      : item.name
-                  }
-                  dates=""
-                />
+                <HeadingRow title={item.name} dates="" />
+                {item.description ? (
+                  <Text style={styles.muted}>{item.description}</Text>
+                ) : null}
                 <Bullets items={item.bullets} />
               </View>
             ))}
@@ -283,7 +284,7 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
                   title={[item.degree, item.field, item.institution]
                     .filter(Boolean)
                     .join(", ")}
-                  dates={formatCvRange(item.startDate, item.endDate)}
+                  dates={formatCvYearRange(item.startDate, item.endDate)}
                 />
               </View>
             ))}
