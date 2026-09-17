@@ -105,3 +105,18 @@ export function applyCvFileName(cv: ApplyTailoredCv) {
 
   return `${parts.join("_") || "CV"}.pdf`;
 }
+
+export function applyCoverLetterFileName(input: {
+  fullName: string;
+  jobTitle: string;
+  company: string;
+}) {
+  const parts = [
+    filePart(input.fullName, 60),
+    "COVER_LETTER",
+    filePart(input.jobTitle),
+    filePart(input.company),
+  ].filter(Boolean);
+
+  return `${parts.join("_") || "COVER_LETTER"}.pdf`;
+}

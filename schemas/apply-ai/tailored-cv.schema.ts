@@ -15,7 +15,7 @@ export const applyTailoredCvDraftSchema = z.object({
   professionalSummary: z
     .string()
     .describe(
-      "Rewrite 2-3 sentences for this role family. Do not copy SOURCE_RESUME.professionalSummary. Sentence 1: identity for this job plus strongest proof. Sentence 2: matching SOURCE_RESUME stack. Sentence 3: one shipped outcome already in SOURCE_RESUME. Full-stack: never say frontend-focused. Keep 200+ users exactly when relevant and present.",
+      "Rewrite 2-3 sentences for this role family. Do not copy SOURCE_RESUME.professionalSummary. Sentence 1: identity for this job plus strongest proof. Sentence 2: matching SOURCE_RESUME stack. Sentence 3: one shipped outcome already in SOURCE_RESUME. Full-stack: never say frontend-focused.",
     ),
   skillIds: idList,
   experiences: z.array(

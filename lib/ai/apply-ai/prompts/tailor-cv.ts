@@ -32,7 +32,7 @@ Do not copy SOURCE_RESUME.professionalSummary.
 Do not open with "Frontend-focused Full-Stack Engineer".
 
 Write 2–3 sentences:
-1. Identity for THIS role family plus the strongest relevant proof (named product; keep "200+ users" exactly when it is in SOURCE_RESUME and relevant).
+1. Identity for THIS role family plus the strongest relevant proof (named product and shipped outcomes already in SOURCE_RESUME).
 2. The stack that matches THIS job, with names spelled as in SOURCE_RESUME.
 3. One shipped outcome already in SOURCE_RESUME.
 

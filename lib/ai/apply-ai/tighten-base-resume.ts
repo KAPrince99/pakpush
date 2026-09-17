@@ -6,7 +6,7 @@ import type {
 const HEADLINE = "Frontend-Focused Full-Stack Engineer";
 
 const SUMMARY =
-  "Frontend-focused Full-Stack Engineer specializing in React, Next.js, and TypeScript, with hands-on experience building and shipping AI-powered products. Experienced with Node.js, API integrations, PostgreSQL/Supabase, authentication, payments, and real-time applications. Built and shipped an AI voice SaaS used by 200+ users and contributed to production AI image and video generation workflows. Strong at turning product ideas into polished, responsive experiences while owning features end-to-end.";
+  "Frontend-focused Full-Stack Engineer specializing in React, Next.js, and TypeScript, with hands-on experience building and shipping AI-powered products. Experienced with Node.js, API integrations, PostgreSQL/Supabase, authentication, payments, and real-time applications. Built a production AI voice companion SaaS from concept to launch, owning core frontend experiences, backend integrations, authentication, payments, and real-time AI interactions. Contributed to production AI image and video generation workflows. Strong at turning product ideas into polished, responsive experiences and delivering features end-to-end.";
 
 const CODRESS_BULLETS = [
   "Built production image and video generation workflows for an AI fashion platform that turns designer sketches into fashion visuals.",
@@ -19,13 +19,12 @@ const CODRESS_BULLETS = [
 ];
 
 const STANECT_BULLETS = [
-  "Built and shipped an AI voice companion SaaS using Next.js, TypeScript, Supabase, Node.js, and third-party AI services, with 200+ users.",
+  "Built and shipped a production AI voice companion SaaS from concept to launch, owning core frontend experiences, backend integrations, authentication, payments, and real-time AI interactions.",
   "Designed the frontend architecture and product experience for real-time voice conversations, including onboarding, companion creation, conversations, and transcripts.",
   "Integrated Vapi AI and OpenAI APIs to power conversational voice experiences and connect user interactions with real-time AI responses.",
-  "Implemented real-time communication and streaming interactions to keep voice conversations responsive as AI responses are generated.",
+  "Implemented real-time communication and streaming interactions to keep voice conversations responsive as AI responses were generated.",
   "Built authentication, user management, backend logic, and data flows using Clerk, Supabase/PostgreSQL, and server-side functionality.",
-  "Owned features end-to-end across frontend, backend integrations, data, authentication, and deployment, taking product ideas from concept to production.",
-  "Improved performance through Next.js and React Server Components and iterated on onboarding and conversational flows based on user feedback.",
+  "Improved performance using Next.js and React Server Components, while refining onboarding and conversational flows based on user feedback.",
 ];
 
 const GAF_BULLETS = [
