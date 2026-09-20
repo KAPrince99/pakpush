@@ -66,6 +66,7 @@ export type ApplyTailoredCv = Pick<
 > & {
   jobTitle: string;
   company: string;
+  additional?: string[];
 };
 
 export type ApplyCvPdfResult = {

@@ -306,6 +306,12 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
             ))}
           </Section>
         ) : null}
+
+        {cv.additional && cv.additional.length > 0 ? (
+          <Section title="Additional">
+            <Bullets items={cv.additional} />
+          </Section>
+        ) : null}
       </Page>
     </Document>
   );
