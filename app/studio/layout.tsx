@@ -9,7 +9,7 @@ export default async function StudioLayout({
   await syncCurrentUser();
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-zinc-50 dark:bg-black">
+    <div className="flex min-h-full flex-1 flex-col bg-hover">
       <AppHeader />
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>

@@ -59,13 +59,13 @@ export function StudioGenerationOutputsPanel() {
                 aria-label={`View ${output.label} photo`}
                 onClick={() => setSelectedGenerationAngle(output.angle)}
                 className={cn(
-                  "group w-full cursor-pointer overflow-hidden rounded-xl border bg-white text-left transition-all dark:bg-zinc-950",
+                  "group w-full cursor-pointer overflow-hidden rounded-xl border bg-surface text-left transition-all ",
                   isSelected
-                    ? "border-zinc-900 ring-2 ring-zinc-900 dark:border-zinc-100 dark:ring-zinc-100"
-                    : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600",
+                    ? "border-accent ring-2 ring-accent"
+                    : "border-border hover:border-foreground/25",
                 )}
               >
-                <div className="relative aspect-[4/3] bg-zinc-100 dark:bg-zinc-900">
+                <div className="relative aspect-[4/3] bg-hover">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={output.url}
@@ -73,8 +73,8 @@ export function StudioGenerationOutputsPanel() {
                     className="absolute inset-0 h-full w-full object-contain p-2 transition-transform group-hover:scale-[1.02]"
                   />
                 </div>
-                <div className="border-t border-zinc-200 px-3 py-2 dark:border-zinc-800">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                <div className="border-t border-border px-3 py-2">
+                  <p className="text-sm font-medium text-foreground">
                     {output.label}
                   </p>
                 </div>
@@ -84,7 +84,7 @@ export function StudioGenerationOutputsPanel() {
         </div>
 
         <div className="space-y-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
             Used in this take
           </p>
           <LibraryAssetRow
@@ -104,7 +104,7 @@ export function StudioGenerationOutputsPanel() {
               name="Uploaded top"
             />
           ) : (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-muted">
               No top on this take
             </p>
           )}
@@ -119,9 +119,9 @@ export function StudioGenerationOutputsPanel() {
           </Button>
         </div>
 
-        <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <div className="space-y-2 border-t border-border pt-4">
           <StudioGenerateButton className="w-full" label="Regenerate" />
-          <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-center text-xs text-muted">
             Same selections, new result
           </p>
         </div>

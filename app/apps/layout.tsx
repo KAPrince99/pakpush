@@ -9,7 +9,7 @@ export default async function AppsLayout({
   await syncCurrentUser();
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-white dark:bg-black">
+    <div className="flex min-h-full flex-1 flex-col bg-surface">
       <AppHeader />
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>

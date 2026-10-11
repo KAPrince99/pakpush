@@ -45,7 +45,7 @@ export function ApplyAiCvPdf({ file }: { file: ApplyCvPdfResult }) {
       <iframe
         title={file.fileName}
         src={`${url}#toolbar=0`}
-        className="h-[80vh] w-full rounded-lg border border-zinc-200 bg-white dark:border-zinc-800"
+        className="h-[80vh] w-full rounded-lg border border-border bg-surface"
       />
     </ApplyAiSection>
   );

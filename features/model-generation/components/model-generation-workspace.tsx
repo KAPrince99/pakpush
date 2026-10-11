@@ -66,22 +66,22 @@ export function ModelGenerationWorkspace() {
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
       <section className="flex min-h-0 flex-1 flex-col gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Model Generation
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted">
             Upload one or more photos of the same person. We match studio catalog
             quality — not the style model&apos;s face.
           </p>
         </div>
 
         {hasSource ? (
-          <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-            <div className="grid flex-1 grid-cols-2 gap-3 bg-zinc-50 p-4 dark:bg-zinc-900/50 sm:grid-cols-2">
+          <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="grid flex-1 grid-cols-2 gap-3 bg-hover p-4 sm:grid-cols-2">
               {sources.map((source, index) => (
                 <div
                   key={`${source.fileName}-${index}`}
-                  className="relative overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                  className="relative overflow-hidden rounded-lg border border-border bg-surface"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -109,14 +109,14 @@ export function ModelGenerationWorkspace() {
               ))}
             </div>
 
-            <div className="space-y-3 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+            <div className="space-y-3 border-t border-border px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  <p className="text-sm font-medium text-foreground">
                     {sources.length} of {MODEL_GENERATION_MAX_SOURCE_PHOTOS}{" "}
                     photos
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="text-xs text-muted">
                     More angles help lock identity for a catalog-quality portrait.
                   </p>
                 </div>
@@ -162,7 +162,7 @@ export function ModelGenerationWorkspace() {
             </div>
           </div>
         ) : (
-          <div className="flex min-h-[360px] flex-1 flex-col justify-center rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+          <div className="flex min-h-[360px] flex-1 flex-col justify-center rounded-xl border border-border bg-surface p-4 sm:p-6">
             <ModelGenerationUploadZone />
           </div>
         )}
@@ -170,7 +170,7 @@ export function ModelGenerationWorkspace() {
 
       <section className="flex min-h-0 flex-1 flex-col gap-4">
         <div className="lg:pt-[3.25rem]">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-muted">
             Result
           </h2>
         </div>
@@ -207,8 +207,8 @@ export function ModelGenerationWorkspace() {
             }
           />
         ) : showResult && activeGeneration.output_url ? (
-          <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-            <div className="relative min-h-[320px] flex-1 bg-zinc-50 dark:bg-zinc-900/50">
+          <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="relative min-h-[320px] flex-1 bg-hover">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={activeGeneration.output_url}
@@ -216,12 +216,12 @@ export function ModelGenerationWorkspace() {
                 className="absolute inset-0 h-full w-full object-contain p-4"
               />
             </div>
-            <div className="space-y-3 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+            <div className="space-y-3 border-t border-border px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                <p className="text-sm font-medium text-foreground">
                   Studio portrait ready
                 </p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-muted">
                   Edit the direction on the left, then regenerate for another
                   take.
                 </p>

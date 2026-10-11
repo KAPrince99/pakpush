@@ -42,7 +42,7 @@ function SelectionMark({ selected }: { selected: boolean }) {
       className={cn(
         "flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-colors",
         selected
-          ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+          ? "border-foreground bg-primary text-primary-foreground"
           : "border-white/90 bg-black/30 text-white/0",
       )}
     >
@@ -113,7 +113,7 @@ export function LibraryCard({
 
   const content = (
     <>
-      <div className="relative aspect-[3/4] bg-zinc-100 dark:bg-zinc-900">
+      <div className="relative aspect-[3/4] bg-hover">
         <Image
           src={item.output_url}
           alt={copy.imageAlt}
@@ -134,11 +134,11 @@ export function LibraryCard({
           </span>
         ) : null}
       </div>
-      <div className="flex flex-col gap-0.5 border-t border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
-        <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+      <div className="flex flex-col gap-0.5 border-t border-border px-3 py-2.5">
+        <p className="truncate text-sm font-medium text-foreground">
           {copy.title}
         </p>
-        <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="truncate text-xs text-muted">
           {copy.subtitle}
         </p>
       </div>
@@ -148,10 +148,10 @@ export function LibraryCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-xl border bg-white text-left transition-all dark:bg-zinc-950",
+        "group relative overflow-hidden rounded-xl border bg-surface text-left transition-all ",
         selected
-          ? "border-zinc-900 ring-2 ring-zinc-900 dark:border-zinc-100 dark:ring-zinc-100"
-          : "border-zinc-200 hover:border-zinc-400 hover:shadow-md dark:border-zinc-800 dark:hover:border-zinc-600",
+          ? "border-accent ring-2 ring-accent"
+          : "border-border hover:border-foreground/25 hover:shadow-md",
       )}
     >
       {selectionActive ? (

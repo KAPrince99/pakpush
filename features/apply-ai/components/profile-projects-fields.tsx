@@ -27,11 +27,11 @@ export function ProfileProjectsFields() {
       }
     >
       {projects.fields.length === 0 ? (
-        <p className="text-sm text-zinc-500">No projects yet.</p>
+        <p className="text-sm text-muted">No projects yet.</p>
       ) : (
         <div className="space-y-6">
           {projects.fields.map((field, index) => (
-            <div key={field.id} className="space-y-4 border-t border-zinc-100 pt-4 first:border-t-0 first:pt-0 dark:border-zinc-800">
+            <div key={field.id} className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
               <div className="grid gap-3 sm:grid-cols-2">
                 <ApplyAiField
                   label="Name"

@@ -18,17 +18,17 @@ export function StudioEmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900/50",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-hover px-6 py-12 text-center",
         className,
       )}
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-hover text-muted">
         {icon}
       </div>
-      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+      <h3 className="text-sm font-semibold text-foreground">
         {title}
       </h3>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+      <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
         {description}
       </p>
       {action ? <div className="mt-6">{action}</div> : null}

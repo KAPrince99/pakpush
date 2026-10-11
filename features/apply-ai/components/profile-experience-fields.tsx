@@ -30,11 +30,11 @@ export function ProfileExperienceFields() {
       }
     >
       {experiences.fields.length === 0 ? (
-        <p className="text-sm text-zinc-500">No roles yet.</p>
+        <p className="text-sm text-muted">No roles yet.</p>
       ) : (
         <div className="space-y-6">
           {experiences.fields.map((field, index) => (
-            <div key={field.id} className="space-y-4 border-t border-zinc-100 pt-4 first:border-t-0 first:pt-0 dark:border-zinc-800">
+            <div key={field.id} className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
               <div className="grid gap-3 sm:grid-cols-2">
                 <ApplyAiField
                   label="Title"
@@ -69,7 +69,7 @@ export function ProfileExperienceFields() {
                 >
                   <Input id={`experiences.${index}.endDate`} placeholder="2024-06" {...form.register(`experiences.${index}.endDate`)} />
                 </ApplyAiField>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-700 dark:text-zinc-300">
+                <label className="flex items-center gap-2 self-end pb-2 text-sm text-foreground">
                   <input type="checkbox" {...form.register(`experiences.${index}.isCurrent`)} />
                   Current role
                 </label>

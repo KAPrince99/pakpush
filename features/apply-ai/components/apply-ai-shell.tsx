@@ -23,7 +23,7 @@ export function ApplyAiSubnav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex gap-1 rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-950">
+    <nav className="flex gap-1 rounded-xl border border-border bg-surface p-1">
       {ITEMS.map((item) => {
         const isActive = isNavActive(pathname, item.href);
 
@@ -35,8 +35,8 @@ export function ApplyAiSubnav() {
             className={cn(
               "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
               isActive
-                ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+                ? "bg-hover text-link"
+                : "text-foreground hover:bg-hover",
             )}
           >
             {item.label}
@@ -60,10 +60,10 @@ export function ApplyAiShell({
     <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
       <ApplyAiSubnav />
       <div className="mt-8 space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {title}
         </h1>
-        <p className="max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+        <p className="max-w-2xl text-sm leading-6 text-muted">
           {description}
         </p>
       </div>

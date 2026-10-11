@@ -41,7 +41,7 @@ export function CampaignSelectionBar() {
   }
 
   return (
-    <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800 sm:px-6">
+    <div className="border-b border-border px-4 py-3 sm:px-6">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-3 sm:justify-between">
         <div className="flex flex-wrap items-center justify-center gap-3">
           {reference ? (
@@ -135,20 +135,20 @@ function SelectionChip({
   onClear,
 }: SelectionChipProps) {
   return (
-    <div className="inline-flex items-center gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="inline-flex items-center gap-4 rounded-xl border border-border bg-surface px-4 py-2 shadow-sm">
       <div
-        className={`relative shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900 ${imageClassName}`}
+        className={`relative shrink-0 overflow-hidden rounded-lg bg-hover  ${imageClassName}`}
       >
         {image}
       </div>
       <div className="min-w-0 text-left">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
           {label}
         </p>
-        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <p className="text-sm font-medium text-foreground">
           {name}
         </p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{detail}</p>
+        <p className="text-xs text-muted">{detail}</p>
       </div>
       <Button variant="ghost" size="sm" onClick={onClear} className="shrink-0">
         Clear

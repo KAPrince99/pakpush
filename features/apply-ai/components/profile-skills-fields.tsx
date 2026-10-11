@@ -26,7 +26,7 @@ export function ProfileSkillsFields() {
       }
     >
       {skills.fields.length === 0 ? (
-        <p className="text-sm text-zinc-500">No skills yet.</p>
+        <p className="text-sm text-muted">No skills yet.</p>
       ) : (
         <div className="space-y-3">
           {skills.fields.map((field, index) => (

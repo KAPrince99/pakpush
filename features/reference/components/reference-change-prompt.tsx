@@ -23,7 +23,7 @@ export function ReferenceChangePrompt({
     <div className={cn("space-y-2", className)}>
       <label
         htmlFor="reference-change-prompt"
-        className="block text-sm font-medium text-zinc-900 dark:text-zinc-100"
+        className="block text-sm font-medium text-foreground"
       >
         {mode === "regenerate" ? "What should change?" : "Direction (optional)"}
       </label>
@@ -39,9 +39,9 @@ export function ReferenceChangePrompt({
             ? "e.g. warmer light, softer smile, look slightly left…"
             : "Optional notes for this take…"
         }
-        className="w-full resize-y rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-zinc-400 disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-600"
+        className="w-full resize-y rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-accent disabled:opacity-60"
       />
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="text-xs text-muted">
         {changePrompt.length}/{REFERENCE_USER_PROMPT_MAX_LENGTH}
         {mode === "regenerate"
           ? " · Scene, model, and glasses stay locked unless you ask otherwise."

@@ -22,7 +22,7 @@ function AppThumbnail({
     return (
       <div
         className={cn(
-          "relative overflow-hidden bg-zinc-100 dark:bg-zinc-900",
+          "relative overflow-hidden bg-hover",
           className,
         )}
       >
@@ -73,24 +73,24 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
 
   if (variant === "featured") {
     const content = (
-      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface">
         <AppThumbnail app={app} fit="contain" className="w-full" />
-        <div className="flex flex-1 flex-col gap-3 border-t border-zinc-100 p-5 dark:border-zinc-800 sm:p-6">
+        <div className="flex flex-1 flex-col gap-3 border-t border-border p-5 sm:p-6">
           <div className="space-y-2">
-            <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
               {app.title}
             </h2>
-            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm leading-relaxed text-muted">
               {app.description}
             </p>
           </div>
           {isLive ? (
-            <span className="mt-auto inline-flex w-fit items-center gap-2 rounded-lg bg-[var(--landing-accent)] px-4 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-[#d45303]">
+            <span className="mt-auto inline-flex w-fit items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition group-hover:opacity-90">
               Try now
               <span aria-hidden>→</span>
             </span>
           ) : (
-            <span className="mt-auto inline-flex w-fit rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+            <span className="mt-auto inline-flex w-fit rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-muted">
               Coming soon
             </span>
           )}
@@ -110,20 +110,20 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
   }
 
   const toolContent = (
-    <div className="flex gap-4 rounded-2xl border border-zinc-200 bg-white p-4 transition-colors dark:border-zinc-800 dark:bg-zinc-950 sm:p-5">
+    <div className="flex gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors sm:p-5">
       <AppThumbnail
         app={app}
         className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24"
       />
       <div className="min-w-0 flex-1 space-y-1.5 self-center">
-        <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           {app.title}
         </h2>
-        <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm leading-relaxed text-muted">
           {app.description}
         </p>
         {isLive ? (
-          <p className="pt-1 text-sm font-medium text-[var(--landing-accent)]">
+          <p className="pt-1 text-sm font-medium text-foreground">
             Open studio →
           </p>
         ) : null}
@@ -138,7 +138,7 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
   return (
     <Link
       href={app.href}
-      className="group block rounded-2xl transition-colors hover:[&>div]:border-zinc-400 dark:hover:[&>div]:border-zinc-600"
+      className="group block rounded-2xl transition-colors hover:[&>div]:border-foreground/25"
     >
       {toolContent}
     </Link>

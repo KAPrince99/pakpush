@@ -7,7 +7,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950",
+        "rounded-xl border border-border bg-surface",
         className,
       )}
       {...props}
@@ -39,10 +39,7 @@ export function CardDescription({
   ...props
 }: React.ComponentProps<"p">) {
   return (
-    <p
-      className={cn("text-sm text-zinc-600 dark:text-zinc-400", className)}
-      {...props}
-    />
+    <p className={cn("text-sm text-muted", className)} {...props} />
   );
 }
 

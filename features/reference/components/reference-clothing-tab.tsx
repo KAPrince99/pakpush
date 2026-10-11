@@ -21,10 +21,10 @@ export function ReferenceClothingTab() {
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-4 py-8 sm:px-6">
         <div className="max-w-xl text-center">
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-lg font-semibold text-foreground">
             Optional top
           </h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted">
             Replace only the shirt on the locked pose. Pants, jewelry, scene,
             head angle, and black-and-white grade stay. Flat lay or hanger
             works best. Skip to keep the reference wardrobe.
@@ -32,7 +32,7 @@ export function ReferenceClothingTab() {
         </div>
 
         {uploadedClothing ? (
-          <div className="relative aspect-[3/4] w-full max-w-[220px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+          <div className="relative aspect-[3/4] w-full max-w-[220px] overflow-hidden rounded-xl bg-hover">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={uploadedClothing.previewUrl}

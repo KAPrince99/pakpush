@@ -37,7 +37,7 @@ export function ReferenceSelectedClothingPanel() {
       <CardContent>
         {uploadedClothing ? (
           <div className="space-y-4">
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-[200px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+            <div className="relative mx-auto aspect-[3/4] w-full max-w-[200px] overflow-hidden rounded-xl bg-hover">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={uploadedClothing.previewUrl}
@@ -46,10 +46,10 @@ export function ReferenceSelectedClothingPanel() {
               />
             </div>
             <div className="text-center">
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="truncate text-sm font-medium text-foreground">
                 {uploadedClothing.fileName}
               </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-muted">
                 Uploaded top
               </p>
             </div>

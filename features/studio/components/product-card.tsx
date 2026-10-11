@@ -24,14 +24,14 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
       aria-label={`Select ${product.name}`}
       onClick={() => setSelectedProductId(product.id)}
       className={cn(
-        "group cursor-pointer overflow-hidden border bg-white text-left transition-all dark:bg-zinc-950",
+        "group cursor-pointer overflow-hidden border bg-surface text-left transition-all ",
         compact ? "rounded-lg" : "rounded-xl",
         isSelected
-          ? "border-zinc-900 ring-2 ring-zinc-900 dark:border-zinc-100 dark:ring-zinc-100"
-          : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600",
+          ? "border-accent ring-2 ring-accent"
+          : "border-border hover:border-foreground/25",
       )}
     >
-      <div className="relative aspect-[4/3] bg-zinc-100 dark:bg-zinc-900">
+      <div className="relative aspect-[4/3] bg-hover">
         <Image
           src={product.imageUrl}
           alt={product.name}
@@ -45,14 +45,14 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
       </div>
       <div
         className={cn(
-          "space-y-0.5 border-t border-zinc-200 dark:border-zinc-800",
+          "space-y-0.5 border-t border-border ",
           compact ? "px-2 py-2" : "p-3",
         )}
       >
-        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <p className="text-sm font-medium text-foreground">
           {product.name}
         </p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-xs text-muted">
           {product.color}
         </p>
       </div>

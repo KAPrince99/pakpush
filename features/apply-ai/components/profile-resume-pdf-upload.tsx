@@ -80,14 +80,14 @@ export function ProfileResumePdfUpload({
         className={cn(
           "rounded-xl border border-dashed px-4 py-6 text-center transition-colors",
           isDragging
-            ? "border-zinc-900 bg-zinc-100 dark:border-zinc-100 dark:bg-zinc-900"
-            : "border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/50",
+            ? "border-accent bg-hover"
+            : "border-border bg-hover",
         )}
       >
-        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <p className="text-sm font-medium text-foreground">
           {isReading ? APPLY_AI_COPY.readingPdf : APPLY_AI_COPY.uploadPrompt}
         </p>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="mt-1 text-xs text-muted">
           PDF, up to 8MB
         </p>
         <input
@@ -111,7 +111,7 @@ export function ProfileResumePdfUpload({
       {error ? (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : parsePdf.isSuccess ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {APPLY_AI_COPY.filledFromPdf}
         </p>
       ) : null}

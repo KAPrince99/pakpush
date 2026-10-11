@@ -35,7 +35,7 @@ export function ReferenceProductTab() {
         ) : (
           <div className="flex w-full max-w-xl flex-col items-center gap-6">
             {uploadedProduct ? (
-              <div className="relative aspect-[4/3] w-full max-w-[280px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+              <div className="relative aspect-[4/3] w-full max-w-[280px] overflow-hidden rounded-xl bg-hover">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={uploadedProduct.previewUrl}

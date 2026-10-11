@@ -21,7 +21,7 @@ export function ProductViewTabs({
   const tabs = allowUpload ? [catalogTab, uploadTab] : [catalogTab];
 
   return (
-    <div className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="border-b border-border bg-surface">
       <div className="mx-auto flex w-full max-w-7xl justify-center gap-1 px-4 sm:px-6">
         {tabs.map((tab) => {
           const isActive = value === tab.id;
@@ -34,8 +34,8 @@ export function ProductViewTabs({
                 className={cn(
                   "border-b-2 px-4 py-3 text-sm font-medium",
                   isActive
-                    ? "border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100"
-                    : "border-transparent text-zinc-500 dark:text-zinc-400",
+                    ? "border-accent text-accent"
+                    : "border-transparent text-muted",
                 )}
               >
                 {tab.label}
@@ -52,8 +52,8 @@ export function ProductViewTabs({
               className={cn(
                 "cursor-pointer border-b-2 px-4 py-3 text-sm font-medium transition-colors",
                 isActive
-                  ? "border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100"
-                  : "border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+                  ? "border-accent text-accent"
+                  : "border-transparent text-muted hover:text-foreground",
               )}
             >
               {tab.label}

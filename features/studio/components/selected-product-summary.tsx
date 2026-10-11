@@ -21,8 +21,8 @@ export function SelectedProductSummary() {
   const isUpload = product.source === "upload";
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/50">
-      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white dark:bg-zinc-950">
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-hover p-3">
+      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface">
         {isUpload ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -41,10 +41,10 @@ export function SelectedProductSummary() {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <p className="truncate text-sm font-medium text-foreground">
           {isUpload ? product.fileName : product.name}
         </p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-xs text-muted">
           {isUpload ? "Custom glasses" : "Selected for try-on"}
         </p>
       </div>

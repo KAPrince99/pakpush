@@ -82,8 +82,8 @@ export function ReferenceGenerationPreview() {
   if (showResult && activeGeneration.output_url) {
     return (
       <div className="flex min-h-[640px] flex-1 flex-col gap-4 lg:min-h-[780px]">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="relative min-h-[560px] flex-1 bg-zinc-50 dark:bg-zinc-900/50 lg:min-h-[680px]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="relative min-h-[560px] flex-1 bg-hover lg:min-h-[680px]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative aspect-[3/4] h-full max-h-[min(92vh,1000px)] w-full max-w-[min(100%,800px)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -121,7 +121,7 @@ export function ReferenceGenerationPreview() {
             {isDownloading ? "Downloading..." : "Download"}
           </Button>
         </div>
-        <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-center text-xs text-muted">
           Use the direction box on the right to describe changes before
           regenerating.
         </p>

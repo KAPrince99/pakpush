@@ -55,7 +55,7 @@ function DetailShell({ children }: { children: React.ReactNode }) {
     <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
       <Link
         href={APP_ROUTES.library}
-        className="mb-6 inline-flex items-center gap-1 text-sm text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        className="mb-6 inline-flex items-center gap-1 text-sm text-foreground transition-colors"
       >
         <span aria-hidden="true">&larr;</span> Library
       </Link>
@@ -85,12 +85,12 @@ function DeleteConfirmDialog({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="w-full max-w-sm rounded-2xl border border-border bg-elevated p-6 shadow-xl"
       >
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+        <h2 className="text-base font-semibold text-foreground">
           Delete this generation?
         </h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+        <p className="mt-2 text-sm leading-6 text-muted">
           This permanently removes the generation and its stored images. This
           can&apos;t be undone.
         </p>
@@ -139,7 +139,7 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
           <Image
             src={outputUrl}
@@ -150,7 +150,7 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
             priority
           />
         ) : (
-          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
             This generation has no output image.
           </div>
         )}
@@ -158,14 +158,14 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
 
       <aside className="flex flex-col gap-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
             Virtual Try-On
           </p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">
             {productName}
           </h1>
           {createdAt ? (
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-muted">
               Generated {createdAt}
             </p>
           ) : null}
@@ -312,7 +312,7 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
           <Image
             src={outputUrl}
@@ -323,7 +323,7 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
             priority
           />
         ) : (
-          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
             This generation has no output image.
           </div>
         )}
@@ -331,14 +331,14 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
 
       <aside className="flex flex-col gap-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
             Model Generation
           </p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">
             Studio portrait
           </h1>
           {createdAt ? (
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-muted">
               Generated {createdAt}
             </p>
           ) : null}
@@ -351,17 +351,17 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
         />
 
         {canAdd || activeSavedId ? (
-          <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
                 Save as model
               </p>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-muted">
                 Name this portrait to reuse it in Try-On and Reference.
               </p>
             </div>
             {activeSavedId ? (
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="text-sm font-medium text-foreground">
                 Saved as {activeSavedName}
               </p>
             ) : (
@@ -374,7 +374,7 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
                     onChange={(event) => setModelName(event.target.value)}
                     maxLength={USER_MODEL_NAME_MAX_LENGTH}
                     placeholder="e.g. Trains"
-                    className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500"
+                    className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent"
                   />
                 </label>
                 <Button
@@ -497,7 +497,7 @@ function ReferenceDetailContent({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
           <Image
             src={outputUrl}
@@ -508,7 +508,7 @@ function ReferenceDetailContent({
             priority
           />
         ) : (
-          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
             This generation has no output image.
           </div>
         )}
@@ -516,14 +516,14 @@ function ReferenceDetailContent({
 
       <aside className="flex flex-col gap-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
             Reference
           </p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">
             {productName}
           </h1>
           {createdAt ? (
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-muted">
               Generated {createdAt}
             </p>
           ) : null}
@@ -645,7 +645,7 @@ function CampaignDetailContent({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
           <Image
             src={outputUrl}
@@ -656,7 +656,7 @@ function CampaignDetailContent({
             priority
           />
         ) : (
-          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
             This generation has no output image.
           </div>
         )}
@@ -664,14 +664,14 @@ function CampaignDetailContent({
 
       <aside className="flex flex-col gap-6">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
             Glasses Campaign
           </p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">
             {productName}
           </h1>
           {createdAt ? (
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-muted">
               Generated {createdAt}
             </p>
           ) : null}
@@ -693,7 +693,7 @@ function CampaignDetailContent({
         <div className="mt-auto space-y-2">
           <Link
             href={APP_ROUTES.campaign}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
           >
             Open Glasses Campaign
           </Link>
@@ -774,11 +774,11 @@ export function LibraryGenerationDetail({
     return (
       <DetailShell>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="aspect-[3/4] w-full animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-900" />
+          <div className="aspect-[3/4] w-full animate-pulse rounded-2xl bg-hover" />
           <div className="space-y-4">
-            <div className="h-6 w-2/3 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
-            <div className="h-20 w-full animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />
-            <div className="h-20 w-full animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />
+            <div className="h-6 w-2/3 animate-pulse rounded bg-hover" />
+            <div className="h-20 w-full animate-pulse rounded-xl bg-hover" />
+            <div className="h-20 w-full animate-pulse rounded-xl bg-hover" />
           </div>
         </div>
       </DetailShell>
@@ -788,8 +788,8 @@ export function LibraryGenerationDetail({
   if (isError || !item) {
     return (
       <DetailShell>
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-hover px-6 py-16 text-center">
+          <p className="text-sm text-muted">
             This generation could not be found.
           </p>
           <Link href={APP_ROUTES.library} className="mt-4">

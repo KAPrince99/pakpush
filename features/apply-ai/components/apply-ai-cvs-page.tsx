@@ -44,15 +44,15 @@ function ApplyAiDeleteCvDialog({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="w-full max-w-sm rounded-2xl border border-border bg-elevated p-6 shadow-xl"
       >
         <h2
           id="delete-cv-title"
-          className="text-base font-semibold text-zinc-900 dark:text-zinc-100"
+          className="text-base font-semibold text-foreground"
         >
           {APPLY_AI_COPY.deleteCvConfirmTitle}
         </h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+        <p className="mt-2 text-sm leading-6 text-muted">
           {item.jobTitle} at {item.company}. {APPLY_AI_COPY.deleteCvConfirm}
         </p>
         {error ? (
@@ -87,25 +87,25 @@ function ApplyAiCvList({ items }: { items: ApplyCvListItem[] }) {
 
   return (
     <>
-      <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
         {items.map((item) => (
           <li
             key={item.id}
-            className="flex items-center gap-3 px-4 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+            className="flex items-center gap-3 px-4 py-4 hover:bg-hover"
           >
             <Link
               href={applyAiCvPath(item.id)}
               className="min-w-0 flex-1"
             >
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="text-sm font-medium text-foreground">
                 {item.jobTitle}
               </p>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-muted">
                 {item.company}
               </p>
               <time
                 dateTime={item.createdAt}
-                className="mt-1 block text-xs text-zinc-500 sm:hidden dark:text-zinc-500"
+                className="mt-1 block text-xs text-muted sm:hidden"
               >
                 {formatCvDate(item.createdAt)}
               </time>
@@ -113,7 +113,7 @@ function ApplyAiCvList({ items }: { items: ApplyCvListItem[] }) {
             <div className="flex shrink-0 items-center gap-3">
               <time
                 dateTime={item.createdAt}
-                className="hidden text-xs text-zinc-500 sm:block dark:text-zinc-500"
+                className="hidden text-xs text-muted sm:block"
               >
                 {formatCvDate(item.createdAt)}
               </time>
@@ -163,7 +163,7 @@ export function ApplyAiCvsPage() {
         title={APPLY_AI_COPY.cvsTitle}
         description={APPLY_AI_COPY.cvsDescription}
       >
-        <div className="h-48 animate-pulse rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950" />
+        <div className="h-48 animate-pulse rounded-xl border border-border bg-surface" />
       </ApplyAiShell>
     );
   }
@@ -174,8 +174,8 @@ export function ApplyAiCvsPage() {
         title={APPLY_AI_COPY.cvsTitle}
         description={APPLY_AI_COPY.cvsDescription}
       >
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+          <p className="text-sm text-muted">
             {APPLY_AI_COPY.cvsLoadError}
           </p>
           <Button className="mt-4" onClick={() => cvsQuery.refetch()}>
@@ -194,8 +194,8 @@ export function ApplyAiCvsPage() {
       description={APPLY_AI_COPY.cvsDescription}
     >
       {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+          <p className="text-sm text-muted">
             {APPLY_AI_COPY.cvsEmpty}
           </p>
           <Link href={APP_ROUTES.applyAi} className="mt-4 inline-flex">

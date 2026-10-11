@@ -37,7 +37,7 @@ export function ReferenceSelectedModelPanel() {
       <CardContent>
         {activeModel ? (
           <div className="space-y-4">
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+            <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-hover">
               {activeModel.source === "upload" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -56,10 +56,10 @@ export function ReferenceSelectedModelPanel() {
               )}
             </div>
             <div className="text-center">
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="text-sm font-medium text-foreground">
                 {activeModel.name}
               </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-muted">
                 {activeModel.source === "upload"
                   ? "Uploaded model"
                   : "Preset model"}

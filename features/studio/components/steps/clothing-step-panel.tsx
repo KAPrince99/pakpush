@@ -30,7 +30,7 @@ export function ClothingStepPanel() {
       </CardHeader>
       <CardContent className="space-y-4">
         {uploadedClothing ? (
-          <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+          <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-hover">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={uploadedClothing.previewUrl}

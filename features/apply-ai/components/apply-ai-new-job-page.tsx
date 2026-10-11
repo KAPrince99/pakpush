@@ -21,7 +21,7 @@ export function ApplyAiNewJobPage() {
         title={APPLY_AI_COPY.newJobTitle}
         description={APPLY_AI_COPY.newJobDescription}
       >
-        <div className="h-48 animate-pulse rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950" />
+        <div className="h-48 animate-pulse rounded-xl border border-border bg-surface" />
       </ApplyAiShell>
     );
   }
@@ -32,8 +32,8 @@ export function ApplyAiNewJobPage() {
         title={APPLY_AI_COPY.newJobTitle}
         description={APPLY_AI_COPY.newJobDescription}
       >
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+          <p className="text-sm text-muted">
             {APPLY_AI_COPY.profileLoadError}
           </p>
           <Button className="mt-4" onClick={() => profileQuery.refetch()}>
@@ -50,8 +50,8 @@ export function ApplyAiNewJobPage() {
         title={APPLY_AI_COPY.newJobTitle}
         description={APPLY_AI_COPY.newJobDescription}
       >
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+          <p className="text-sm text-muted">
             {APPLY_AI_COPY.needResume}
           </p>
           <Link href={APP_ROUTES.applyAiProfile} className="mt-4 inline-flex">
@@ -73,11 +73,11 @@ export function ApplyAiNewJobPage() {
           <div className="space-y-3">
             <ApplyAiCvPdf file={cvFile} />
             {cvFile.id ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-muted">
                 {APPLY_AI_COPY.savedToCvs}{" "}
                 <Link
                   href={applyAiCvPath(cvFile.id)}
-                  className="font-medium text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   {APPLY_AI_COPY.openInCvs}
                 </Link>

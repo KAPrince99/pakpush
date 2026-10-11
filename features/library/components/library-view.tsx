@@ -14,11 +14,11 @@ import { useLibraryItems } from "@/hooks/library/use-library-items";
 
 function LibraryEmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
-      <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-hover px-6 py-16 text-center">
+      <h2 className="text-base font-semibold text-foreground">
         No generations yet
       </h2>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+      <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
         Completed try-ons and studio portraits will appear here. Open an app to
         create your first one.
       </p>
@@ -86,7 +86,7 @@ function LibraryLoadMoreSentinel({
       aria-hidden={!isFetchingNextPage}
     >
       {isFetchingNextPage ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading more…</p>
+        <p className="text-sm text-muted">Loading more…</p>
       ) : (
         <span className="sr-only">Scroll for more</span>
       )}
@@ -180,7 +180,7 @@ export function LibraryView() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted">
             {selectionActive
               ? `${selectedItems.length} selected`
               : "Your completed try-ons and model portraits."}
@@ -212,8 +212,8 @@ export function LibraryView() {
       {isLoading ? (
         <LibrarySkeleton />
       ) : isError ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-hover px-6 py-16 text-center">
+          <p className="text-sm text-muted">
             We couldn&apos;t load your library.
           </p>
           <Button

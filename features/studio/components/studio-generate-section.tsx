@@ -24,10 +24,10 @@ export function StudioGenerateSection() {
         : "Select a model and product to generate your try-on.";
 
   return (
-    <div className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="border-t border-border bg-surface">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="space-y-1">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{status}</p>
+          <p className="text-sm text-muted">{status}</p>
           {error ? (
             <p className="text-sm text-red-600 dark:text-red-400">
               {error.message}

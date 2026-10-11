@@ -6,10 +6,7 @@ export function Label({
 }: React.ComponentProps<"label">) {
   return (
     <label
-      className={cn(
-        "block text-sm font-medium text-zinc-800 dark:text-zinc-200",
-        className,
-      )}
+      className={cn("block text-sm font-medium text-foreground", className)}
       {...props}
     />
   );

@@ -2,6 +2,7 @@ import { APP_ROUTES } from "@/features/auth/constants";
 
 export type AppStatus = "live" | "coming_soon";
 export type AppCategory = "generation" | "career";
+export type ToolMedium = "image" | "video";
 
 export type AppCatalogItem = {
   id: string;
@@ -10,6 +11,7 @@ export type AppCatalogItem = {
   href: string;
   status: AppStatus;
   category: AppCategory;
+  medium?: ToolMedium;
   featured?: boolean;
   accentClassName: string;
   thumbnailSrc?: string;
@@ -25,6 +27,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.studio,
     status: "live",
     category: "generation",
+    medium: "image",
     featured: true,
     accentClassName: "from-orange-500/90 to-amber-600/80",
     thumbnailSrc: "/landing/hero.png",
@@ -38,6 +41,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.reference,
     status: "live",
     category: "generation",
+    medium: "image",
     featured: true,
     accentClassName: "from-stone-600 to-stone-800",
     thumbnailSrc: "/landing/proof-2.png",
@@ -51,6 +55,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.models,
     status: "live",
     category: "generation",
+    medium: "image",
     accentClassName: "from-zinc-700 to-zinc-900",
     thumbnailSrc: "/models/Amani.png",
     thumbnailAlt: "Studio model portrait",
@@ -63,6 +68,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.campaign,
     status: "live",
     category: "generation",
+    medium: "image",
     featured: true,
     accentClassName: "from-amber-700/90 to-stone-800",
     thumbnailSrc: "/landing/proof-2.png",

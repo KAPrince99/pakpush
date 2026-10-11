@@ -57,7 +57,7 @@ export function ReferenceGenerateTab() {
                   <CardDescription>Scene lock for this run.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+                  <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-hover">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={reference.previewUrl}
@@ -65,7 +65,7 @@ export function ReferenceGenerateTab() {
                       className="h-full w-full object-contain p-1"
                     />
                   </div>
-                  <p className="mt-3 truncate text-center text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-3 truncate text-center text-xs text-muted">
                     {reference.fileName}
                   </p>
                 </CardContent>

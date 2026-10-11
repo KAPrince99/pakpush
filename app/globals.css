@@ -1,27 +1,58 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --landing-ink: #121212;
-  --landing-paper: #f3efe8;
-  --landing-muted: #6b6560;
-  --landing-accent: #e85d04;
+  --background: #f1f1f0;
+  --surface: #ffffff;
+  --elevated: #ffffff;
+  --foreground: #111315;
+  --muted: #555a5d;
+  --primary: #111315;
+  --primary-foreground: #ffffff;
+  --border: #d9dadb;
+  --hover: #e5e6e6;
+  --accent: #1678b8;
+  --link: #e85d04;
+  --link-hover: #d45303;
+  --link-soft: #ffe0c2;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-hover: var(--hover);
+  --color-accent: var(--accent);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-link-soft: var(--link-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-syne);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: #111315;
+  --surface: #1b1e20;
+  --elevated: #292d30;
+  --foreground: #f1f1f0;
+  --muted: #aeb4b6;
+  --primary: #f1f1f0;
+  --primary-foreground: #111315;
+  --border: #383d40;
+  --hover: #292d30;
+  --accent: #1678b8;
+  --link: #e85d04;
+  --link-hover: #ff8a3d;
+  --link-soft: #ffe0c2;
+  color-scheme: dark;
 }
 
 body {
@@ -31,6 +62,12 @@ body {
 }
 
 @layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--border);
+  }
+
   a[href],
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -50,4 +87,10 @@ body {
   .font-display {
     font-family: var(--font-display), var(--font-geist-sans), sans-serif;
   }
+}
+
+*,
+*::before,
+*::after {
+  border-radius: 0;
 }

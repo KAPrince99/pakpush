@@ -23,16 +23,16 @@ export function ModelCard({ model, compact = false }: ModelCardProps) {
       aria-label={`Select ${model.name}`}
       onClick={() => setSelectedModelId(model.id)}
       className={cn(
-        "group cursor-pointer overflow-hidden rounded-lg border bg-white text-left transition-all dark:bg-zinc-950",
+        "group cursor-pointer overflow-hidden rounded-lg border bg-surface text-left transition-all ",
         compact ? "rounded-lg" : "rounded-xl",
         isSelected
-          ? "border-zinc-900 ring-2 ring-zinc-900 dark:border-zinc-100 dark:ring-zinc-100"
-          : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600",
+          ? "border-accent ring-2 ring-accent"
+          : "border-border hover:border-foreground/25",
       )}
     >
       <div
         className={cn(
-          "relative bg-zinc-100 dark:bg-zinc-900",
+          "relative bg-hover ",
           compact ? "h-28 sm:h-32 md:h-36 lg:h-40" : "aspect-[3/4]",
         )}
       >
@@ -46,13 +46,13 @@ export function ModelCard({ model, compact = false }: ModelCardProps) {
       </div>
       <div
         className={cn(
-          "border-t border-zinc-200 dark:border-zinc-800",
+          "border-t border-border ",
           compact ? "px-2 py-2" : "p-3",
         )}
       >
         <p
           className={cn(
-            "truncate text-sm font-medium text-zinc-900 dark:text-zinc-100",
+            "truncate text-sm font-medium text-foreground ",
           )}
         >
           {model.name}

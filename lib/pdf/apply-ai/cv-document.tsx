@@ -18,12 +18,15 @@ import type { ApplyTailoredCv } from "@/schemas/apply-ai/tailored-cv.schema";
 
 Font.registerHyphenationCallback((word) => [word]);
 
+const bodyFont = "Helvetica";
+const boldFont = "Helvetica-Bold";
+
 const styles = StyleSheet.create({
   page: {
     color: "#111111",
-    fontFamily: "Helvetica",
+    fontFamily: bodyFont,
     fontSize: 10,
-    lineHeight: 1.2,
+    lineHeight: 1.25,
     paddingBottom: 24,
     paddingHorizontal: 36,
     paddingTop: 24,
@@ -37,7 +40,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   name: {
-    fontFamily: "Helvetica-Bold",
+    fontFamily: boldFont,
     fontSize: 16,
     letterSpacing: 0.5,
     lineHeight: 1.12,
@@ -60,36 +63,39 @@ const styles = StyleSheet.create({
     textDecoration: "none",
   },
   section: {
-    marginTop: 7,
+    marginTop: 8,
   },
   sectionTitle: {
     borderBottomColor: "#111111",
     borderBottomWidth: 0.7,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: boldFont,
     fontSize: 9.5,
     letterSpacing: 0.8,
     marginBottom: 3,
     paddingBottom: 1,
     textTransform: "uppercase",
   },
-  summary: {
-    textAlign: "justify",
-  },
+  summary: {},
   row: {
     alignItems: "flex-start",
     flexDirection: "row",
-    justifyContent: "space-between",
   },
-  roleTitle: {
+  titleWrap: {
     flexGrow: 1,
     flexShrink: 1,
-    fontFamily: "Helvetica-Bold",
+    paddingRight: 12,
+  },
+  roleTitle: {
+    fontFamily: boldFont,
     fontSize: 10,
-    paddingRight: 10,
+  },
+  dateWrap: {
+    flexGrow: 0,
+    flexShrink: 0,
+    width: 108,
   },
   dates: {
     color: "#333333",
-    flexShrink: 0,
     fontSize: 9,
     textAlign: "right",
   },
@@ -99,14 +105,14 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   item: {
-    marginBottom: 4,
+    marginBottom: 5,
   },
   bullets: {
     marginTop: 1,
   },
   bulletRow: {
     flexDirection: "row",
-    marginBottom: 1,
+    marginBottom: 1.5,
     paddingLeft: 2,
   },
   bulletMark: {
@@ -117,15 +123,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   skillRow: {
-    marginBottom: 1,
+    marginBottom: 1.5,
   },
   skillCategory: {
-    fontFamily: "Helvetica-Bold",
+    fontFamily: boldFont,
     fontSize: 9,
   },
   skillNames: {
     fontSize: 9,
-    lineHeight: 1.2,
   },
 });
 
@@ -147,11 +152,15 @@ function Section({
 function HeadingRow({ title, dates }: { title: string; dates: string }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.roleTitle}>{title}</Text>
+      <View style={styles.titleWrap}>
+        <Text style={styles.roleTitle}>{title}</Text>
+      </View>
       {dates ? (
-        <Text style={styles.dates} wrap={false}>
-          {dates}
-        </Text>
+        <View style={styles.dateWrap}>
+          <Text style={styles.dates} wrap={false}>
+            {dates}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -278,16 +287,21 @@ export function ApplyAiCvDocument({ cv }: { cv: ApplyTailoredCv }) {
 
         {cv.education.length > 0 ? (
           <Section title="Education">
-            {cv.education.map((item) => (
-              <View key={item.id} style={styles.item}>
-                <HeadingRow
-                  title={[item.degree, item.field, item.institution]
-                    .filter(Boolean)
-                    .join(", ")}
-                  dates={formatCvYearRange(item.startDate, item.endDate)}
-                />
-              </View>
-            ))}
+            {cv.education.map((item) => {
+              const degree = [item.degree, item.field].filter(Boolean).join(", ");
+
+              return (
+                <View key={item.id} style={styles.item}>
+                  <HeadingRow
+                    title={degree || item.institution}
+                    dates={formatCvYearRange(item.startDate, item.endDate)}
+                  />
+                  {degree && item.institution ? (
+                    <Text style={styles.muted}>{item.institution}</Text>
+                  ) : null}
+                </View>
+              );
+            })}
           </Section>
         ) : null}
 

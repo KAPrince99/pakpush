@@ -14,7 +14,7 @@ export function ReferenceStepIndicator() {
   return (
     <nav
       aria-label="Reference studio steps"
-      className="border-b border-zinc-200 bg-zinc-50/80 dark:border-zinc-800 dark:bg-zinc-950/80"
+      className="border-b border-border bg-background/80"
     >
       <ol className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:gap-3 sm:px-6">
         {REFERENCE_STEPS.map((step, index) => {
@@ -30,16 +30,16 @@ export function ReferenceStepIndicator() {
                 className={cn(
                   "flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
                   isActive
-                    ? "border-zinc-900 bg-white shadow-sm dark:border-zinc-100 dark:bg-zinc-900"
-                    : "border-transparent bg-transparent hover:border-zinc-200 hover:bg-white dark:hover:border-zinc-800 dark:hover:bg-zinc-900",
+                    ? "border-accent bg-surface shadow-sm"
+                    : "border-transparent bg-transparent hover:border-border hover:bg-surface",
                 )}
               >
                 <span
                   className={cn(
                     "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
                     isActive
-                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                      : "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-hover text-muted",
                   )}
                 >
                   {stepNumber}
@@ -48,7 +48,7 @@ export function ReferenceStepIndicator() {
                   <span className="block text-sm font-medium">
                     {step.label}
                   </span>
-                  <span className="hidden truncate text-xs text-zinc-500 dark:text-zinc-400 xl:block">
+                  <span className="hidden truncate text-xs text-muted xl:block">
                     {step.description}
                   </span>
                 </span>

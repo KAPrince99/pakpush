@@ -150,14 +150,14 @@ export function ModelGenerationUploadZone({
         className={cn(
           "rounded-xl border border-dashed px-6 py-12 text-center transition-colors",
           isDragging
-            ? "border-zinc-900 bg-zinc-100 dark:border-zinc-100 dark:bg-zinc-900"
-            : "border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/50",
+            ? "border-accent bg-hover"
+            : "border-border bg-hover",
         )}
       >
-        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <p className="text-sm font-medium text-foreground">
           Drag and drop portrait photos
         </p>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="mt-1 text-xs text-muted">
           Up to {MODEL_GENERATION_MAX_SOURCE_PHOTOS} photos of the same person —
           JPG, PNG, WebP, AVIF, or JFIF up to 10MB each
         </p>
