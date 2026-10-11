@@ -123,8 +123,14 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
           {app.description}
         </p>
         {isLive ? (
-          <p className="pt-1 text-sm font-medium text-foreground">
-            Open studio →
+          <p className="w-fit pt-1 text-sm font-medium text-foreground transition-colors group-hover:text-link">
+            Open studio
+            <span
+              aria-hidden
+              className="ml-1 inline-block -rotate-45 transition-transform duration-200 group-hover:rotate-0"
+            >
+              →
+            </span>
           </p>
         ) : null}
       </div>
