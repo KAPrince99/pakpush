@@ -16,9 +16,9 @@ function readQuery(searchParams: { get: (key: string) => string | null }) {
 
 const TOOL_TABS = [
   { id: "all", label: "All tools" },
-  { id: "image", label: "Image tools" },
-  { id: "video", label: "Video tools" },
-  { id: "career", label: "Career tools" },
+  { id: "image", label: "Image lab" },
+  { id: "video", label: "Video lab" },
+  { id: "career", label: "Career lab" },
 ] as const;
 
 type ToolTab = (typeof TOOL_TABS)[number]["id"];
@@ -65,10 +65,10 @@ export function AppsPage() {
   const hasMatches = generationApps.length > 0 || careerApps.length > 0;
 
   return (
-    <div className="flex min-h-0 flex-1 bg-background">
+    <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
       <AppsSidebar />
 
-      <main className="min-w-0 flex-1 overflow-y-auto px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:pt-6">
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:pt-6">
         <div className="mx-auto max-w-6xl space-y-10">
           <div className="space-y-2">
             <div>
@@ -92,7 +92,7 @@ export function AppsPage() {
             <div
               role="tablist"
               aria-label="Tool types"
-              className="flex gap-1 overflow-x-auto"
+              className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:gap-1.5 [&::-webkit-scrollbar]:hidden"
             >
               {TOOL_TABS.map((item) => {
                 const isActive = tab === item.id;
@@ -105,7 +105,7 @@ export function AppsPage() {
                     aria-selected={isActive}
                     onClick={() => setTab(item.id)}
                     className={cn(
-                      "shrink-0 cursor-pointer border px-4 py-2.5 text-base font-medium transition-colors sm:px-5 sm:py-3 sm:text-lg",
+                      "shrink-0 cursor-pointer whitespace-nowrap border px-2 py-2 text-center text-sm font-medium transition-colors sm:px-4 sm:py-2.5 sm:text-base",
                       isActive
                         ? "border-link bg-link-soft text-link"
                         : "border-transparent text-foreground hover:bg-hover",

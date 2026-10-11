@@ -17,7 +17,7 @@ export function AppHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-border bg-surface">
+    <header className="sticky top-0 z-20 shrink-0 border-b border-border bg-surface">
       <div className="flex w-full items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-4 lg:gap-16 xl:gap-24">
         <div className="flex shrink-0 items-center">
           <Link
@@ -39,9 +39,7 @@ export function AppHeader() {
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-medium transition-colors sm:px-3",
-                  isActive
-                    ? "bg-hover text-link"
-                    : "text-foreground hover:bg-hover",
+                  isActive ? " text-link" : "text-foreground ",
                 )}
               >
                 {item.label}

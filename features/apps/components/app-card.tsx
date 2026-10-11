@@ -110,13 +110,13 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
   }
 
   const toolContent = (
-    <div className="flex gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors sm:p-5">
+    <div className="flex gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors sm:p-5 lg:gap-5 lg:p-6">
       <AppThumbnail
         app={app}
-        className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24"
+        className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24 lg:h-32 lg:w-32"
       />
-      <div className="min-w-0 flex-1 space-y-1.5 self-center">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
+      <div className="min-w-0 flex-1 space-y-1.5 self-center lg:space-y-2">
+        <h2 className="text-base font-semibold tracking-tight text-foreground lg:text-lg">
           {app.title}
         </h2>
         <p className="text-sm leading-relaxed text-muted">

@@ -61,8 +61,8 @@ export function AppsSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden w-56 shrink-0 border-r border-border bg-surface lg:block">
-      <div className="sticky top-0 space-y-6 px-4 py-6">
+    <aside className="hidden min-h-0 w-56 shrink-0 overflow-y-auto overscroll-y-contain border-r border-border bg-surface lg:block">
+      <div className="space-y-6 px-4 py-6">
         <div>
           <p className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-link">
             Generation tools
