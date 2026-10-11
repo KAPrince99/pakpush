@@ -114,14 +114,14 @@ export function AppsSidebar() {
     <aside className="hidden min-h-0 w-72 shrink-0 overflow-y-auto overscroll-y-contain border-r border-border bg-surface lg:block">
       <div className="space-y-6 px-4 py-6">
         <div>
-          <p className="mb-3 px-2 text-lg font-semibold uppercase tracking-[0.16em] text-link">
-            Generation tools
+          <p className="mb-3 px-2 text-sm font-semibold uppercase tracking-[0.14em] text-link">
+            Image lab
           </p>
           <AppNavList apps={GENERATION_APPS} pathname={pathname} />
         </div>
         <div>
-          <p className="mb-3 px-2 text-lg font-semibold uppercase tracking-[0.16em] text-link">
-            Career tools
+          <p className="mb-3 px-2 text-sm font-semibold uppercase tracking-[0.14em] text-link">
+            Career lab
           </p>
           <AppNavList apps={CAREER_APPS} pathname={pathname} />
         </div>

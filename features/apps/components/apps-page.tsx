@@ -21,7 +21,7 @@ type ToolTab = (typeof TOOL_TABS)[number]["id"];
 const TAB_SWITCH_MS = 300;
 
 const sectionTitleClass =
-  "font-display text-base font-bold uppercase leading-tight tracking-[0.12em] text-link sm:text-lg sm:tracking-[0.14em] md:text-xl lg:text-2xl lg:tracking-[0.16em]";
+  "font-display text-sm font-bold uppercase leading-tight tracking-[0.12em] text-link sm:text-base sm:tracking-[0.14em] md:text-lg lg:text-xl lg:tracking-[0.16em]";
 
 function ToolResults({
   tab,
@@ -50,7 +50,7 @@ function ToolResults({
               arrivalClassFor("generation-title"),
             )}
           >
-            Generation tools
+            Image lab
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {generationApps.map((app) => (
@@ -67,7 +67,7 @@ function ToolResults({
           <h2
             className={cn(sectionTitleClass, arrivalClassFor("career-title"))}
           >
-            Career tools
+            Career lab
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {careerApps.map((app) => (
@@ -83,7 +83,9 @@ function ToolResults({
         <p
           className={cn("text-base text-foreground", arrivalClassFor("empty"))}
         >
-          No tools match
+          {tab === "video" && query.trim().length === 0
+            ? "Video lab is coming Soon"
+            : "No tools match"}
         </p>
       )}
     </div>

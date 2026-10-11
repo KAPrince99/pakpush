@@ -116,11 +116,11 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
         </h2>
         <p className="text-sm leading-relaxed text-muted">{app.description}</p>
         {isLive ? (
-          <p className="w-fit pt-1 text-sm font-medium text-foreground transition-colors group-hover:text-link">
-            Open studio
+          <p className="mt-2 inline-flex w-fit items-center gap-1.5 border border-foreground px-3 py-1.5 text-sm font-medium text-foreground transition-colors group-hover:border-link group-hover:text-link">
+            Try Now
             <span
               aria-hidden
-              className="ml-1 inline-block -rotate-45 transition-transform duration-200 group-hover:rotate-0"
+              className="inline-block -rotate-45 transition-transform duration-200 group-hover:rotate-0"
             >
               →
             </span>
