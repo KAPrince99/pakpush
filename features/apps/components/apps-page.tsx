@@ -44,7 +44,12 @@ function ToolResults({
     <div className="space-y-10">
       {generationApps.length > 0 ? (
         <section className="space-y-5">
-          <h2 className={cn(sectionTitleClass, arrivalClassFor("generation-title"))}>
+          <h2
+            className={cn(
+              sectionTitleClass,
+              arrivalClassFor("generation-title"),
+            )}
+          >
             Generation tools
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -59,7 +64,9 @@ function ToolResults({
 
       {careerApps.length > 0 ? (
         <section className="space-y-5">
-          <h2 className={cn(sectionTitleClass, arrivalClassFor("career-title"))}>
+          <h2
+            className={cn(sectionTitleClass, arrivalClassFor("career-title"))}
+          >
             Career tools
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -73,7 +80,9 @@ function ToolResults({
       ) : null}
 
       {hasMatches ? null : (
-        <p className={cn("text-base text-foreground", arrivalClassFor("empty"))}>
+        <p
+          className={cn("text-base text-foreground", arrivalClassFor("empty"))}
+        >
           No tools match
         </p>
       )}
@@ -260,7 +269,7 @@ export function AppsPage() {
                     aria-selected={isActive}
                     onClick={() => selectTab(item.id)}
                     className={cn(
-                      "relative z-10 shrink-0 cursor-pointer whitespace-nowrap border px-2 py-2 text-center text-sm font-medium transition-colors duration-300 sm:px-4 sm:py-2.5 sm:text-base",
+                      "relative z-10 shrink-0 cursor-pointer whitespace-nowrap border px-2 py-1 text-center text-sm font-medium transition-colors duration-300 sm:px-4 sm:py-1 sm:text-base",
                       isActive
                         ? "border-link text-link"
                         : "border-transparent text-foreground hover:bg-hover",
