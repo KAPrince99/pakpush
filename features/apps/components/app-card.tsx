@@ -20,12 +20,7 @@ function AppThumbnail({
 
   if (fit === "contain" && app.thumbnailSrc) {
     return (
-      <div
-        className={cn(
-          "relative overflow-hidden bg-hover",
-          className,
-        )}
-      >
+      <div className={cn("relative overflow-hidden bg-hover", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={app.thumbnailSrc}
@@ -119,9 +114,7 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
         <h2 className="text-base font-semibold tracking-tight text-foreground lg:text-lg">
           {app.title}
         </h2>
-        <p className="text-sm leading-relaxed text-muted">
-          {app.description}
-        </p>
+        <p className="text-sm leading-relaxed text-muted">{app.description}</p>
         {isLive ? (
           <p className="w-fit pt-1 text-sm font-medium text-foreground transition-colors group-hover:text-link">
             Open studio
