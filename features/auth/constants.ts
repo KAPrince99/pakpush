@@ -9,6 +9,7 @@ export const APP_ROUTES = {
   models: "/models",
   reference: "/reference",
   campaign: "/campaign",
+  outfit: "/outfit",
 } as const;
 
 export const AUTH_ROUTES = {
@@ -30,6 +31,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   APP_ROUTES.models,
   APP_ROUTES.reference,
   APP_ROUTES.campaign,
+  APP_ROUTES.outfit,
 ] as const;
 
 export function isPublicRoute(pathname: string) {
@@ -39,9 +41,7 @@ export function isPublicRoute(pathname: string) {
 }
 
 export function isProtectedRoute(pathname: string) {
-  return PROTECTED_ROUTE_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix),
-  );
+  return PROTECTED_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
 export function applyAiCvPath(id: string) {

@@ -20,6 +20,20 @@ export type AppCatalogItem = {
 
 export const APPS_CATALOG: AppCatalogItem[] = [
   {
+    id: "outfit-reference",
+    title: "Outfit Reference",
+    description:
+      "Lock a fashion photo’s scene and dress the person in your garments.",
+    href: APP_ROUTES.outfit,
+    status: "live",
+    category: "generation",
+    medium: "image",
+    featured: true,
+    accentClassName: "from-stone-500 to-stone-800",
+    thumbnailSrc: "/models/Zola.png",
+    thumbnailAlt: "Model in a white turtleneck ready for outfit reference",
+  },
+  {
     id: "virtual-try-on",
     title: "Virtual Try-On",
     description:
