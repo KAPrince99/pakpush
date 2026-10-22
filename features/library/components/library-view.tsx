@@ -19,8 +19,8 @@ function LibraryEmptyState() {
         No generations yet
       </h2>
       <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
-        Completed try-ons and studio portraits will appear here. Open an app to
-        create your first one.
+        Completed try-ons, portraits, and outfit looks will appear here. Open an
+        app to create your first one.
       </p>
       <Link href={APP_ROUTES.apps} className="mt-6">
         <Button>Go to Apps</Button>
@@ -183,7 +183,7 @@ export function LibraryView() {
           <p className="mt-1 text-sm text-muted">
             {selectionActive
               ? `${selectedItems.length} selected`
-              : "Your completed try-ons and model portraits."}
+              : "Your completed try-ons, portraits, and outfit looks."}
           </p>
         </div>
 

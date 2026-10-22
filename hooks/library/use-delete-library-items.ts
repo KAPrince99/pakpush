@@ -8,6 +8,7 @@ import {
 import { deleteCampaignGenerationAction } from "@/actions/campaign-generations/delete-campaign-generation";
 import { deleteGenerationAction } from "@/actions/generations/delete-generation";
 import { deleteModelGenerationAction } from "@/actions/model-generations/delete-model-generation";
+import { deleteOutfitGenerationAction } from "@/actions/outfit-generations/delete-outfit-generation";
 import { deleteReferenceGenerationAction } from "@/actions/reference-generations/delete-reference-generation";
 import type { LibraryItem } from "@/features/library/types";
 import {
@@ -15,6 +16,7 @@ import {
   generationKeys,
   libraryKeys,
   modelGenerationKeys,
+  outfitGenerationKeys,
   referenceGenerationKeys,
 } from "@/lib/query/keys";
 
@@ -26,7 +28,9 @@ async function deleteLibraryItem(item: LibraryItem) {
         ? await deleteModelGenerationAction(item.id)
         : item.kind === "reference"
           ? await deleteReferenceGenerationAction(item.id)
-          : await deleteCampaignGenerationAction(item.id);
+          : item.kind === "campaign"
+            ? await deleteCampaignGenerationAction(item.id)
+            : await deleteOutfitGenerationAction(item.id);
 
   if (!result.success) {
     throw new Error(result.error.message);
@@ -59,8 +63,15 @@ function removeItemQueries(queryClient: QueryClient, item: LibraryItem) {
     return;
   }
 
+  if (item.kind === "campaign") {
+    queryClient.removeQueries({
+      queryKey: campaignGenerationKeys.detail(item.id),
+    });
+    return;
+  }
+
   queryClient.removeQueries({
-    queryKey: campaignGenerationKeys.detail(item.id),
+    queryKey: outfitGenerationKeys.detail(item.id),
   });
 }
 

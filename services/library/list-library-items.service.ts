@@ -8,10 +8,12 @@ import type {
 import { listCompletedGenerationsForUser } from "@/services/generations/generation.service";
 import { listCompletedModelGenerationsForUser } from "@/services/model-generations/model-generation.service";
 import { listCompletedCampaignGenerationsForUser } from "@/services/campaign-generations/campaign-generation.service";
+import { listCompletedOutfitGenerationsForUser } from "@/services/outfit-generations/outfit-generation.service";
 import { listCompletedReferenceGenerationsForUser } from "@/services/reference-generations/reference-generation.service";
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
+import type { OutfitGeneration } from "@/types/outfit-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
 /** Matches schema max for public library list endpoints. */
@@ -76,6 +78,21 @@ function toCampaignItem(generation: CampaignGeneration): LibraryItem | null {
   };
 }
 
+function toOutfitItem(generation: OutfitGeneration): LibraryItem | null {
+  if (!generation.output_url || !generation.reference_image_url) {
+    return null;
+  }
+
+  return {
+    kind: "outfit",
+    id: generation.id,
+    created_at: generation.created_at,
+    output_url: generation.output_url,
+    reference_image_url: generation.reference_image_url,
+    generation,
+  };
+}
+
 async function collectOffsetPages<T>(
   take: number,
   fetchPage: (limit: number, offset: number) => Promise<T[]>,
@@ -100,7 +117,7 @@ async function collectOffsetPages<T>(
 }
 
 /**
- * Merges try-on, model, reference, and campaign generations into one timeline.
+ * Merges try-on, model, reference, campaign, and outfit generations into one timeline.
  * Fetches the first (offset + limit + 1) from each table — any item in the
  * global top K must appear in the top K of its own table.
  *
@@ -114,39 +131,47 @@ export async function listLibraryItemsForUser(
   const { limit, offset } = listLibraryGenerationsSchema.parse(options);
   const take = offset + limit + 1;
 
-  const [tryOnRows, modelRows, referenceRows, campaignRows] = await Promise.all([
-    collectOffsetPages(take, async (pageLimit, pageOffset) => {
-      const page = await listCompletedGenerationsForUser(userId, {
-        limit: pageLimit,
-        offset: pageOffset,
-      });
-      return page.items;
-    }),
-    collectOffsetPages(take, (pageLimit, pageOffset) =>
-      listCompletedModelGenerationsForUser(userId, {
-        limit: pageLimit,
-        offset: pageOffset,
+  const [tryOnRows, modelRows, referenceRows, campaignRows, outfitRows] =
+    await Promise.all([
+      collectOffsetPages(take, async (pageLimit, pageOffset) => {
+        const page = await listCompletedGenerationsForUser(userId, {
+          limit: pageLimit,
+          offset: pageOffset,
+        });
+        return page.items;
       }),
-    ),
-    collectOffsetPages(take, (pageLimit, pageOffset) =>
-      listCompletedReferenceGenerationsForUser(userId, {
-        limit: pageLimit,
-        offset: pageOffset,
-      }),
-    ),
-    collectOffsetPages(take, (pageLimit, pageOffset) =>
-      listCompletedCampaignGenerationsForUser(userId, {
-        limit: pageLimit,
-        offset: pageOffset,
-      }),
-    ),
-  ]);
+      collectOffsetPages(take, (pageLimit, pageOffset) =>
+        listCompletedModelGenerationsForUser(userId, {
+          limit: pageLimit,
+          offset: pageOffset,
+        }),
+      ),
+      collectOffsetPages(take, (pageLimit, pageOffset) =>
+        listCompletedReferenceGenerationsForUser(userId, {
+          limit: pageLimit,
+          offset: pageOffset,
+        }),
+      ),
+      collectOffsetPages(take, (pageLimit, pageOffset) =>
+        listCompletedCampaignGenerationsForUser(userId, {
+          limit: pageLimit,
+          offset: pageOffset,
+        }),
+      ),
+      collectOffsetPages(take, (pageLimit, pageOffset) =>
+        listCompletedOutfitGenerationsForUser(userId, {
+          limit: pageLimit,
+          offset: pageOffset,
+        }),
+      ),
+    ]);
 
   const merged = [
     ...tryOnRows.map(toTryOnItem),
     ...modelRows.map(toModelItem),
     ...referenceRows.map(toReferenceItem),
     ...campaignRows.map(toCampaignItem),
+    ...outfitRows.map(toOutfitItem),
   ]
     .filter((item): item is LibraryItem => item !== null)
     .sort(

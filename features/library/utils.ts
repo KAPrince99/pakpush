@@ -90,6 +90,65 @@ export function getGenerationProductImage(
   );
 }
 
+type OptionalModelRefLike = {
+  model_source: ModelSource | null;
+  model_ref: string | null;
+  model_image_url: string | null;
+};
+
+export function getOptionalGenerationModelName(
+  generation: OptionalModelRefLike,
+): string | null {
+  if (
+    !generation.model_source ||
+    !generation.model_ref ||
+    !generation.model_image_url
+  ) {
+    return null;
+  }
+
+  return getGenerationModelName({
+    model_source: generation.model_source,
+    model_ref: generation.model_ref,
+    model_image_url: generation.model_image_url,
+  });
+}
+
+export function getOptionalGenerationModelImage(
+  generation: OptionalModelRefLike,
+): string | null {
+  if (
+    !generation.model_source ||
+    !generation.model_ref ||
+    !generation.model_image_url
+  ) {
+    return null;
+  }
+
+  return getGenerationModelImage({
+    model_source: generation.model_source,
+    model_ref: generation.model_ref,
+    model_image_url: generation.model_image_url,
+  });
+}
+
+export function getOutfitGarmentSummary(generation: {
+  top_front_url: string | null;
+  bottom_front_url: string | null;
+}): string {
+  const parts: string[] = [];
+
+  if (generation.top_front_url) {
+    parts.push("Top");
+  }
+
+  if (generation.bottom_front_url) {
+    parts.push("Bottom");
+  }
+
+  return parts.join(" \u00b7 ");
+}
+
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",

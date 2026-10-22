@@ -3,20 +3,31 @@
 import { Button } from "@/components/ui/button";
 import { OutfitGarmentSlot } from "@/features/outfit-reference/components/outfit-garment-slot";
 import { OutfitModelPanel } from "@/features/outfit-reference/components/outfit-model-panel";
+import { getOutfitProgressMessage } from "@/features/outfit-reference/constants";
 import {
   selectCanGenerate,
   useOutfitReferenceStore,
 } from "@/features/outfit-reference/store/outfit-reference-store";
+import { useOutfitStudioGenerate } from "@/hooks/outfit-generations/use-outfit-studio-generate";
 
 export function OutfitControls() {
   const canGenerate = useOutfitReferenceStore(selectCanGenerate);
+  const {
+    activeGeneration,
+    canStart,
+    error,
+    isGenerating,
+    retryActiveGeneration,
+    startGeneration,
+  } = useOutfitStudioGenerate();
 
-  function onGenerate() {
-    if (!canGenerate) {
-      return;
-    }
-    // The generation pipeline is a later workstream.
-  }
+  const helperText = activeGeneration
+    ? getOutfitProgressMessage(activeGeneration.status, activeGeneration.stage)
+    : isGenerating
+      ? getOutfitProgressMessage("pending", "preparing")
+      : canGenerate
+        ? "Ready to generate"
+        : "Add a photo and confirm a top or bottom.";
 
   return (
     <>
@@ -38,15 +49,24 @@ export function OutfitControls() {
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border p-4 sm:p-5">
-        <p className="text-xs text-muted">
-          {canGenerate
-            ? "Ready to generate"
-            : "Add a photo and confirm a top or bottom."}
-        </p>
-        <Button type="button" disabled={!canGenerate} onClick={onGenerate}>
+        <p className="min-w-0 text-xs text-muted">{helperText}</p>
+        <Button
+          type="button"
+          disabled={!canStart}
+          onClick={
+            activeGeneration?.status === "failed"
+              ? retryActiveGeneration
+              : startGeneration
+          }
+        >
           Generate
         </Button>
       </div>
+      {error ? (
+        <p className="px-4 pb-4 text-xs text-red-600 sm:px-5 dark:text-red-400">
+          {error.message}
+        </p>
+      ) : null}
     </>
   );
 }

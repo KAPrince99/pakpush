@@ -280,6 +280,77 @@ export type Database = {
           },
         ];
       };
+      outfit_reference_generations: {
+        Row: {
+          id: string;
+          user_id: string;
+          reference_image_url: string | null;
+          model_ref: string | null;
+          model_source: Database["public"]["Enums"]["model_source"] | null;
+          model_image_url: string | null;
+          top_front_url: string | null;
+          top_back_url: string | null;
+          bottom_front_url: string | null;
+          bottom_back_url: string | null;
+          status: Database["public"]["Enums"]["generation_status"];
+          stage: Database["public"]["Enums"]["outfit_generation_stage"];
+          output_url: string | null;
+          error: string | null;
+          error_code: Database["public"]["Enums"]["outfit_generation_error_code"] | null;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          reference_image_url?: string | null;
+          model_ref?: string | null;
+          model_source?: Database["public"]["Enums"]["model_source"] | null;
+          model_image_url?: string | null;
+          top_front_url?: string | null;
+          top_back_url?: string | null;
+          bottom_front_url?: string | null;
+          bottom_back_url?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          stage?: Database["public"]["Enums"]["outfit_generation_stage"];
+          output_url?: string | null;
+          error?: string | null;
+          error_code?: Database["public"]["Enums"]["outfit_generation_error_code"] | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          reference_image_url?: string | null;
+          model_ref?: string | null;
+          model_source?: Database["public"]["Enums"]["model_source"] | null;
+          model_image_url?: string | null;
+          top_front_url?: string | null;
+          top_back_url?: string | null;
+          bottom_front_url?: string | null;
+          bottom_back_url?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          stage?: Database["public"]["Enums"]["outfit_generation_stage"];
+          output_url?: string | null;
+          error?: string | null;
+          error_code?: Database["public"]["Enums"]["outfit_generation_error_code"] | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "outfit_reference_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       apply_cvs: {
         Row: {
           id: string;
@@ -386,6 +457,14 @@ export type Database = {
     Enums: {
       generation_status: "pending" | "processing" | "completed" | "failed";
       model_source: "preset" | "upload";
+      outfit_generation_stage: "preparing" | "generating" | "saving";
+      outfit_generation_error_code:
+        | "validation"
+        | "upload"
+        | "prompt"
+        | "provider"
+        | "save"
+        | "network";
     };
     CompositeTypes: Record<string, never>;
   };

@@ -35,6 +35,12 @@ export const campaignGenerationKeys = {
     [...campaignGenerationKeys.all, "detail", generationId] as const,
 };
 
+export const outfitGenerationKeys = {
+  all: ["outfit-generations"] as const,
+  detail: (generationId: string) =>
+    [...outfitGenerationKeys.all, "detail", generationId] as const,
+};
+
 export const libraryKeys = {
   all: ["library"] as const,
   list: () => [...libraryKeys.all, "list"] as const,

@@ -6,6 +6,8 @@ import {
   getCampaignProductName,
   getGenerationModelName,
   getGenerationProductName,
+  getOptionalGenerationModelName,
+  getOutfitGarmentSummary,
 } from "@/features/library/utils";
 import type { LibraryItem } from "@/features/library/types";
 import { cn } from "@/lib/utils";
@@ -87,6 +89,26 @@ function getCardCopy(item: LibraryItem) {
       imageAlt: `${productName} campaign shot`,
       title: productName,
       subtitle: `Glasses Campaign${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "outfit") {
+    const modelName = getOptionalGenerationModelName(item.generation);
+    const garments = getOutfitGarmentSummary(item.generation);
+    const details = [
+      "Outfit Reference",
+      modelName,
+      garments || null,
+    ]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: "View outfit look",
+      selectLabel: "outfit look",
+      imageAlt: "Generated outfit look",
+      title: "Outfit",
+      subtitle: `${details}${dateSuffix}`,
     };
   }
 

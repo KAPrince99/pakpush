@@ -15,11 +15,14 @@ import {
   getGenerationModelName,
   getGenerationProductImage,
   getGenerationProductName,
+  getOptionalGenerationModelImage,
+  getOptionalGenerationModelName,
 } from "@/features/library/utils";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 import { useDeleteCampaignGeneration } from "@/hooks/campaign-generations/use-delete-campaign-generation";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
+import { useDeleteOutfitGeneration } from "@/hooks/outfit-generations/use-delete-outfit-generation";
 import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-delete-reference-generation";
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
@@ -32,6 +35,7 @@ import { USER_MODEL_NAME_MAX_LENGTH } from "@/schemas/user-models/user-model.sch
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
+import type { OutfitGeneration } from "@/types/outfit-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
 function buildDownloadFilename(label: string, url: string): string {
@@ -748,6 +752,162 @@ function CampaignDetailContent({
   );
 }
 
+function OutfitDetailContent({
+  generation,
+}: {
+  generation: OutfitGeneration;
+}) {
+  const router = useRouter();
+  const deleteOutfitGeneration = useDeleteOutfitGeneration();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+  const modelName = getOptionalGenerationModelName(generation);
+  const modelImage = getOptionalGenerationModelImage(generation);
+  const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
+
+  function handleConfirmDelete() {
+    deleteOutfitGeneration.mutate(generation.id, {
+      onSuccess: () => {
+        router.push(APP_ROUTES.library);
+      },
+    });
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
+        {outputUrl ? (
+          <Image
+            src={outputUrl}
+            alt="Generated outfit look"
+            fill
+            sizes="(min-width: 1024px) 60vw, 100vw"
+            className="object-contain"
+            priority
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
+            This generation has no output image.
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            Outfit Reference
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">Outfit</h1>
+          {createdAt ? (
+            <p className="mt-1 text-sm text-muted">Generated {createdAt}</p>
+          ) : null}
+        </div>
+
+        <div className="space-y-4">
+          <LibraryAssetRow
+            src={generation.reference_image_url}
+            label="Photo"
+            name="Reference photo"
+          />
+          {modelName ? (
+            <LibraryAssetRow
+              src={modelImage}
+              label="Model"
+              name={modelName}
+              detail={
+                generation.model_source === "upload"
+                  ? "Uploaded model"
+                  : "Preset model"
+              }
+            />
+          ) : null}
+          {generation.top_front_url ? (
+            <LibraryAssetRow
+              src={generation.top_front_url}
+              label="Top"
+              name="Front"
+            />
+          ) : null}
+          {generation.top_back_url ? (
+            <LibraryAssetRow
+              src={generation.top_back_url}
+              label="Top"
+              name="Back"
+            />
+          ) : null}
+          {generation.bottom_front_url ? (
+            <LibraryAssetRow
+              src={generation.bottom_front_url}
+              label="Bottom"
+              name="Front"
+            />
+          ) : null}
+          {generation.bottom_back_url ? (
+            <LibraryAssetRow
+              src={generation.bottom_back_url}
+              label="Bottom"
+              name="Back"
+            />
+          ) : null}
+        </div>
+
+        <div className="mt-auto space-y-2">
+          <Link
+            href={APP_ROUTES.outfit}
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          >
+            Open Outfit Reference
+          </Link>
+          {outputUrl ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(outputUrl, buildDownloadFilename("outfit", outputUrl))
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Delete generation
+          </Button>
+        </div>
+      </aside>
+
+      {isConfirmingDelete ? (
+        <DeleteConfirmDialog
+          isDeleting={deleteOutfitGeneration.isPending}
+          error={
+            deleteOutfitGeneration.isError
+              ? "Unable to delete this generation. Please try again."
+              : null
+          }
+          onCancel={() => {
+            if (!deleteOutfitGeneration.isPending) {
+              deleteOutfitGeneration.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
     return <ModelDetailContent generation={item.generation} />;
@@ -759,6 +919,10 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
 
   if (item.kind === "campaign") {
     return <CampaignDetailContent generation={item.generation} />;
+  }
+
+  if (item.kind === "outfit") {
+    return <OutfitDetailContent generation={item.generation} />;
   }
 
   return <TryOnDetailContent generation={item.generation} />;
