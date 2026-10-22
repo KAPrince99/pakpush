@@ -1,10 +1,9 @@
 import "server-only";
 
-import { createElement } from "react";
-import { renderToBuffer } from "@react-pdf/renderer";
 import { AppError, logServerError } from "@/lib/errors";
 import { ApplyAiCvDocument } from "@/lib/pdf/apply-ai/cv-document";
 import { applyCvFileName } from "@/lib/pdf/apply-ai/format";
+import { renderPdfToBuffer } from "@/lib/pdf/apply-ai/render-pdf";
 import type {
   ApplyCvPdfResult,
   ApplyTailoredCv,
@@ -14,7 +13,7 @@ export async function renderApplyCvPdf(
   cv: ApplyTailoredCv,
 ): Promise<ApplyCvPdfResult> {
   try {
-    const buffer = await renderToBuffer(createElement(ApplyAiCvDocument, { cv }));
+    const buffer = await renderPdfToBuffer(ApplyAiCvDocument, { cv });
 
     return {
       fileName: applyCvFileName(cv),

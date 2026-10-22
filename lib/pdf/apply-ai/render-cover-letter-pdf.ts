@@ -1,22 +1,21 @@
 import "server-only";
 
-import { createElement } from "react";
-import { renderToBuffer } from "@react-pdf/renderer";
 import { AppError, logServerError } from "@/lib/errors";
 import {
   ApplyAiCoverLetterDocument,
   type ApplyCoverLetter,
 } from "@/lib/pdf/apply-ai/cover-letter-document";
 import { applyCoverLetterFileName } from "@/lib/pdf/apply-ai/format";
+import { renderPdfToBuffer } from "@/lib/pdf/apply-ai/render-pdf";
 import type { ApplyCvPdfResult } from "@/schemas/apply-ai/tailored-cv.schema";
 
 export async function renderApplyCoverLetterPdf(
   letter: ApplyCoverLetter,
 ): Promise<ApplyCvPdfResult> {
   try {
-    const buffer = await renderToBuffer(
-      createElement(ApplyAiCoverLetterDocument, { letter }),
-    );
+    const buffer = await renderPdfToBuffer(ApplyAiCoverLetterDocument, {
+      letter,
+    });
 
     return {
       fileName: applyCoverLetterFileName(letter),
