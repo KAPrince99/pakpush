@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
+import { AppNewTag } from "@/features/apps/components/app-new-tag";
 import {
   CAREER_APPS,
   GENERATION_APPS,
@@ -95,11 +96,12 @@ function AppNavList({
             href={app.href}
             onMouseEnter={() => setHoveredId(app.id)}
             className={cn(
-              "relative px-3 py-2 text-base font-medium transition-colors duration-300",
+              "relative flex items-center justify-between px-3 py-2 text-base font-medium transition-colors duration-300",
               isActive ? "text-link" : "text-foreground",
             )}
           >
-            {app.title}
+            <span className="truncate">{app.title}</span>
+            {app.isNew ? <AppNewTag className="ml-2" /> : null}
           </Link>
         );
       })}

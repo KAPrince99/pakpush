@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppNewTag } from "@/features/apps/components/app-new-tag";
 import type { AppCatalogItem } from "@/features/apps/constants";
 import { cn } from "@/lib/utils";
 
@@ -72,9 +73,12 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
         <AppThumbnail app={app} fit="contain" className="w-full" />
         <div className="flex flex-1 flex-col gap-3 border-t border-border p-5 sm:p-6">
           <div className="space-y-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
-              {app.title}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="min-w-0 truncate text-xl font-semibold tracking-tight text-foreground">
+                {app.title}
+              </h2>
+              {app.isNew ? <AppNewTag /> : null}
+            </div>
             <p className="text-sm leading-relaxed text-muted">
               {app.description}
             </p>
@@ -111,9 +115,12 @@ export function AppCard({ app, variant = "tool" }: AppCardProps) {
         className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24 lg:h-32 lg:w-32"
       />
       <div className="min-w-0 flex-1 space-y-1.5 self-center lg:space-y-2">
-        <h2 className="text-base font-semibold tracking-tight text-foreground lg:text-lg">
-          {app.title}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-base font-semibold tracking-tight text-foreground lg:text-lg">
+            {app.title}
+          </h2>
+          {app.isNew ? <AppNewTag /> : null}
+        </div>
         <p className="text-sm leading-relaxed text-muted">{app.description}</p>
         {isLive ? (
           <p className="mt-2 inline-flex w-fit items-center gap-1.5 border border-foreground px-3 py-1.5 text-sm font-medium text-foreground transition-colors group-hover:border-link group-hover:text-link">

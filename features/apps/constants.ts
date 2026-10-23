@@ -13,6 +13,7 @@ export type AppCatalogItem = {
   category: AppCategory;
   medium?: ToolMedium;
   featured?: boolean;
+  isNew?: boolean;
   accentClassName: string;
   thumbnailSrc?: string;
   thumbnailAlt?: string;
@@ -29,6 +30,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     category: "generation",
     medium: "image",
     featured: true,
+    isNew: true,
     accentClassName: "from-stone-500 to-stone-800",
     thumbnailSrc: "/models/Zola.png",
     thumbnailAlt: "Model in a white turtleneck ready for outfit reference",
