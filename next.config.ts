@@ -6,7 +6,11 @@ const supabaseHostname = supabaseUrl
   : undefined;
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["unpdf", "@react-pdf/renderer"],
+  serverExternalPackages: ["unpdf", "@react-pdf/renderer", "sharp"],
+  // sharp 0.35's libvips .so is loaded via dlopen and is missed by Next 16.2 file tracing.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/@img/sharp-libvips-linux-x64/**"],
+  },
   experimental: {
     serverActions: {
       // Model gen can send up to 4 × 10MB identity photos; reference up to 2.
