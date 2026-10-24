@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { APP_ROUTES } from "@/features/auth/constants";
+import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import {
   formatGenerationDate,
   getCampaignProductName,
   getGenerationModelName,
   getGenerationProductName,
   getOptionalGenerationModelName,
-  getOutfitGarmentSummary,
+  getImageReferenceGarmentSummary,
 } from "@/features/library/utils";
 import type { LibraryItem } from "@/features/library/types";
 import { cn } from "@/lib/utils";
@@ -21,20 +23,7 @@ type LibraryCardProps = {
 
 function CheckIcon() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className="h-3.5 w-3.5"
-    >
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <Check aria-hidden="true" strokeWidth={1.8} className="h-3.5 w-3.5" />
   );
 }
 
@@ -92,11 +81,11 @@ function getCardCopy(item: LibraryItem) {
     };
   }
 
-  if (item.kind === "outfit") {
+  if (item.kind === "image-reference") {
     const modelName = getOptionalGenerationModelName(item.generation);
-    const garments = getOutfitGarmentSummary(item.generation);
+    const garments = getImageReferenceGarmentSummary(item.generation);
     const details = [
-      "Outfit Reference",
+      IMAGE_REFERENCE_LAB_LABEL,
       modelName,
       garments || null,
     ]
@@ -104,10 +93,10 @@ function getCardCopy(item: LibraryItem) {
       .join(" \u00b7 ");
 
     return {
-      ariaLabel: "View outfit look",
-      selectLabel: "outfit look",
-      imageAlt: "Generated outfit look",
-      title: "Outfit",
+      ariaLabel: `View ${IMAGE_REFERENCE_LAB_LABEL}`,
+      selectLabel: IMAGE_REFERENCE_LAB_LABEL,
+      imageAlt: `Generated ${IMAGE_REFERENCE_LAB_LABEL}`,
+      title: IMAGE_REFERENCE_LAB_LABEL,
       subtitle: `${details}${dateSuffix}`,
     };
   }

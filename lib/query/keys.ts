@@ -35,10 +35,10 @@ export const campaignGenerationKeys = {
     [...campaignGenerationKeys.all, "detail", generationId] as const,
 };
 
-export const outfitGenerationKeys = {
-  all: ["outfit-generations"] as const,
+export const imageReferenceGenerationKeys = {
+  all: ["image-reference-generations"] as const,
   detail: (generationId: string) =>
-    [...outfitGenerationKeys.all, "detail", generationId] as const,
+    [...imageReferenceGenerationKeys.all, "detail", generationId] as const,
 };
 
 export const libraryKeys = {

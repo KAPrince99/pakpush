@@ -1,10 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
-import { useMockOutfitStudioGenerate } from "@/tests/outfitReference/helpers/generateHook";
+import { useMockImageReferenceStudioGenerate } from "@/tests/imageReference/helpers/generateHook";
+import { useMockUpdateProjectName } from "@/tests/imageReference/helpers/renameHook";
 
 declare global {
   // eslint-disable-next-line no-var
-  var __useMockOutfitStudioGenerate: typeof useMockOutfitStudioGenerate;
+  var __useMockImageReferenceStudioGenerate: typeof useMockImageReferenceStudioGenerate;
+  // eslint-disable-next-line no-var
+  var __useMockUpdateProjectName: typeof useMockUpdateProjectName;
 }
 
 vi.mock("next/image", () => ({
@@ -14,9 +17,15 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-vi.mock("@/hooks/outfit-generations/use-outfit-studio-generate", () => ({
-  useOutfitStudioGenerate() {
-    return globalThis.__useMockOutfitStudioGenerate();
+vi.mock("@/hooks/image-reference-generations/use-image-reference-studio-generate", () => ({
+  useImageReferenceStudioGenerate() {
+    return globalThis.__useMockImageReferenceStudioGenerate();
+  },
+}));
+
+vi.mock("@/hooks/projects/use-update-project-name", () => ({
+  useUpdateProjectName() {
+    return globalThis.__useMockUpdateProjectName();
   },
 }));
 
@@ -28,4 +37,5 @@ vi.mock("@/hooks/use-download-image", () => ({
   }),
 }));
 
-globalThis.__useMockOutfitStudioGenerate = useMockOutfitStudioGenerate;
+globalThis.__useMockImageReferenceStudioGenerate = useMockImageReferenceStudioGenerate;
+globalThis.__useMockUpdateProjectName = useMockUpdateProjectName;

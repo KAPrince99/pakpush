@@ -9,7 +9,7 @@ export const APP_ROUTES = {
   models: "/models",
   reference: "/reference",
   campaign: "/campaign",
-  outfit: "/outfit",
+  imageReference: "/image-reference",
 } as const;
 
 export const AUTH_ROUTES = {
@@ -31,7 +31,8 @@ export const PROTECTED_ROUTE_PREFIXES = [
   APP_ROUTES.models,
   APP_ROUTES.reference,
   APP_ROUTES.campaign,
-  APP_ROUTES.outfit,
+  APP_ROUTES.imageReference,
+  "/outfit",
 ] as const;
 
 export function isPublicRoute(pathname: string) {

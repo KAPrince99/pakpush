@@ -1,0 +1,258 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ImageReferenceControls } from "@/features/image-reference/components/image-reference-controls";
+import { ImageReferenceWorkspace } from "@/features/image-reference/components/image-reference-workspace";
+import { ImageReferenceResultsCanvas } from "@/features/image-reference/components/image-reference-results-canvas";
+import { ImageReferenceSessionItems } from "@/features/image-reference/components/image-reference-session-items";
+import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
+import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
+import {
+  createImageReferenceGeneration,
+  createUploadedGarment,
+  createUploadedPhoto,
+} from "@/tests/imageReference/helpers/fixtures";
+import {
+  retryActiveGeneration,
+  setMockActiveGeneration,
+} from "@/tests/imageReference/helpers/generateHook";
+import { updateProjectNameMutate } from "@/tests/imageReference/helpers/renameHook";
+
+function readyToGenerate() {
+  const store = useImageReferenceStore.getState();
+  store.setReference(createUploadedPhoto("reference.jpg"));
+  store.setGarmentFront("top", createUploadedGarment("top.jpg", true));
+}
+
+describe("image reference studio tabs", () => {
+  beforeEach(() => {
+    useImageReferenceStore.getState().resetSession();
+    setMockActiveGeneration(null);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("starts on Studio and can switch to Results", () => {
+    render(<ImageReferenceStudioToolbar />);
+
+    const studio = screen.getByRole("tab", { name: /studio/i });
+    const results = screen.getByRole("tab", { name: /results/i });
+
+    expect(studio).toHaveAttribute("aria-selected", "true");
+    expect(results).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(results);
+
+    expect(results).toHaveAttribute("aria-selected", "true");
+    expect(studio).toHaveAttribute("aria-selected", "false");
+    expect(useImageReferenceStore.getState().view).toBe("results");
+  });
+
+  it("shows the photo canvas in Studio and the empty results pane in Results", () => {
+    render(<ImageReferenceWorkspace />);
+
+    expect(screen.getByText("Upload reference")).toBeInTheDocument();
+    expect(screen.queryByText("No result yet")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /results/i }));
+
+    expect(screen.getByText("No result yet")).toBeInTheDocument();
+    expect(screen.queryByText("Upload reference")).not.toBeInTheDocument();
+  });
+});
+
+describe("ImageReferenceControls", () => {
+  beforeEach(() => {
+    useImageReferenceStore.getState().resetSession();
+    setMockActiveGeneration(null);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("keeps Generate disabled until a photo and a confirmed garment are ready", () => {
+    render(<ImageReferenceControls />);
+    const generate = () => screen.getByRole("button", { name: "Generate" });
+
+    expect(generate()).toBeDisabled();
+    expect(
+      screen.getByText("Add a photo and confirm a top or bottom."),
+    ).toBeInTheDocument();
+
+    act(() => {
+      readyToGenerate();
+    });
+
+    expect(generate()).toBeEnabled();
+    expect(screen.getByText("Ready to generate")).toBeInTheDocument();
+  });
+});
+
+describe("ImageReferenceResultsCanvas", () => {
+  beforeEach(() => {
+    useImageReferenceStore.getState().resetSession();
+    setMockActiveGeneration(null);
+    retryActiveGeneration.mockClear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("shows status copy for each generation stage", () => {
+    const cases = [
+      {
+        generation: createImageReferenceGeneration({
+          status: "pending",
+          stage: "preparing",
+        }),
+        copy: "Getting things ready",
+      },
+      {
+        generation: createImageReferenceGeneration({
+          status: "processing",
+          stage: "generating",
+        }),
+        copy: "Bringing your look to life",
+      },
+      {
+        generation: createImageReferenceGeneration({
+          status: "processing",
+          stage: "saving",
+        }),
+        copy: "Almost there",
+      },
+      {
+        generation: createImageReferenceGeneration({
+          status: "completed",
+          stage: "saving",
+          output_url: "https://example.com/out.webp",
+        }),
+        copy: "Your images are ready",
+      },
+      {
+        generation: createImageReferenceGeneration({
+          status: "failed",
+          stage: "generating",
+          error: "Unable to generate image.",
+          error_code: "provider",
+        }),
+        copy: "Something went wrong. Please try again",
+      },
+    ] as const;
+
+    const { rerender } = render(<ImageReferenceResultsCanvas />);
+    expect(screen.getByText("No result yet")).toBeInTheDocument();
+
+    for (const { generation, copy } of cases) {
+      setMockActiveGeneration(generation);
+      rerender(<ImageReferenceResultsCanvas />);
+      expect(screen.getByText(copy)).toBeInTheDocument();
+    }
+  });
+
+  it("shows Try again on a failed job and retries when clicked", () => {
+    readyToGenerate();
+    setMockActiveGeneration(
+      createImageReferenceGeneration({
+        status: "failed",
+        stage: "generating",
+        error: "Unable to generate image.",
+        error_code: "provider",
+      }),
+    );
+
+    render(<ImageReferenceResultsCanvas />);
+
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(retry).toBeEnabled();
+
+    fireEvent.click(retry);
+    expect(retryActiveGeneration).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ImageReferenceSessionItems", () => {
+  beforeEach(() => {
+    useImageReferenceStore.getState().resetSession();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("lists confirmed garments and marks unconfirmed fronts", () => {
+    const empty = render(<ImageReferenceSessionItems />);
+
+    expect(screen.getByText("Items selected and uploaded")).toBeInTheDocument();
+    expect(screen.queryByText("Top front")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bottom front")).not.toBeInTheDocument();
+
+    empty.unmount();
+
+    const store = useImageReferenceStore.getState();
+    store.setReference(createUploadedPhoto("scene.jpg"));
+    store.setSelectedModelId("amani");
+    store.setGarmentFront("top", createUploadedGarment("shirt.jpg", true));
+    store.setGarmentBack("top", createUploadedPhoto("shirt-back.jpg"));
+    store.setGarmentFront("bottom", createUploadedGarment("pants.jpg"));
+
+    render(<ImageReferenceSessionItems />);
+
+    expect(screen.getByText("Photo")).toBeInTheDocument();
+    expect(screen.getByText("scene.jpg")).toBeInTheDocument();
+    expect(screen.getByText("Amani")).toBeInTheDocument();
+    expect(screen.getByText("Top front")).toBeInTheDocument();
+    expect(screen.getByText("shirt.jpg")).toBeInTheDocument();
+    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.getByText("Top back")).toBeInTheDocument();
+    expect(screen.getByText("Bottom front")).toBeInTheDocument();
+    expect(screen.getByText("pants.jpg")).toBeInTheDocument();
+    expect(screen.getByText("Not confirmed")).toBeInTheDocument();
+  });
+});
+
+describe("ImageReferenceProjectHeading", () => {
+  beforeEach(() => {
+    useImageReferenceStore.getState().resetSession();
+    updateProjectNameMutate.mockClear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("keeps a rename local until a project exists", () => {
+    render(<ImageReferenceStudioToolbar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename project" }));
+    fireEvent.change(screen.getByLabelText("Project name"), {
+      target: { value: "Look 1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save project name" }));
+
+    expect(useImageReferenceStore.getState().projectName).toBe("Look 1");
+    expect(updateProjectNameMutate).not.toHaveBeenCalled();
+  });
+
+  it("saves the rename on the project after generate", () => {
+    const projectId = "823bc8cc-d878-43ec-8b1f-d7c137f9a856";
+    useImageReferenceStore.getState().setProjectId(projectId);
+
+    render(<ImageReferenceStudioToolbar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename project" }));
+    fireEvent.change(screen.getByLabelText("Project name"), {
+      target: { value: "Look 1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save project name" }));
+
+    expect(updateProjectNameMutate).toHaveBeenCalledWith(
+      { projectId, name: "Look 1" },
+      expect.any(Object),
+    );
+    expect(useImageReferenceStore.getState().projectName).toBe("Project Name");
+  });
+});

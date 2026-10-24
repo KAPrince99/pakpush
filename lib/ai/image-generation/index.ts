@@ -11,7 +11,7 @@ export type {
   ImageGenerationProvider,
   ImageGenerationResult,
   ImageInput,
-  OutfitReferenceRequest,
+  ImageReferenceRequest,
   StudioPortraitRequest,
   TryOnRequest,
   TryOnResult,

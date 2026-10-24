@@ -132,7 +132,7 @@ export function getOptionalGenerationModelImage(
   });
 }
 
-export function getOutfitGarmentSummary(generation: {
+export function getImageReferenceGarmentSummary(generation: {
   top_front_url: string | null;
   bottom_front_url: string | null;
 }): string {

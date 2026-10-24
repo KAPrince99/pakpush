@@ -1,4 +1,5 @@
 import { APP_ROUTES } from "@/features/auth/constants";
+import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 
 export type AppStatus = "live" | "coming_soon";
 export type AppCategory = "generation" | "career";
@@ -21,11 +22,11 @@ export type AppCatalogItem = {
 
 export const APPS_CATALOG: AppCatalogItem[] = [
   {
-    id: "outfit-reference",
-    title: "Outfit Reference",
+    id: "image-reference",
+    title: IMAGE_REFERENCE_LAB_LABEL,
     description:
       "Lock a fashion photo’s scene and dress the person in your garments.",
-    href: APP_ROUTES.outfit,
+    href: APP_ROUTES.imageReference,
     status: "live",
     category: "generation",
     medium: "image",
@@ -33,7 +34,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     isNew: true,
     accentClassName: "from-stone-500 to-stone-800",
     thumbnailSrc: "/models/Zola.png",
-    thumbnailAlt: "Model in a white turtleneck ready for outfit reference",
+    thumbnailAlt: "Model in a white turtleneck ready for image reference",
   },
   {
     id: "virtual-try-on",

@@ -1,5 +1,6 @@
-import { OutfitReferenceWorkspace } from "@/features/outfit-reference";
+import { redirect } from "next/navigation";
+import { APP_ROUTES } from "@/features/auth/constants";
 
-export default function OutfitPage() {
-  return <OutfitReferenceWorkspace />;
+export default function OutfitRedirectPage() {
+  redirect(APP_ROUTES.imageReference);
 }

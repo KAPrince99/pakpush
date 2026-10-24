@@ -8,7 +8,7 @@ import {
 import { deleteCampaignGenerationAction } from "@/actions/campaign-generations/delete-campaign-generation";
 import { deleteGenerationAction } from "@/actions/generations/delete-generation";
 import { deleteModelGenerationAction } from "@/actions/model-generations/delete-model-generation";
-import { deleteOutfitGenerationAction } from "@/actions/outfit-generations/delete-outfit-generation";
+import { deleteImageReferenceGenerationAction } from "@/actions/image-reference-generations/delete-image-reference-generation";
 import { deleteReferenceGenerationAction } from "@/actions/reference-generations/delete-reference-generation";
 import type { LibraryItem } from "@/features/library/types";
 import {
@@ -16,7 +16,7 @@ import {
   generationKeys,
   libraryKeys,
   modelGenerationKeys,
-  outfitGenerationKeys,
+  imageReferenceGenerationKeys,
   referenceGenerationKeys,
 } from "@/lib/query/keys";
 
@@ -30,7 +30,7 @@ async function deleteLibraryItem(item: LibraryItem) {
           ? await deleteReferenceGenerationAction(item.id)
           : item.kind === "campaign"
             ? await deleteCampaignGenerationAction(item.id)
-            : await deleteOutfitGenerationAction(item.id);
+            : await deleteImageReferenceGenerationAction(item.id);
 
   if (!result.success) {
     throw new Error(result.error.message);
@@ -71,7 +71,7 @@ function removeItemQueries(queryClient: QueryClient, item: LibraryItem) {
   }
 
   queryClient.removeQueries({
-    queryKey: outfitGenerationKeys.detail(item.id),
+    queryKey: imageReferenceGenerationKeys.detail(item.id),
   });
 }
 

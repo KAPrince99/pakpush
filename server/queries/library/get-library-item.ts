@@ -4,7 +4,7 @@ import { modelGenerationIdSchema } from "@/schemas/model-generation/model-genera
 import { getModelGenerationById } from "@/services/model-generations";
 import { getGenerationById } from "@/services/generations";
 import { getCampaignGenerationById } from "@/services/campaign-generations";
-import { getOutfitGenerationById } from "@/services/outfit-generations";
+import { getImageReferenceGenerationById } from "@/services/image-reference-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
 import { syncCurrentUser } from "@/services/users/user.service";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
@@ -67,15 +67,15 @@ export async function getLibraryItemQuery(
     };
   }
 
-  if (kind === "outfit") {
-    const generation = await getOutfitGenerationById(parsedId, user.id);
+  if (kind === "image-reference") {
+    const generation = await getImageReferenceGenerationById(parsedId, user.id);
 
     if (!generation?.output_url || !generation.reference_image_url) {
-      throw new Error("Outfit generation not found.");
+      throw new Error("Image reference generation not found.");
     }
 
     return {
-      kind: "outfit",
+      kind: "image-reference",
       id: generation.id,
       created_at: generation.created_at,
       output_url: generation.output_url,

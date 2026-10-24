@@ -53,7 +53,7 @@ export type CampaignProductShotRequest = {
   sceneCompositePrompt: string;
 };
 
-export type OutfitReferenceRequest = {
+export type ImageReferenceRequest = {
   images: ImageInput[];
   prompt: string;
 };
@@ -77,7 +77,7 @@ export interface ImageGenerationProvider {
   generateCampaignProductShot(
     request: CampaignProductShotRequest,
   ): Promise<ImageGenerationResult>;
-  generateOutfitReference(
-    request: OutfitReferenceRequest,
+  generateImageReference(
+    request: ImageReferenceRequest,
   ): Promise<ImageGenerationResult>;
 }

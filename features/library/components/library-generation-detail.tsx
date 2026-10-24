@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
+import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
 import {
   formatGenerationDate,
@@ -22,7 +23,7 @@ import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 import { useDeleteCampaignGeneration } from "@/hooks/campaign-generations/use-delete-campaign-generation";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
-import { useDeleteOutfitGeneration } from "@/hooks/outfit-generations/use-delete-outfit-generation";
+import { useDeleteImageReferenceGeneration } from "@/hooks/image-reference-generations/use-delete-image-reference-generation";
 import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-delete-reference-generation";
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
@@ -35,7 +36,7 @@ import { USER_MODEL_NAME_MAX_LENGTH } from "@/schemas/user-models/user-model.sch
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
-import type { OutfitGeneration } from "@/types/outfit-generation";
+import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
 function buildDownloadFilename(label: string, url: string): string {
@@ -752,13 +753,13 @@ function CampaignDetailContent({
   );
 }
 
-function OutfitDetailContent({
+function ImageReferenceDetailContent({
   generation,
 }: {
-  generation: OutfitGeneration;
+  generation: ImageReferenceGeneration;
 }) {
   const router = useRouter();
-  const deleteOutfitGeneration = useDeleteOutfitGeneration();
+  const deleteImageReferenceGeneration = useDeleteImageReferenceGeneration();
   const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
@@ -768,7 +769,7 @@ function OutfitDetailContent({
   const outputUrl = generation.output_url;
 
   function handleConfirmDelete() {
-    deleteOutfitGeneration.mutate(generation.id, {
+    deleteImageReferenceGeneration.mutate(generation.id, {
       onSuccess: () => {
         router.push(APP_ROUTES.library);
       },
@@ -781,7 +782,7 @@ function OutfitDetailContent({
         {outputUrl ? (
           <Image
             src={outputUrl}
-            alt="Generated outfit look"
+            alt="Generated image reference"
             fill
             sizes="(min-width: 1024px) 60vw, 100vw"
             className="object-contain"
@@ -797,9 +798,11 @@ function OutfitDetailContent({
       <aside className="flex flex-col gap-6">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted">
-            Outfit Reference
+            {IMAGE_REFERENCE_LAB_LABEL}
           </p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight">Outfit</h1>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            {IMAGE_REFERENCE_LAB_LABEL}
+          </h1>
           {createdAt ? (
             <p className="mt-1 text-sm text-muted">Generated {createdAt}</p>
           ) : null}
@@ -855,17 +858,20 @@ function OutfitDetailContent({
 
         <div className="mt-auto space-y-2">
           <Link
-            href={APP_ROUTES.outfit}
+            href={APP_ROUTES.imageReference}
             className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
           >
-            Open Outfit Reference
+            Open {IMAGE_REFERENCE_LAB_LABEL}
           </Link>
           {outputUrl ? (
             <Button
               variant="secondary"
               className="w-full"
               onClick={() =>
-                download(outputUrl, buildDownloadFilename("outfit", outputUrl))
+                download(
+                  outputUrl,
+                  buildDownloadFilename("image-reference", outputUrl),
+                )
               }
               disabled={isDownloading}
             >
@@ -889,15 +895,15 @@ function OutfitDetailContent({
 
       {isConfirmingDelete ? (
         <DeleteConfirmDialog
-          isDeleting={deleteOutfitGeneration.isPending}
+          isDeleting={deleteImageReferenceGeneration.isPending}
           error={
-            deleteOutfitGeneration.isError
+            deleteImageReferenceGeneration.isError
               ? "Unable to delete this generation. Please try again."
               : null
           }
           onCancel={() => {
-            if (!deleteOutfitGeneration.isPending) {
-              deleteOutfitGeneration.reset();
+            if (!deleteImageReferenceGeneration.isPending) {
+              deleteImageReferenceGeneration.reset();
               setIsConfirmingDelete(false);
             }
           }}
@@ -921,8 +927,8 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
     return <CampaignDetailContent generation={item.generation} />;
   }
 
-  if (item.kind === "outfit") {
-    return <OutfitDetailContent generation={item.generation} />;
+  if (item.kind === "image-reference") {
+    return <ImageReferenceDetailContent generation={item.generation} />;
   }
 
   return <TryOnDetailContent generation={item.generation} />;

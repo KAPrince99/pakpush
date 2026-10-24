@@ -1,7 +1,7 @@
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
-import type { OutfitGeneration } from "@/types/outfit-generation";
+import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
 export type LibraryItemKind =
@@ -9,7 +9,7 @@ export type LibraryItemKind =
   | "model"
   | "reference"
   | "campaign"
-  | "outfit";
+  | "image-reference";
 
 export type LibraryTryOnItem = {
   kind: "try-on";
@@ -46,13 +46,13 @@ export type LibraryCampaignItem = {
   generation: CampaignGeneration;
 };
 
-export type LibraryOutfitItem = {
-  kind: "outfit";
+export type LibraryImageReferenceItem = {
+  kind: "image-reference";
   id: string;
   created_at: string;
   output_url: string;
   reference_image_url: string;
-  generation: OutfitGeneration;
+  generation: ImageReferenceGeneration;
 };
 
 export type LibraryItem =
@@ -60,7 +60,7 @@ export type LibraryItem =
   | LibraryModelItem
   | LibraryReferenceItem
   | LibraryCampaignItem
-  | LibraryOutfitItem;
+  | LibraryImageReferenceItem;
 
 export type LibraryItemsPage = {
   items: LibraryItem[];

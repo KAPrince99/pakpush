@@ -280,10 +280,46 @@ export type Database = {
           },
         ];
       };
-      outfit_reference_generations: {
+      projects: {
         Row: {
           id: string;
           user_id: string;
+          tool: Database["public"]["Enums"]["project_tool"];
+          name: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          tool: Database["public"]["Enums"]["project_tool"];
+          name: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          tool?: Database["public"]["Enums"]["project_tool"];
+          name?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      image_reference_generations: {
+        Row: {
+          id: string;
+          user_id: string;
+          project_id: string | null;
           reference_image_url: string | null;
           model_ref: string | null;
           model_source: Database["public"]["Enums"]["model_source"] | null;
@@ -293,10 +329,10 @@ export type Database = {
           bottom_front_url: string | null;
           bottom_back_url: string | null;
           status: Database["public"]["Enums"]["generation_status"];
-          stage: Database["public"]["Enums"]["outfit_generation_stage"];
+          stage: Database["public"]["Enums"]["image_reference_generation_stage"];
           output_url: string | null;
           error: string | null;
-          error_code: Database["public"]["Enums"]["outfit_generation_error_code"] | null;
+          error_code: Database["public"]["Enums"]["image_reference_generation_error_code"] | null;
           created_at: string;
           updated_at: string;
           completed_at: string | null;
@@ -304,6 +340,7 @@ export type Database = {
         Insert: {
           id?: string;
           user_id: string;
+          project_id?: string | null;
           reference_image_url?: string | null;
           model_ref?: string | null;
           model_source?: Database["public"]["Enums"]["model_source"] | null;
@@ -313,10 +350,10 @@ export type Database = {
           bottom_front_url?: string | null;
           bottom_back_url?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
-          stage?: Database["public"]["Enums"]["outfit_generation_stage"];
+          stage?: Database["public"]["Enums"]["image_reference_generation_stage"];
           output_url?: string | null;
           error?: string | null;
-          error_code?: Database["public"]["Enums"]["outfit_generation_error_code"] | null;
+          error_code?: Database["public"]["Enums"]["image_reference_generation_error_code"] | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -324,6 +361,7 @@ export type Database = {
         Update: {
           id?: string;
           user_id?: string;
+          project_id?: string | null;
           reference_image_url?: string | null;
           model_ref?: string | null;
           model_source?: Database["public"]["Enums"]["model_source"] | null;
@@ -333,20 +371,27 @@ export type Database = {
           bottom_front_url?: string | null;
           bottom_back_url?: string | null;
           status?: Database["public"]["Enums"]["generation_status"];
-          stage?: Database["public"]["Enums"]["outfit_generation_stage"];
+          stage?: Database["public"]["Enums"]["image_reference_generation_stage"];
           output_url?: string | null;
           error?: string | null;
-          error_code?: Database["public"]["Enums"]["outfit_generation_error_code"] | null;
+          error_code?: Database["public"]["Enums"]["image_reference_generation_error_code"] | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: "outfit_reference_generations_user_id_fkey";
+            foreignKeyName: "image_reference_generations_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "image_reference_generations_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
             referencedColumns: ["id"];
           },
         ];
@@ -457,8 +502,9 @@ export type Database = {
     Enums: {
       generation_status: "pending" | "processing" | "completed" | "failed";
       model_source: "preset" | "upload";
-      outfit_generation_stage: "preparing" | "generating" | "saving";
-      outfit_generation_error_code:
+      project_tool: "image_reference";
+      image_reference_generation_stage: "preparing" | "generating" | "saving";
+      image_reference_generation_error_code:
         | "validation"
         | "upload"
         | "prompt"

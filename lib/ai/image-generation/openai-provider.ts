@@ -9,7 +9,7 @@ import type {
   ImageGenerationProvider,
   ImageGenerationResult,
   ImageInput,
-  OutfitReferenceRequest,
+  ImageReferenceRequest,
   ReferenceTryOnRequest,
   StudioPortraitRequest,
   TryOnRequest,
@@ -385,17 +385,17 @@ export function createOpenAIProvider(): ImageGenerationProvider {
       });
     },
 
-    async generateOutfitReference(
-      request: OutfitReferenceRequest,
+    async generateImageReference(
+      request: ImageReferenceRequest,
     ): Promise<ImageGenerationResult> {
       if (request.images.length === 0) {
-        throw AppError.validation("At least one outfit image is required.");
+        throw AppError.validation("At least one image is required.");
       }
 
       return runImageEdit({
         images: request.images,
         prompt: request.prompt,
-        context: "openAIProvider.generateOutfitReference",
+        context: "openAIProvider.generateImageReference",
       });
     },
   };
