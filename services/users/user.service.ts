@@ -1,6 +1,6 @@
 import "server-only";
 
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { AppError, logServerError } from "@/lib/errors";
@@ -42,6 +42,43 @@ export async function getUserById(userId: string): Promise<User | null> {
   }
 
   return data;
+}
+
+async function getUserByClerkIdAdmin(clerkId: string): Promise<User | null> {
+  const supabase = createAdminSupabaseClient();
+
+  const { data, error } = await supabase
+    .from("users")
+    .select(USER_COLUMNS)
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+
+  if (error) {
+    logServerError(error, "userService.getUserByClerkIdAdmin");
+    throw new AppError("Unable to load user.", "INTERNAL", 500);
+  }
+
+  return data;
+}
+
+/**
+ * Prefer the Clerk session + the local users row so Server Actions do not
+ * call Clerk's Backend API (development instances rate-limit that quickly).
+ */
+export async function requireCurrentUser(): Promise<User> {
+  const { userId } = await auth();
+
+  if (!userId) {
+    throw AppError.unauthorized();
+  }
+
+  const existing = await getUserByClerkIdAdmin(userId);
+
+  if (existing) {
+    return existing;
+  }
+
+  return syncCurrentUser();
 }
 
 export async function syncCurrentUser(): Promise<User> {

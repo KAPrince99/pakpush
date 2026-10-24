@@ -7,7 +7,7 @@ import { APP_ROUTES } from "@/features/auth/constants";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
-import type { LibraryItem } from "@/features/library/types";
+import type { LibraryItem, LibraryItemsPage } from "@/features/library/types";
 import { getLibraryItemKey } from "@/features/library/utils";
 import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
@@ -94,7 +94,11 @@ function LibraryLoadMoreSentinel({
   );
 }
 
-export function LibraryView() {
+export function LibraryView({
+  initialPage,
+}: {
+  initialPage?: LibraryItemsPage;
+}) {
   const {
     data,
     isLoading,
@@ -103,7 +107,7 @@ export function LibraryView() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useLibraryItems();
+  } = useLibraryItems(initialPage);
   const deleteLibraryItems = useDeleteLibraryItems();
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);

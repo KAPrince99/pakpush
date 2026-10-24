@@ -6,14 +6,14 @@ import { getGenerationById } from "@/services/generations";
 import { getCampaignGenerationById } from "@/services/campaign-generations";
 import { getImageReferenceGenerationById } from "@/services/image-reference-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
-import { syncCurrentUser } from "@/services/users/user.service";
+import { requireCurrentUser } from "@/services/users/user.service";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 
 export async function getLibraryItemQuery(
   kind: LibraryItemKind,
   id: string,
 ): Promise<LibraryItem> {
-  const user = await syncCurrentUser();
+  const user = await requireCurrentUser();
   const parsedId = modelGenerationIdSchema.parse(id);
 
   if (kind === "model") {

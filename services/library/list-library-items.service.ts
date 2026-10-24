@@ -5,6 +5,7 @@ import type {
   LibraryItem,
   LibraryItemsPage,
 } from "@/features/library/types";
+import { logServerError } from "@/lib/errors";
 import { listCompletedGenerationsForUser } from "@/services/generations/generation.service";
 import { listCompletedModelGenerationsForUser } from "@/services/model-generations/model-generation.service";
 import { listCompletedCampaignGenerationsForUser } from "@/services/campaign-generations/campaign-generation.service";
@@ -116,6 +117,18 @@ async function collectOffsetPages<T>(
   return items;
 }
 
+async function loadLibrarySource<T>(
+  label: string,
+  load: () => Promise<T[]>,
+): Promise<T[]> {
+  try {
+    return await load();
+  } catch (error) {
+    logServerError(error, `listLibraryItemsForUser.${label}`);
+    return [];
+  }
+}
+
 /**
  * Merges try-on, model, reference, campaign, and image reference generations into one timeline.
  * Fetches the first (offset + limit + 1) from each table — any item in the
@@ -133,36 +146,46 @@ export async function listLibraryItemsForUser(
 
   const [tryOnRows, modelRows, referenceRows, campaignRows, imageReferenceRows] =
     await Promise.all([
-      collectOffsetPages(take, async (pageLimit, pageOffset) => {
-        const page = await listCompletedGenerationsForUser(userId, {
-          limit: pageLimit,
-          offset: pageOffset,
-        });
-        return page.items;
-      }),
-      collectOffsetPages(take, (pageLimit, pageOffset) =>
-        listCompletedModelGenerationsForUser(userId, {
-          limit: pageLimit,
-          offset: pageOffset,
+      loadLibrarySource("tryOn", () =>
+        collectOffsetPages(take, async (pageLimit, pageOffset) => {
+          const page = await listCompletedGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          });
+          return page.items;
         }),
       ),
-      collectOffsetPages(take, (pageLimit, pageOffset) =>
-        listCompletedReferenceGenerationsForUser(userId, {
-          limit: pageLimit,
-          offset: pageOffset,
-        }),
+      loadLibrarySource("model", () =>
+        collectOffsetPages(take, (pageLimit, pageOffset) =>
+          listCompletedModelGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
+        ),
       ),
-      collectOffsetPages(take, (pageLimit, pageOffset) =>
-        listCompletedCampaignGenerationsForUser(userId, {
-          limit: pageLimit,
-          offset: pageOffset,
-        }),
+      loadLibrarySource("reference", () =>
+        collectOffsetPages(take, (pageLimit, pageOffset) =>
+          listCompletedReferenceGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
+        ),
       ),
-      collectOffsetPages(take, (pageLimit, pageOffset) =>
-        listCompletedImageReferenceGenerationsForUser(userId, {
-          limit: pageLimit,
-          offset: pageOffset,
-        }),
+      loadLibrarySource("campaign", () =>
+        collectOffsetPages(take, (pageLimit, pageOffset) =>
+          listCompletedCampaignGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
+        ),
+      ),
+      loadLibrarySource("imageReference", () =>
+        collectOffsetPages(take, (pageLimit, pageOffset) =>
+          listCompletedImageReferenceGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
+        ),
       ),
     ]);
 

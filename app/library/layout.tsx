@@ -1,12 +1,12 @@
 import { AppHeader } from "@/components/layout/app-header";
-import { syncCurrentUser } from "@/services/users/user.service";
+import { requireCurrentUser } from "@/services/users/user.service";
 
 export default async function LibraryLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await syncCurrentUser();
+  await requireCurrentUser();
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-hover">

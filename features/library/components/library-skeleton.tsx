@@ -1,4 +1,4 @@
-import { LIBRARY_PAGE_SIZE } from "@/hooks/library/use-library-items";
+import { LIBRARY_PAGE_SIZE } from "@/features/library/constants";
 
 export function LibrarySkeleton() {
   return (
