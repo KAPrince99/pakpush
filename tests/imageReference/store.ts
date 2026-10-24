@@ -117,6 +117,8 @@ describe("image reference store", () => {
     expect(next.activeGenerationId).toBeNull();
     expect(next.outputUrl).toBeNull();
     expect(next.changePrompt).toBe("");
+    expect(next.hasGeneratedResult).toBe(false);
+    expect(next.editorPanel).toBe("result");
     expect(next.projectName).toBe("Project Name");
     expect(next.projectId).toBeNull();
     expect(canGenerate()).toBe(false);

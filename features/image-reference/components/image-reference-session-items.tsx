@@ -3,8 +3,10 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useImageReferenceMockGenerate } from "@/features/image-reference/hooks/use-image-reference-mock-generate";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
+import { cn } from "@/lib/utils";
 
 export function ImageReferenceSessionItems() {
   const reference = useImageReferenceStore((state) => state.reference);
@@ -27,9 +29,28 @@ export function ImageReferenceSessionItems() {
   const clearGarmentBack = useImageReferenceStore(
     (state) => state.clearGarmentBack,
   );
+  const hasGeneratedResult = useImageReferenceStore(
+    (state) => state.hasGeneratedResult,
+  );
+  const editorPanel = useImageReferenceStore((state) => state.editorPanel);
+  const setEditorPanel = useImageReferenceStore(
+    (state) => state.setEditorPanel,
+  );
+  const { isGenerating } = useImageReferenceMockGenerate();
+  const showEdit = hasGeneratedResult && editorPanel === "result";
+
+  function editSettings() {
+    setEditorPanel("settings");
+  }
 
   return (
-    <div className="space-y-3 p-4 sm:p-5">
+    <div
+      aria-busy={isGenerating}
+      className={cn(
+        "space-y-3 p-4 sm:p-5",
+        isGenerating && "pointer-events-none opacity-50",
+      )}
+    >
       <p className="text-sm font-medium text-foreground">
         Items selected and uploaded
       </p>
@@ -38,6 +59,7 @@ export function ImageReferenceSessionItems() {
           label="Photo"
           name={reference.fileName}
           detail="Scene lock"
+          action={showEdit ? "edit" : "clear"}
           image={
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -46,6 +68,7 @@ export function ImageReferenceSessionItems() {
               className="h-full w-full object-contain p-1"
             />
           }
+          onEdit={editSettings}
           onClear={clearReference}
         />
       ) : null}
@@ -56,6 +79,7 @@ export function ImageReferenceSessionItems() {
           detail={
             activeModel.source === "upload" ? "Custom upload" : "Preset model"
           }
+          action={showEdit ? "edit" : "clear"}
           image={
             activeModel.source === "upload" ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -74,6 +98,7 @@ export function ImageReferenceSessionItems() {
               />
             )
           }
+          onEdit={editSettings}
           onClear={clearSelectedModel}
         />
       ) : null}
@@ -82,6 +107,7 @@ export function ImageReferenceSessionItems() {
           label="Top front"
           name={top.front.fileName}
           detail={top.front.confirmed ? "Ready" : "Not confirmed"}
+          action={showEdit ? "edit" : "clear"}
           image={
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -90,6 +116,7 @@ export function ImageReferenceSessionItems() {
               className="h-full w-full object-contain p-1"
             />
           }
+          onEdit={editSettings}
           onClear={() => clearGarmentFront("top")}
         />
       ) : null}
@@ -98,6 +125,7 @@ export function ImageReferenceSessionItems() {
           label="Top back"
           name={top.back.fileName}
           detail="Optional"
+          action={showEdit ? "edit" : "clear"}
           image={
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -106,6 +134,7 @@ export function ImageReferenceSessionItems() {
               className="h-full w-full object-contain p-1"
             />
           }
+          onEdit={editSettings}
           onClear={() => clearGarmentBack("top")}
         />
       ) : null}
@@ -114,6 +143,7 @@ export function ImageReferenceSessionItems() {
           label="Bottom front"
           name={bottom.front.fileName}
           detail={bottom.front.confirmed ? "Ready" : "Not confirmed"}
+          action={showEdit ? "edit" : "clear"}
           image={
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -122,6 +152,7 @@ export function ImageReferenceSessionItems() {
               className="h-full w-full object-contain p-1"
             />
           }
+          onEdit={editSettings}
           onClear={() => clearGarmentFront("bottom")}
         />
       ) : null}
@@ -130,6 +161,7 @@ export function ImageReferenceSessionItems() {
           label="Bottom back"
           name={bottom.back.fileName}
           detail="Optional"
+          action={showEdit ? "edit" : "clear"}
           image={
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -138,6 +170,7 @@ export function ImageReferenceSessionItems() {
               className="h-full w-full object-contain p-1"
             />
           }
+          onEdit={editSettings}
           onClear={() => clearGarmentBack("bottom")}
         />
       ) : null}
@@ -150,12 +183,16 @@ function SelectionCard({
   name,
   detail,
   image,
+  action,
+  onEdit,
   onClear,
 }: {
   label: string;
   name: string;
   detail: string;
   image: ReactNode;
+  action: "edit" | "clear";
+  onEdit: () => void;
   onClear: () => void;
 }) {
   return (
@@ -170,8 +207,13 @@ function SelectionCard({
         <p className="truncate text-sm font-medium text-foreground">{name}</p>
         <p className="text-xs text-muted">{detail}</p>
       </div>
-      <Button variant="ghost" size="sm" onClick={onClear} className="shrink-0">
-        Clear
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={action === "edit" ? onEdit : onClear}
+        className="shrink-0"
+      >
+        {action === "edit" ? "Edit" : "Clear"}
       </Button>
     </div>
   );

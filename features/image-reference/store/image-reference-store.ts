@@ -3,12 +3,17 @@ import type { UploadedModel } from "@/features/models/types";
 import { hasActiveModel } from "@/features/models/get-active-model";
 import {
   DEFAULT_IMAGE_REFERENCE_VIEW,
+  DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL,
+  IMAGE_REFERENCE_MOCK_GENERATION_MS,
+  IMAGE_REFERENCE_MOCK_STAGE_MS,
   IMAGE_REFERENCE_SESSION_TITLE,
+  type ImageReferenceGenerationStage,
   type ImageReferenceView,
 } from "@/features/image-reference/constants";
 import type {
   GarmentKind,
   GarmentViews,
+  ImageReferenceEditorPanel,
   UploadedGarment,
   UploadedReference,
 } from "@/features/image-reference/types";
@@ -25,7 +30,13 @@ type ImageReferenceStore = {
   changePrompt: string;
   projectName: string;
   projectId: string | null;
+  mockGenerationStatus: "idle" | "processing" | "completed";
+  mockGenerationStage: ImageReferenceGenerationStage;
+  mockGenerationStartedAt: number | null;
+  hasGeneratedResult: boolean;
+  editorPanel: ImageReferenceEditorPanel;
   setView: (view: ImageReferenceView) => void;
+  setEditorPanel: (panel: ImageReferenceEditorPanel) => void;
   setReference: (reference: UploadedReference) => void;
   clearReference: () => void;
   setSelectedModelId: (modelId: string) => void;
@@ -41,6 +52,10 @@ type ImageReferenceStore = {
   setChangePrompt: (prompt: string) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
+  startMockGeneration: () => void;
+  setMockGenerationStage: (stage: ImageReferenceGenerationStage) => void;
+  completeMockGeneration: () => void;
+  cancelMockGeneration: () => void;
   resetSession: () => void;
 };
 
@@ -58,6 +73,16 @@ function emptyGarmentViews(): GarmentViews {
   return { front: null, back: null };
 }
 
+let mockGenerationTimerIds: ReturnType<typeof setTimeout>[] = [];
+
+function clearMockGenerationTimers() {
+  for (const timerId of mockGenerationTimerIds) {
+    clearTimeout(timerId);
+  }
+
+  mockGenerationTimerIds = [];
+}
+
 function createEmptySession() {
   return {
     view: DEFAULT_IMAGE_REFERENCE_VIEW,
@@ -71,13 +96,25 @@ function createEmptySession() {
     changePrompt: "",
     projectName: IMAGE_REFERENCE_SESSION_TITLE,
     projectId: null,
+    mockGenerationStatus: "idle" as const,
+    mockGenerationStage: "preparing" as const,
+    mockGenerationStartedAt: null,
+    hasGeneratedResult: false,
+    editorPanel: "result" as const,
   };
 }
 
 export const useImageReferenceStore = create<ImageReferenceStore>(
   (set, get) => ({
     ...createEmptySession(),
-    setView: (view) => set({ view }),
+    setView: (view) => {
+      if (get().mockGenerationStatus === "processing") {
+        return;
+      }
+
+      set({ view });
+    },
+    setEditorPanel: (panel) => set({ editorPanel: panel }),
     setReference: (reference) => {
       revokeBlobPreview(get().reference?.previewUrl);
       set({ reference });
@@ -151,7 +188,57 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
     setChangePrompt: (prompt) => set({ changePrompt: prompt }),
     setProjectName: (projectName) => set({ projectName }),
     setProjectId: (projectId) => set({ projectId }),
+    startMockGeneration: () => {
+      clearMockGenerationTimers();
+      set({
+        view: "results",
+        editorPanel: "result",
+        mockGenerationStatus: "processing",
+        mockGenerationStage: "preparing",
+        mockGenerationStartedAt: Date.now(),
+        outputUrl: null,
+      });
+
+      mockGenerationTimerIds = [
+        setTimeout(() => {
+          get().setMockGenerationStage("generating");
+        }, IMAGE_REFERENCE_MOCK_STAGE_MS.preparing),
+        setTimeout(() => {
+          get().setMockGenerationStage("saving");
+        }, IMAGE_REFERENCE_MOCK_STAGE_MS.preparing + IMAGE_REFERENCE_MOCK_STAGE_MS.generating),
+        setTimeout(() => {
+          get().completeMockGeneration();
+        }, IMAGE_REFERENCE_MOCK_GENERATION_MS),
+      ];
+    },
+    setMockGenerationStage: (stage) => set({ mockGenerationStage: stage }),
+    completeMockGeneration: () => {
+      clearMockGenerationTimers();
+      set({
+        mockGenerationStatus: "completed",
+        mockGenerationStage: "saving",
+        outputUrl: DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL,
+        hasGeneratedResult: true,
+      });
+    },
+    cancelMockGeneration: () => {
+      if (get().mockGenerationStatus !== "processing") {
+        return;
+      }
+
+      clearMockGenerationTimers();
+      const hadResult = get().hasGeneratedResult;
+      set({
+        mockGenerationStatus: hadResult ? "completed" : "idle",
+        mockGenerationStage: hadResult ? "saving" : "preparing",
+        mockGenerationStartedAt: null,
+        outputUrl: hadResult
+          ? DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL
+          : null,
+      });
+    },
     resetSession: () => {
+      clearMockGenerationTimers();
       const current = get();
       revokeBlobPreview(current.reference?.previewUrl);
       revokeBlobPreview(current.uploadedModel?.previewUrl);

@@ -10,8 +10,10 @@ import {
   IMAGE_REFERENCE_LAB_LABEL,
   IMAGE_REFERENCE_SESSION_TITLE,
 } from "@/features/image-reference/constants";
+import { useImageReferenceMockGenerate } from "@/features/image-reference/hooks/use-image-reference-mock-generate";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import { useUpdateProjectName } from "@/hooks/projects/use-update-project-name";
+import { cn } from "@/lib/utils";
 
 export function ImageReferenceProjectHeading() {
   const projectName = useImageReferenceStore((state) => state.projectName);
@@ -20,6 +22,7 @@ export function ImageReferenceProjectHeading() {
     (state) => state.setProjectName,
   );
   const renameProject = useUpdateProjectName();
+  const { isGenerating } = useImageReferenceMockGenerate();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(projectName);
   const [showInfo, setShowInfo] = useState(false);
@@ -42,7 +45,20 @@ export function ImageReferenceProjectHeading() {
     inputRef.current?.select();
   }, [isEditing]);
 
+  useEffect(() => {
+    if (!isGenerating || !isEditing) {
+      return;
+    }
+
+    setDraft(projectName);
+    setIsEditing(false);
+  }, [isGenerating, isEditing, projectName]);
+
   function startEditing() {
+    if (isGenerating) {
+      return;
+    }
+
     setDraft(projectName);
     setIsEditing(true);
   }
@@ -80,13 +96,23 @@ export function ImageReferenceProjectHeading() {
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 items-start gap-2">
-        <Link
-          href={APP_ROUTES.apps}
-          aria-label="Back to All Tools"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-hover"
-        >
-          <ArrowLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-        </Link>
+        {isGenerating ? (
+          <span
+            aria-label="Back to All Tools"
+            aria-disabled="true"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted opacity-50"
+          >
+            <ArrowLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+          </span>
+        ) : (
+          <Link
+            href={APP_ROUTES.apps}
+            aria-label="Back to All Tools"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-hover"
+          >
+            <ArrowLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+          </Link>
+        )}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p className="truncate text-base font-semibold leading-tight text-muted">
@@ -153,8 +179,14 @@ export function ImageReferenceProjectHeading() {
                 <button
                   type="button"
                   aria-label="Rename project"
+                  disabled={isGenerating}
                   onClick={startEditing}
-                  className="inline-flex shrink-0 cursor-pointer text-foreground transition-colors hover:text-muted"
+                  className={cn(
+                    "inline-flex shrink-0 text-foreground transition-colors hover:text-muted",
+                    isGenerating
+                      ? "cursor-not-allowed opacity-50"
+                      : "cursor-pointer",
+                  )}
                 >
                   <Pencil aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
                 </button>

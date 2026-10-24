@@ -33,11 +33,35 @@ export const IMAGE_REFERENCE_SESSION_TITLE = "Project Name";
 
 export const IMAGE_REFERENCE_SESSION_NEW_LABEL = "New project";
 
+export const IMAGE_REFERENCE_SHARE_LABEL = "Post to social";
+
+export const IMAGE_REFERENCE_CHANGE_PROMPT_MAX_LENGTH = 500;
+
+export const IMAGE_REFERENCE_NEXT_ACTIONS = [
+  "Flat lay",
+  "Wear glasses",
+  "Wear bag",
+  "Wear shoes",
+  "Wear jewelry",
+] as const;
+
+export const IMAGE_REFERENCE_EDIT_SETTINGS_LABEL = "Edit chosen settings";
+
+export const IMAGE_REFERENCE_BACK_TO_RESULT_LABEL = "Back to result";
+
 export const IMAGE_REFERENCE_POLL_INTERVAL_MS = 1000;
 
 export const DUMMY_IMAGE_REFERENCE_GENERATION_DELAY_MS = 800;
 
 export const DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL = "/dummy/front.jpeg";
+
+export const IMAGE_REFERENCE_MOCK_GENERATION_MS = 10_000;
+
+export const IMAGE_REFERENCE_MOCK_STAGE_MS = {
+  preparing: 2_000,
+  generating: 5_000,
+  saving: 3_000,
+} as const;
 
 export const IMAGE_REFERENCE_GENERATION_STAGES = [
   "preparing",

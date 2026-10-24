@@ -9,6 +9,8 @@ export type UploadedGarment = UploadedModel & {
 
 export type GarmentKind = "top" | "bottom";
 
+export type ImageReferenceEditorPanel = "result" | "settings";
+
 export type GarmentViews = {
   front: UploadedGarment | null;
   back: UploadedModel | null;
