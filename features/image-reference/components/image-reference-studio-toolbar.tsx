@@ -2,10 +2,12 @@
 
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BufferIcon } from "@/features/image-reference/components/buffer-icon";
 import { ImageReferenceProjectHeading } from "@/features/image-reference/components/image-reference-project-heading";
 import {
   IMAGE_REFERENCE_VIEWS,
   IMAGE_REFERENCE_SESSION_NEW_LABEL,
+  IMAGE_REFERENCE_SHARE_HOVER_LABEL,
   IMAGE_REFERENCE_SHARE_LABEL,
 } from "@/features/image-reference/constants";
 import { useImageReferenceMockGenerate } from "@/features/image-reference/hooks/use-image-reference-mock-generate";
@@ -112,14 +114,26 @@ export function ImageReferenceStudioToolbar() {
           <Button
             type="button"
             disabled={!hasResult}
+            aria-label={IMAGE_REFERENCE_SHARE_LABEL}
             className={
               hasResult
-                ? "bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
-                : "bg-hover text-muted"
+                ? "group/share gap-2 bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
+                : "gap-2 bg-hover text-muted"
             }
             onClick={shareResult}
           >
-            {IMAGE_REFERENCE_SHARE_LABEL}
+            <BufferIcon className="h-4 w-4 shrink-0" />
+            <span className="relative inline-grid justify-items-start overflow-hidden">
+              <span className="invisible col-start-1 row-start-1 whitespace-nowrap">
+                {IMAGE_REFERENCE_SHARE_LABEL}
+              </span>
+              <span className="col-start-1 row-start-1 whitespace-nowrap transition duration-300 ease-out group-hover/share:-translate-y-1.5 group-hover/share:opacity-0">
+                {IMAGE_REFERENCE_SHARE_LABEL}
+              </span>
+              <span className="col-start-1 row-start-1 translate-y-1.5 whitespace-nowrap opacity-0 transition duration-300 ease-out group-hover/share:translate-y-0 group-hover/share:opacity-100">
+                {IMAGE_REFERENCE_SHARE_HOVER_LABEL}
+              </span>
+            </span>
           </Button>
           <Button
             type="button"
@@ -138,7 +152,11 @@ export function ImageReferenceStudioToolbar() {
               download(outputUrl, "pakstudios-image-reference-mock.jpeg");
             }}
           >
-            <Download aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+            <Download
+              aria-hidden="true"
+              className="h-5 w-5"
+              strokeWidth={1.75}
+            />
           </Button>
         </div>
       </div>

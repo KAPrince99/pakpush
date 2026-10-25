@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/layout/app-header";
 import { syncCurrentUser } from "@/services/users/user.service";
 
-export default async function ReferenceLayout({
+export default async function AppsLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -9,9 +9,11 @@ export default async function ReferenceLayout({
   await syncCurrentUser();
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-hover">
+    <div className="flex h-dvh flex-col bg-surface">
       <AppHeader />
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {children}
+      </div>
     </div>
   );
 }

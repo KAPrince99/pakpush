@@ -14,7 +14,9 @@ import { cn } from "@/lib/utils";
 
 export function ImageReferenceControls() {
   const editorPanel = useImageReferenceStore((state) => state.editorPanel);
-  const setEditorPanel = useImageReferenceStore((state) => state.setEditorPanel);
+  const setEditorPanel = useImageReferenceStore(
+    (state) => state.setEditorPanel,
+  );
   const {
     canGenerate,
     canStart,

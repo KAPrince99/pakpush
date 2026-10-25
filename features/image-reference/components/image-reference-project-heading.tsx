@@ -102,7 +102,11 @@ export function ImageReferenceProjectHeading() {
             aria-disabled="true"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted opacity-50"
           >
-            <ArrowLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+            <ArrowLeft
+              aria-hidden="true"
+              className="h-5 w-5"
+              strokeWidth={1.75}
+            />
           </span>
         ) : (
           <Link
@@ -110,7 +114,11 @@ export function ImageReferenceProjectHeading() {
             aria-label="Back to All Tools"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-hover"
           >
-            <ArrowLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+            <ArrowLeft
+              aria-hidden="true"
+              className="h-5 w-5"
+              strokeWidth={1.75}
+            />
           </Link>
         )}
         <div className="min-w-0">
@@ -168,7 +176,11 @@ export function ImageReferenceProjectHeading() {
                   disabled={renameProject.isPending}
                   className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
+                  <Check
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                    strokeWidth={2.5}
+                  />
                 </button>
               </>
             ) : (
@@ -188,7 +200,11 @@ export function ImageReferenceProjectHeading() {
                       : "cursor-pointer",
                   )}
                 >
-                  <Pencil aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+                  <Pencil
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                    strokeWidth={1.75}
+                  />
                 </button>
               </>
             )}

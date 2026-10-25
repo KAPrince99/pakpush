@@ -35,6 +35,8 @@ export const IMAGE_REFERENCE_SESSION_NEW_LABEL = "New project";
 
 export const IMAGE_REFERENCE_SHARE_LABEL = "Post to social";
 
+export const IMAGE_REFERENCE_SHARE_HOVER_LABEL = "Buffer";
+
 export const IMAGE_REFERENCE_CHANGE_PROMPT_MAX_LENGTH = 500;
 
 export const IMAGE_REFERENCE_NEXT_ACTIONS = [

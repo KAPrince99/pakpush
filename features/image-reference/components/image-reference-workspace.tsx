@@ -21,7 +21,11 @@ export function ImageReferenceWorkspace() {
     <ImageReferenceStudioLayout
       left={<ImageReferenceSessionItems />}
       center={
-        view === "results" ? <ImageReferenceResultsCanvas /> : <ImageReferencePhotoCanvas />
+        view === "results" ? (
+          <ImageReferenceResultsCanvas />
+        ) : (
+          <ImageReferencePhotoCanvas />
+        )
       }
       right={<ImageReferenceControls />}
     />

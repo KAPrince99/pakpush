@@ -105,18 +105,42 @@ body {
   animation: apps-arrive 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.apps-arrive-1 { animation-delay: 70ms; }
-.apps-arrive-2 { animation-delay: 140ms; }
-.apps-arrive-3 { animation-delay: 210ms; }
-.apps-arrive-4 { animation-delay: 280ms; }
-.apps-arrive-5 { animation-delay: 350ms; }
-.apps-arrive-6 { animation-delay: 420ms; }
-.apps-arrive-7 { animation-delay: 490ms; }
-.apps-arrive-8 { animation-delay: 560ms; }
-.apps-arrive-9 { animation-delay: 630ms; }
-.apps-arrive-10 { animation-delay: 700ms; }
-.apps-arrive-11 { animation-delay: 770ms; }
-.apps-arrive-12 { animation-delay: 840ms; }
+.apps-arrive-1 {
+  animation-delay: 70ms;
+}
+.apps-arrive-2 {
+  animation-delay: 140ms;
+}
+.apps-arrive-3 {
+  animation-delay: 210ms;
+}
+.apps-arrive-4 {
+  animation-delay: 280ms;
+}
+.apps-arrive-5 {
+  animation-delay: 350ms;
+}
+.apps-arrive-6 {
+  animation-delay: 420ms;
+}
+.apps-arrive-7 {
+  animation-delay: 490ms;
+}
+.apps-arrive-8 {
+  animation-delay: 560ms;
+}
+.apps-arrive-9 {
+  animation-delay: 630ms;
+}
+.apps-arrive-10 {
+  animation-delay: 700ms;
+}
+.apps-arrive-11 {
+  animation-delay: 770ms;
+}
+.apps-arrive-12 {
+  animation-delay: 840ms;
+}
 
 @keyframes apps-tab-in {
   from {
@@ -237,7 +261,8 @@ body {
 }
 
 .image-reference-status {
-  animation: image-reference-status-pop 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: image-reference-status-pop 480ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
 }
 
 .image-reference-status-text {
