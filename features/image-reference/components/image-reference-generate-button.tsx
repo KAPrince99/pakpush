@@ -1,11 +1,13 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { IMAGE_REFERENCE_MOCK_GENERATION_MS } from "@/features/image-reference/constants";
 import { cn } from "@/lib/utils";
 
 type ImageReferenceGenerateButtonProps = {
   canStart: boolean;
   isGenerating: boolean;
+  isRegenerate?: boolean;
   label: string;
   startedAt: number | null;
   onClick: () => void;
@@ -14,6 +16,7 @@ type ImageReferenceGenerateButtonProps = {
 export function ImageReferenceGenerateButton({
   canStart,
   isGenerating,
+  isRegenerate = false,
   label,
   startedAt,
   onClick,
@@ -41,7 +44,13 @@ export function ImageReferenceGenerateButton({
           }}
         />
       ) : null}
-      <span className="relative z-10 px-4" aria-live="polite">
+      <span
+        className="relative z-10 inline-flex items-center gap-2 px-4"
+        aria-live="polite"
+      >
+        {isRegenerate && !isGenerating ? (
+          <RefreshCw aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+        ) : null}
         {label}
       </span>
     </button>

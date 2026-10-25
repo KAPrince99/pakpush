@@ -81,6 +81,7 @@ export function ImageReferenceControls() {
         <ImageReferenceGenerateButton
           canStart={canStart}
           isGenerating={isGenerating}
+          isRegenerate={hasGeneratedResult}
           label={isGenerating ? progressMessage : idleLabel}
           startedAt={startedAt}
           onClick={startGeneration}
