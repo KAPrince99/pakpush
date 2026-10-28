@@ -238,6 +238,63 @@ body {
   animation-delay: 540ms;
 }
 
+@keyframes buffer-connected-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes buffer-connected-check-circle {
+  from {
+    stroke-dashoffset: 164;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes buffer-connected-check-mark {
+  from {
+    stroke-dashoffset: 48;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.buffer-connected-pop {
+  animation: buffer-connected-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.buffer-connected-check-circle,
+.buffer-connected-check-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.buffer-connected-check-circle {
+  stroke-dasharray: 164;
+  stroke-dashoffset: 164;
+  animation: buffer-connected-check-circle 520ms ease forwards;
+}
+
+.buffer-connected-check-mark {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: buffer-connected-check-mark 320ms 380ms ease forwards;
+}
+
 @keyframes image-reference-status-pop {
   from {
     opacity: 0;
@@ -298,8 +355,16 @@ body {
   .image-reference-wand-stick,
   .image-reference-wand-sparkle,
   .image-reference-status,
-  .image-reference-status-text {
+  .image-reference-status-text,
+  .buffer-connected-pop,
+  .buffer-connected-check-circle,
+  .buffer-connected-check-mark {
     animation: none;
+  }
+
+  .buffer-connected-check-circle,
+  .buffer-connected-check-mark {
+    stroke-dashoffset: 0;
   }
 
   .image-reference-status-text {

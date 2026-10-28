@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
+import {
+  useMockBufferChannels,
+  useMockBufferConnection,
+} from "@/tests/imageReference/helpers/bufferHook";
 import { useMockImageReferenceStudioGenerate } from "@/tests/imageReference/helpers/generateHook";
 import { useMockUpdateProjectName } from "@/tests/imageReference/helpers/renameHook";
 
@@ -8,6 +12,10 @@ declare global {
   var __useMockImageReferenceStudioGenerate: typeof useMockImageReferenceStudioGenerate;
   // eslint-disable-next-line no-var
   var __useMockUpdateProjectName: typeof useMockUpdateProjectName;
+  // eslint-disable-next-line no-var
+  var __useMockBufferConnection: typeof useMockBufferConnection;
+  // eslint-disable-next-line no-var
+  var __useMockBufferChannels: typeof useMockBufferChannels;
 }
 
 vi.mock("next/image", () => ({
@@ -29,6 +37,28 @@ vi.mock("@/hooks/projects/use-update-project-name", () => ({
   },
 }));
 
+vi.mock("@/hooks/buffer/use-buffer-connection", () => ({
+  useBufferConnection() {
+    return globalThis.__useMockBufferConnection();
+  },
+}));
+
+vi.mock("@/hooks/buffer/use-buffer-channels", () => ({
+  useBufferChannels() {
+    return globalThis.__useMockBufferChannels();
+  },
+}));
+
+vi.mock("@/hooks/buffer/use-queue-buffer-post", () => ({
+  useQueueBufferPost() {
+    return {
+      mutateAsync: async () => ({ id: "post-1", dueAt: null }),
+      isPending: false,
+      data: undefined,
+    };
+  },
+}));
+
 vi.mock("@/hooks/use-download-image", () => ({
   useDownloadImage: () => ({
     download: vi.fn(),
@@ -39,3 +69,5 @@ vi.mock("@/hooks/use-download-image", () => ({
 
 globalThis.__useMockImageReferenceStudioGenerate = useMockImageReferenceStudioGenerate;
 globalThis.__useMockUpdateProjectName = useMockUpdateProjectName;
+globalThis.__useMockBufferConnection = useMockBufferConnection;
+globalThis.__useMockBufferChannels = useMockBufferChannels;

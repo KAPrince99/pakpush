@@ -53,6 +53,12 @@ export const userModelKeys = {
   list: () => [...userModelKeys.all, "list"] as const,
 };
 
+export const bufferKeys = {
+  all: ["buffer"] as const,
+  connection: () => [...bufferKeys.all, "connection"] as const,
+  channels: () => [...bufferKeys.all, "channels"] as const,
+};
+
 export const applyAiKeys = {
   all: ["apply-ai"] as const,
   profile: () => [...applyAiKeys.all, "profile"] as const,

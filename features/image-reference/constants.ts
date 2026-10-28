@@ -33,9 +33,65 @@ export const IMAGE_REFERENCE_SESSION_TITLE = "Project Name";
 
 export const IMAGE_REFERENCE_SESSION_NEW_LABEL = "New project";
 
-export const IMAGE_REFERENCE_SHARE_LABEL = "Post to social";
+export const IMAGE_REFERENCE_BUFFER_CONNECT_PATH = "/api/buffer/connect";
 
-export const IMAGE_REFERENCE_SHARE_HOVER_LABEL = "Buffer";
+export const IMAGE_REFERENCE_BUFFER_ACTION_LABEL = "Post to socials";
+
+export const IMAGE_REFERENCE_BUFFER_CONNECT_TITLE =
+  "Connect your social accounts";
+
+export const IMAGE_REFERENCE_BUFFER_CONNECT_BODY =
+  "Connect Buffer to Pak Studios to publish your generated fashion content to your social channels. You'll authorize Buffer first, then choose the social accounts you want to connect.";
+
+export const IMAGE_REFERENCE_BUFFER_CONNECT_ACTION = "Connect Buffer";
+
+export const IMAGE_REFERENCE_BUFFER_CHANNELS_TITLE = "Connect a social account";
+
+export const IMAGE_REFERENCE_BUFFER_CHANNELS_BODY =
+  "Your Buffer connection is ready. Connect at least one social account to start publishing from Pak Studios.";
+
+export const IMAGE_REFERENCE_BUFFER_CHANNELS_ACTION = "Connect social accounts";
+
+export const IMAGE_REFERENCE_BUFFER_NEW_TAB_NOTE =
+  "You'll continue in a new tab.";
+
+export const IMAGE_REFERENCE_BUFFER_TAB_BLOCKED =
+  "Allow the new tab in your browser, then try again.";
+
+export const IMAGE_REFERENCE_BUFFER_CHECKING_MESSAGE =
+  "Checking your connection...";
+
+export const IMAGE_REFERENCE_BUFFER_NO_ACCOUNTS_TITLE =
+  "No social accounts connected yet";
+
+export const IMAGE_REFERENCE_BUFFER_NO_ACCOUNTS_BODY =
+  "Finish in the Buffer tab.";
+
+export const IMAGE_REFERENCE_BUFFER_CHECK_AGAIN_LABEL = "Check connection";
+
+export const IMAGE_REFERENCE_BUFFER_HANDOFF_POLL_MS = 3000;
+
+export const IMAGE_REFERENCE_BUFFER_NEED_LOOK_MESSAGE =
+  "Generate a look, then post it.";
+
+export const IMAGE_REFERENCE_BUFFER_CHECK_MESSAGE =
+  "Pak Studios could not check Buffer. Try again.";
+
+export const IMAGE_REFERENCE_BUFFER_STILL_CONNECTED_MESSAGE =
+  "Buffer is still connected.";
+
+export const IMAGE_REFERENCE_BUFFER_RETURN_MESSAGES = {
+  connected: "Buffer is connected.",
+  denied: "Buffer was not connected.",
+  error: "Buffer could not be connected. Try again.",
+  expired: "That Buffer page expired. Start again from Post to socials.",
+  mismatch: "Start Post to socials again from this tab.",
+} as const;
+
+export type ImageReferenceBufferReturn =
+  keyof typeof IMAGE_REFERENCE_BUFFER_RETURN_MESSAGES;
+
+export const IMAGE_REFERENCE_BUFFER_HOVER_LABEL = "Buffer";
 
 export const IMAGE_REFERENCE_CHANGE_PROMPT_MAX_LENGTH = 500;
 
