@@ -29,6 +29,10 @@ export async function GET(request: NextRequest) {
       return redirectToImageReference(request, ticket);
     }
 
+    if (!codeVerifier) {
+      return redirectToImageReference(request, "expired");
+    }
+
     const oauthError = request.nextUrl.searchParams.get("error");
 
     if (oauthError === "access_denied") {
