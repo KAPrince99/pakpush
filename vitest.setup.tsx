@@ -67,6 +67,10 @@ vi.mock("@/hooks/use-download-image", () => ({
   }),
 }));
 
+vi.mock("@/server/queries/library/get-latest-library-image", () => ({
+  getLatestLibraryImageQuery: async () => null,
+}));
+
 globalThis.__useMockImageReferenceStudioGenerate = useMockImageReferenceStudioGenerate;
 globalThis.__useMockUpdateProjectName = useMockUpdateProjectName;
 globalThis.__useMockBufferConnection = useMockBufferConnection;

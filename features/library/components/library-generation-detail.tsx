@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
+import { LibraryImage } from "@/features/library/components/library-image";
 import {
   formatGenerationDate,
   getCampaignProductImage,
@@ -146,13 +146,11 @@ function TryOnDetailContent({ generation }: { generation: Generation }) {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
-          <Image
+          <LibraryImage
             src={outputUrl}
             alt={`${productName} try-on`}
-            fill
-            sizes="(min-width: 1024px) 60vw, 100vw"
+            eager
             className="object-contain"
-            priority
           />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
@@ -319,13 +317,11 @@ function ModelDetailContent({ generation }: { generation: ModelGeneration }) {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
-          <Image
+          <LibraryImage
             src={outputUrl}
             alt="Studio model portrait"
-            fill
-            sizes="(min-width: 1024px) 60vw, 100vw"
+            eager
             className="object-contain"
-            priority
           />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
@@ -504,13 +500,11 @@ function ReferenceDetailContent({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
-          <Image
+          <LibraryImage
             src={outputUrl}
             alt={`${productName} reference shot`}
-            fill
-            sizes="(min-width: 1024px) 60vw, 100vw"
+            eager
             className="object-contain"
-            priority
           />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
@@ -652,13 +646,11 @@ function CampaignDetailContent({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
-          <Image
+          <LibraryImage
             src={outputUrl}
             alt={`${productName} campaign shot`}
-            fill
-            sizes="(min-width: 1024px) 60vw, 100vw"
+            eager
             className="object-contain"
-            priority
           />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
@@ -780,13 +772,11 @@ function ImageReferenceDetailContent({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
-          <Image
+          <LibraryImage
             src={outputUrl}
             alt="Generated image reference"
-            fill
-            sizes="(min-width: 1024px) 60vw, 100vw"
+            eager
             className="object-contain"
-            priority
           />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">

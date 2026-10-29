@@ -11,6 +11,7 @@ export async function queueBufferPostAction(input: {
   imageUrl: string;
   mode: "queue" | "schedule";
   scheduledAt?: string;
+  attemptId: string;
 }): Promise<ActionResult<{ id: string; dueAt: string | null }>> {
   return runAction(async () => {
     const user = await requireCurrentUser();

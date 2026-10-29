@@ -8,11 +8,18 @@ import {
   refreshBufferAccessToken,
 } from "@/lib/buffer/client";
 import { AppError } from "@/lib/errors";
+import { resolveBufferQueue } from "@/lib/buffer/post-guard";
 import {
   queueBufferPostInputSchema,
   type BufferChannel,
   type QueueBufferPostInput,
 } from "@/schemas/buffer/buffer.schema";
+import {
+  completeBufferPostAttempt,
+  insertBufferPostAttempt,
+  readBufferPostAttempt,
+  releaseBufferPostAttempt,
+} from "@/services/buffer/buffer-post-attempt.service";
 import {
   readBufferConnectionTokens,
   replaceBufferConnectionTokens,
@@ -115,8 +122,53 @@ export async function queueBufferPost(userId: string, input: QueueBufferPostInpu
     parsed.data.mode === "schedule" && parsed.data.scheduledAt
       ? new Date(parsed.data.scheduledAt).toISOString()
       : undefined;
+  const existing = await readBufferPostAttempt(userId, parsed.data.attemptId);
+  const channelIds = existing
+    ? []
+    : (await listBufferChannels(userId)).map((channel) => channel.id);
+  const resolution = resolveBufferQueue({
+    channelId: parsed.data.channelId,
+    channelIds,
+    existing,
+  });
 
-  return withFreshBufferToken(userId, (accessToken) =>
-    createBufferPost(accessToken, { ...parsed.data, scheduledAt }),
-  );
+  if (resolution.type === "replay") {
+    return { id: resolution.id, dueAt: resolution.dueAt };
+  }
+
+  if (resolution.type === "pending") {
+    throw new AppError("That post is already being sent.", "CONFLICT", 409);
+  }
+
+  if (resolution.type === "reject-channel") {
+    throw new AppError("Choose a connected channel.", "VALIDATION", 400);
+  }
+
+  const inserted = await insertBufferPostAttempt(userId, parsed.data.attemptId);
+
+  if (inserted.type === "replay") {
+    return { id: inserted.id, dueAt: inserted.dueAt };
+  }
+
+  if (inserted.type === "pending") {
+    throw new AppError("That post is already being sent.", "CONFLICT", 409);
+  }
+
+  if (inserted.type === "reject-channel") {
+    throw new AppError("Choose a connected channel.", "VALIDATION", 400);
+  }
+
+  try {
+    const result = await withFreshBufferToken(userId, (accessToken) =>
+      createBufferPost(accessToken, { ...parsed.data, scheduledAt }),
+    );
+    await completeBufferPostAttempt(userId, parsed.data.attemptId, result);
+    return result;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "VALIDATION") {
+      await releaseBufferPostAttempt(userId, parsed.data.attemptId);
+    }
+
+    throw error;
+  }
 }

@@ -321,6 +321,41 @@ export type Database = {
           },
         ];
       };
+      buffer_post_attempts: {
+        Row: {
+          id: string;
+          user_id: string;
+          attempt_id: string;
+          buffer_post_id: string | null;
+          due_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          attempt_id: string;
+          buffer_post_id?: string | null;
+          due_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          attempt_id?: string;
+          buffer_post_id?: string | null;
+          due_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "buffer_post_attempts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           id: string;

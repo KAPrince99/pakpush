@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
+import { LibraryImage } from "@/features/library/components/library-image";
 import {
   formatGenerationDate,
   getCampaignProductName,
@@ -19,6 +19,7 @@ type LibraryCardProps = {
   selected: boolean;
   selectionActive: boolean;
   onToggleSelect: () => void;
+  eager?: boolean;
 };
 
 function CheckIcon() {
@@ -118,6 +119,7 @@ export function LibraryCard({
   selected,
   selectionActive,
   onToggleSelect,
+  eager = false,
 }: LibraryCardProps) {
   const copy = getCardCopy(item);
   const href = `${APP_ROUTES.library}/${item.kind}/${item.id}`;
@@ -125,11 +127,10 @@ export function LibraryCard({
   const content = (
     <>
       <div className="relative aspect-[3/4] bg-hover">
-        <Image
+        <LibraryImage
           src={item.output_url}
           alt={copy.imageAlt}
-          fill
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+          eager={eager}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
         {selectionActive ? (

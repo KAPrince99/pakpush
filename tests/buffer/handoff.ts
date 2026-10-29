@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bufferHandoffOutcome } from "@/features/image-reference/lib/buffer-handoff";
+import { bufferHandoffIsCurrent, bufferHandoffOutcome } from "@/features/image-reference/lib/buffer-handoff";
 
 describe("Buffer handoff", () => {
   it("keeps the post form closed until a social account is confirmed", () => {
@@ -69,5 +69,10 @@ describe("Buffer handoff", () => {
         hasLook: true,
       }),
     ).toBe("failed");
+  });
+
+  it("ignores a handoff result after a newer check has started", () => {
+    expect(bufferHandoffIsCurrent(1, 1)).toBe(true);
+    expect(bufferHandoffIsCurrent(1, 2)).toBe(false);
   });
 });

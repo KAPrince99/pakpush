@@ -34,6 +34,7 @@ type ImageReferenceStore = {
   mockGenerationStage: ImageReferenceGenerationStage;
   mockGenerationStartedAt: number | null;
   hasGeneratedResult: boolean;
+  mockOutputUrl: string | null;
   editorPanel: ImageReferenceEditorPanel;
   setView: (view: ImageReferenceView) => void;
   setEditorPanel: (panel: ImageReferenceEditorPanel) => void;
@@ -52,6 +53,7 @@ type ImageReferenceStore = {
   setChangePrompt: (prompt: string) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
+  setMockOutputUrl: (outputUrl: string | null) => void;
   startMockGeneration: () => void;
   setMockGenerationStage: (stage: ImageReferenceGenerationStage) => void;
   completeMockGeneration: () => void;
@@ -83,6 +85,10 @@ function clearMockGenerationTimers() {
   mockGenerationTimerIds = [];
 }
 
+function mockResultUrl(mockOutputUrl: string | null) {
+  return mockOutputUrl ?? DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL;
+}
+
 function createEmptySession() {
   return {
     view: DEFAULT_IMAGE_REFERENCE_VIEW,
@@ -107,6 +113,7 @@ function createEmptySession() {
 export const useImageReferenceStore = create<ImageReferenceStore>(
   (set, get) => ({
     ...createEmptySession(),
+    mockOutputUrl: null,
     setView: (view) => {
       if (get().mockGenerationStatus === "processing") {
         return;
@@ -188,6 +195,7 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
     setChangePrompt: (prompt) => set({ changePrompt: prompt }),
     setProjectName: (projectName) => set({ projectName }),
     setProjectId: (projectId) => set({ projectId }),
+    setMockOutputUrl: (mockOutputUrl) => set({ mockOutputUrl }),
     startMockGeneration: () => {
       clearMockGenerationTimers();
       set({
@@ -217,7 +225,7 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       set({
         mockGenerationStatus: "completed",
         mockGenerationStage: "saving",
-        outputUrl: DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL,
+        outputUrl: mockResultUrl(get().mockOutputUrl),
         hasGeneratedResult: true,
       });
     },
@@ -232,9 +240,7 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
         mockGenerationStatus: hadResult ? "completed" : "idle",
         mockGenerationStage: hadResult ? "saving" : "preparing",
         mockGenerationStartedAt: null,
-        outputUrl: hadResult
-          ? DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL
-          : null,
+        outputUrl: hadResult ? mockResultUrl(get().mockOutputUrl) : null,
       });
     },
     resetSession: () => {
@@ -246,7 +252,10 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       revokeBlobPreview(current.top.back?.previewUrl);
       revokeBlobPreview(current.bottom.front?.previewUrl);
       revokeBlobPreview(current.bottom.back?.previewUrl);
-      set(createEmptySession());
+      set({
+        ...createEmptySession(),
+        mockOutputUrl: current.mockOutputUrl,
+      });
     },
   }),
 );

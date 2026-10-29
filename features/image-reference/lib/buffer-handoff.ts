@@ -30,3 +30,7 @@ export function bufferHandoffOutcome(input: {
 
   return "composer";
 }
+
+export function bufferHandoffIsCurrent(runId: number, latestRunId: number) {
+  return runId === latestRunId;
+}

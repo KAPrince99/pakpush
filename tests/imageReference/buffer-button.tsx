@@ -424,7 +424,14 @@ describe("Buffer button", () => {
     expect(open).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
     expect(screen.getByLabelText("Caption")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /Instagram/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Generated image to post" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Instagram" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "+ Add more channels" }),
+    ).toBeInTheDocument();
   });
 
   it("knows there is no Buffer connection before the click", () => {
@@ -636,6 +643,54 @@ describe("Buffer button", () => {
     expect(bufferConnectionRefetch).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("dialog", { name: "Checking your connection..." }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("ignores an older connection check after a newer one has started", async () => {
+    vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    let releaseSlowCheck: (value: {
+      isError: boolean;
+      data: { connected: boolean };
+    }) => void = () => {};
+    let connectionChecks = 0;
+    bufferConnectionRefetch.mockImplementation(() => {
+      connectionChecks += 1;
+
+      if (connectionChecks === 1) {
+        return new Promise((resolve) => {
+          releaseSlowCheck = resolve;
+        });
+      }
+
+      notifyBufferMocks();
+      return Promise.resolve({
+        isError: false,
+        data: { connected: true },
+      });
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+
+    await changeDocumentVisibility("visible");
+    bufferConnectionState.connected = true;
+    await changeDocumentVisibility("visible");
+
+    expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
+
+    await act(async () => {
+      releaseSlowCheck({ isError: false, data: { connected: false } });
+    });
+
+    expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Connect your social accounts" }),
     ).not.toBeInTheDocument();
   });
 

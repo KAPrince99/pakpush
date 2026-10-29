@@ -1,10 +1,12 @@
 "use client";
 
+import { useRef } from "react";
 import { getImageReferenceProgressMessage } from "@/features/image-reference/constants";
 import {
   selectCanGenerate,
   useImageReferenceStore,
 } from "@/features/image-reference/store/image-reference-store";
+import { getLatestLibraryImageQuery } from "@/server/queries/library/get-latest-library-image";
 
 export function useImageReferenceMockGenerate() {
   const canGenerate = useImageReferenceStore(selectCanGenerate);
@@ -24,6 +26,10 @@ export function useImageReferenceMockGenerate() {
   const startMockGeneration = useImageReferenceStore(
     (state) => state.startMockGeneration,
   );
+  const setMockOutputUrl = useImageReferenceStore(
+    (state) => state.setMockOutputUrl,
+  );
+  const startingRef = useRef(false);
 
   const isGenerating = mockGenerationStatus === "processing";
   const canStart = canGenerate && !isGenerating;
@@ -35,11 +41,21 @@ export function useImageReferenceMockGenerate() {
   );
 
   function startGeneration() {
-    if (!canStart) {
+    if (!canStart || startingRef.current) {
       return;
     }
 
-    startMockGeneration();
+    startingRef.current = true;
+    void getLatestLibraryImageQuery()
+      .then((url) => {
+        if (url) {
+          setMockOutputUrl(url);
+        }
+        startMockGeneration();
+      })
+      .finally(() => {
+        startingRef.current = false;
+      });
   }
 
   return {

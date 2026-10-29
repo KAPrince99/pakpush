@@ -233,13 +233,14 @@ export function LibraryView({
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const key = getLibraryItemKey(item);
 
               return (
                 <LibraryCard
                   key={key}
                   item={item}
+                  eager={index === 0}
                   selected={selectedKeys.has(key)}
                   selectionActive={selectionActive}
                   onToggleSelect={() => toggleSelect(item)}

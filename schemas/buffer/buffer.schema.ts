@@ -92,6 +92,7 @@ export const queueBufferPostInputSchema = z
   .object({
     caption: z.string().trim().max(2200, "Caption is too long."),
     channelId: z.string().min(1, "Choose a channel."),
+    attemptId: z.string().uuid(),
     imageUrl: z
       .string()
       .refine(isPublicImageUrl, "Buffer needs a public image link."),

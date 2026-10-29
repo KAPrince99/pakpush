@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BufferConnectedNotice } from "@/features/image-reference/components/buffer-connected-notice";
@@ -36,7 +36,10 @@ import {
   readBufferReturn,
   resolveBufferReturn,
 } from "@/features/image-reference/lib/buffer-return";
-import { bufferHandoffOutcome } from "@/features/image-reference/lib/buffer-handoff";
+import {
+  bufferHandoffIsCurrent,
+  bufferHandoffOutcome,
+} from "@/features/image-reference/lib/buffer-handoff";
 import { bufferStudioStatus } from "@/features/image-reference/lib/buffer-studio-status";
 import { BUFFER_CHANNELS_URL } from "@/lib/buffer/channels";
 import { useImageReferenceMockGenerate } from "@/features/image-reference/hooks/use-image-reference-mock-generate";
@@ -74,6 +77,9 @@ export function ImageReferenceStudioToolbar() {
   const showNeedLook =
     bufferStatus === "ready" && !hasResult && !isGenerating;
   const [postOpen, setPostOpen] = useState(false);
+  const closePostSheet = useCallback(() => {
+    setPostOpen(false);
+  }, []);
   const [guide, setGuide] = useState<"connect" | "channels" | null>(null);
   const [watching, setWatching] = useState(false);
   const [handoffPhase, setHandoffPhase] = useState<"idle" | "checking" | "waiting">(
@@ -91,7 +97,7 @@ export function ImageReferenceStudioToolbar() {
   const showCheckNotice =
     bufferConnection.isError && !checkDismissed && shownReturn === null;
   const PlusIcon = studioIcons.plus;
-  const resolvingRef = useRef(false);
+  const handoffRunRef = useRef(0);
   const resolveRef = useRef<() => Promise<void>>(async () => {});
   const refetchConnection = bufferConnection.refetch;
 
@@ -107,22 +113,29 @@ export function ImageReferenceStudioToolbar() {
   }, []);
 
   async function resolveHandoff() {
-    if (resolvingRef.current) {
-      return;
-    }
-
-    resolvingRef.current = true;
+    const runId = handoffRunRef.current + 1;
+    handoffRunRef.current = runId;
     setCheckDismissed(true);
     setHandoffPhase("checking");
 
     try {
       const next = await refetchConnection();
+
+      if (!bufferHandoffIsCurrent(runId, handoffRunRef.current)) {
+        return;
+      }
+
       let channelsFailed = false;
       let channelCount = 0;
       const connected = next.data?.connected === true;
 
       if (!next.isError && connected) {
         const channels = await bufferChannels.refetch();
+
+        if (!bufferHandoffIsCurrent(runId, handoffRunRef.current)) {
+          return;
+        }
+
         channelsFailed = channels.isError;
         channelCount = channels.data?.length ?? 0;
       }
@@ -134,6 +147,10 @@ export function ImageReferenceStudioToolbar() {
         channelCount,
         hasLook: hasResult && Boolean(outputUrl),
       });
+
+      if (!bufferHandoffIsCurrent(runId, handoffRunRef.current)) {
+        return;
+      }
 
       if (outcome === "failed") {
         setCheckDismissed(false);
@@ -161,10 +178,12 @@ export function ImageReferenceStudioToolbar() {
         setPostOpen(true);
       }
     } catch {
+      if (!bufferHandoffIsCurrent(runId, handoffRunRef.current)) {
+        return;
+      }
+
       setCheckDismissed(false);
       setHandoffPhase("idle");
-    } finally {
-      resolvingRef.current = false;
     }
   }
 
@@ -452,7 +471,7 @@ export function ImageReferenceStudioToolbar() {
         />
       ) : null}
       {postOpen && outputUrl ? (
-        <BufferPostSheet imageUrl={outputUrl} onClose={() => setPostOpen(false)} />
+        <BufferPostSheet imageUrl={outputUrl} onClose={closePostSheet} />
       ) : null}
     </div>
   );

@@ -152,6 +152,17 @@ describe("image reference store", () => {
     expect(useImageReferenceStore.getState().top.back).toBeNull();
   });
 
+  it("uses the latest public library image as the mock result", () => {
+    const store = useImageReferenceStore.getState();
+    const latest =
+      "https://cdn.example.com/generations/latest/output.webp";
+
+    store.setMockOutputUrl(latest);
+    store.completeMockGeneration();
+
+    expect(useImageReferenceStore.getState().outputUrl).toBe(latest);
+  });
+
   it("allows a reference photo with both top and bottom replacements", () => {
     const store = useImageReferenceStore.getState();
 
