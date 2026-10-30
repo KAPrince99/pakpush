@@ -1,54 +1,64 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
-import { Label } from "@/components/ui/label";
-import { BufferFieldError } from "@/features/image-reference/components/buffer-field-error";
+
+function formatScheduledAt(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return date.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 
 export function BufferPostTiming({
   disabled,
   mode,
-  scheduleError,
+  scheduledAt,
   modeField,
-  timeField,
+  onSchedule,
 }: {
   disabled: boolean;
   mode: "queue" | "schedule";
-  scheduleError?: string;
+  scheduledAt: string;
   modeField: UseFormRegisterReturn;
-  timeField: UseFormRegisterReturn;
+  onSchedule: () => void;
 }) {
-  return (
-    <>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">When to Post</legend>
-        <div className="flex flex-wrap items-center gap-6">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="radio" value="queue" disabled={disabled} {...modeField} />
-            Queue
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="radio"
-              value="schedule"
-              disabled={disabled}
-              {...modeField}
-            />
-            Schedule
-          </label>
-        </div>
-      </fieldset>
+  const scheduledLabel =
+    mode === "schedule" ? formatScheduledAt(scheduledAt) : null;
 
-      {mode === "schedule" ? (
-        <div className="space-y-1.5">
-          <Label htmlFor="buffer-time">Time</Label>
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">When to Post</legend>
+      <div className="flex flex-wrap items-center gap-6">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="radio" value="queue" disabled={disabled} {...modeField} />
+          Queue
+        </label>
+        <label className="flex items-center gap-2 text-sm">
           <input
-            id="buffer-time"
-            type="datetime-local"
+            type="radio"
+            value="schedule"
             disabled={disabled}
-            className="h-10 w-full border border-border bg-surface px-3 text-sm"
-            {...timeField}
+            {...modeField}
+            onClick={() => {
+              if (!disabled) {
+                onSchedule();
+              }
+            }}
+            onChange={(event) => {
+              modeField.onChange(event);
+              onSchedule();
+            }}
           />
-          <BufferFieldError message={scheduleError} />
-        </div>
+          Schedule
+        </label>
+      </div>
+      {scheduledLabel ? (
+        <p className="text-sm text-muted">Posts on {scheduledLabel}.</p>
       ) : null}
-    </>
+    </fieldset>
   );
 }

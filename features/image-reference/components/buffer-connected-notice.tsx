@@ -5,9 +5,13 @@ import { IMAGE_REFERENCE_BUFFER_RETURN_MESSAGES } from "@/features/image-referen
 
 type BufferConnectedNoticeProps = {
   onDone: () => void;
+  message?: string;
 };
 
-export function BufferConnectedNotice({ onDone }: BufferConnectedNoticeProps) {
+export function BufferConnectedNotice({
+  onDone,
+  message = IMAGE_REFERENCE_BUFFER_RETURN_MESSAGES.connected,
+}: BufferConnectedNoticeProps) {
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -44,7 +48,7 @@ export function BufferConnectedNotice({ onDone }: BufferConnectedNoticeProps) {
           id="buffer-connected-title"
           className="mt-4 text-center text-lg font-semibold"
         >
-          {IMAGE_REFERENCE_BUFFER_RETURN_MESSAGES.connected}
+          {message}
         </h2>
       </div>
     </div>

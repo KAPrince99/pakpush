@@ -295,6 +295,26 @@ body {
   animation: buffer-connected-check-mark 320ms 380ms ease forwards;
 }
 
+@keyframes buffer-error-mark {
+  from {
+    stroke-dashoffset: 40;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.buffer-error-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: buffer-error-mark 320ms 380ms ease forwards;
+}
+
 @keyframes image-reference-status-pop {
   from {
     opacity: 0;
@@ -358,12 +378,14 @@ body {
   .image-reference-status-text,
   .buffer-connected-pop,
   .buffer-connected-check-circle,
-  .buffer-connected-check-mark {
+  .buffer-connected-check-mark,
+  .buffer-error-mark {
     animation: none;
   }
 
   .buffer-connected-check-circle,
-  .buffer-connected-check-mark {
+  .buffer-connected-check-mark,
+  .buffer-error-mark {
     stroke-dashoffset: 0;
   }
 

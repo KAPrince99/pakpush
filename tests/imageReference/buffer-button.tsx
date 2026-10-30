@@ -434,6 +434,52 @@ describe("Buffer button", () => {
     ).toBeInTheDocument();
   });
 
+  it("replaces the post form with a date and time picker when scheduling", async () => {
+    bufferConnectionState.connected = true;
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Schedule" }));
+
+    expect(screen.getByRole("img", { name: "Generated image to post" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Date and time")).toHaveAttribute(
+      "type",
+      "datetime-local",
+    );
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Caption")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Date and time"), {
+      target: { value: "2026-11-02T15:30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(screen.getByLabelText("Caption")).toBeInTheDocument();
+    expect(screen.getByText(/Posts on /)).toBeInTheDocument();
+    vi.useFakeTimers();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
+    });
+
+    expect(
+      screen.getByRole("dialog", { name: "Scheduled on Buffer Successfully" }),
+    ).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(
+      screen.queryByRole("dialog", { name: "Scheduled on Buffer Successfully" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("knows there is no Buffer connection before the click", () => {
     render(<ImageReferenceStudioToolbar />);
 

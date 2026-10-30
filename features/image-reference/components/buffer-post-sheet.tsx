@@ -5,13 +5,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { BufferChannelPicker } from "@/features/image-reference/components/buffer-channel-picker";
+import { BufferConnectedNotice } from "@/features/image-reference/components/buffer-connected-notice";
 import { BufferFieldError } from "@/features/image-reference/components/buffer-field-error";
 import { BufferPostCaption } from "@/features/image-reference/components/buffer-post-caption";
 import { BufferPostClose } from "@/features/image-reference/components/buffer-post-close";
 import { BufferPostFrame } from "@/features/image-reference/components/buffer-post-frame";
 import { BufferPostPreview } from "@/features/image-reference/components/buffer-post-preview";
-import { BufferPostResult } from "@/features/image-reference/components/buffer-post-result";
+import { BufferPostSchedule } from "@/features/image-reference/components/buffer-post-schedule";
 import { BufferPostTiming } from "@/features/image-reference/components/buffer-post-timing";
+import { BufferReturnNotice } from "@/features/image-reference/components/buffer-return-notice";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useQueueBufferPost } from "@/hooks/buffer/use-queue-buffer-post";
 import {
@@ -48,10 +50,10 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   const channelOptions = useMemo(() => channels.data ?? [], [channels.data]);
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [posted, setPosted] = useState<{
-    count: number;
-    dueAt: string | null;
-  } | null>(null);
+  const [postError, setPostError] = useState<string | null>(null);
+  const [postedMessage, setPostedMessage] = useState<string | null>(null);
+  const [pickingTime, setPickingTime] = useState(false);
+  const scheduledAt = form.watch("scheduledAt") ?? "";
   const isSubmitting = form.formState.isSubmitting || queuePost.isPending;
 
   useEffect(() => {
@@ -102,9 +104,33 @@ export const BufferPostSheet = memo(function BufferPostSheet({
 
       setAddedIds(nextAdded);
       setSelectedIds(nextSelected);
-      form.setValue("channelId", nextSelected[0] ?? "", { shouldValidate: true });
+      form.setValue("channelId", nextSelected[0] ?? "", {
+        shouldValidate: true,
+      });
     },
     [addedIds, form, selectedIds],
+  );
+
+  const openSchedule = useCallback(() => {
+    form.setValue("mode", "schedule");
+    setPickingTime(true);
+  }, [form]);
+
+  const cancelSchedule = useCallback(() => {
+    setPickingTime(false);
+
+    if (!form.getValues("scheduledAt")) {
+      form.setValue("mode", "queue");
+    }
+  }, [form]);
+
+  const confirmSchedule = useCallback(
+    (value: string) => {
+      form.setValue("mode", "schedule");
+      form.setValue("scheduledAt", value, { shouldValidate: true });
+      setPickingTime(false);
+    },
+    [form],
   );
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -115,94 +141,121 @@ export const BufferPostSheet = memo(function BufferPostSheet({
       return;
     }
 
-    try {
-      let dueAt: string | null = null;
+    const scheduled = values.mode === "schedule";
 
+    try {
       for (const channelId of selectedIds) {
-        const result = await queuePost.mutateAsync({
+        const chosenTime = values.scheduledAt || scheduledAt;
+
+        await queuePost.mutateAsync({
           ...values,
           channelId,
           imageUrl,
           attemptId: attemptIdFor(channelId),
           scheduledAt:
-            values.mode === "schedule" && values.scheduledAt
-              ? new Date(values.scheduledAt).toISOString()
+            scheduled && chosenTime
+              ? new Date(chosenTime).toISOString()
               : undefined,
         });
-        dueAt = result.dueAt;
       }
 
-      setPosted({ count: selectedIds.length, dueAt });
+      setPostedMessage(
+        scheduled
+          ? "Scheduled on Buffer Successfully"
+          : "Queued on Buffer Successfully",
+      );
     } catch (error) {
-      form.setError("root", {
-        message:
-          error instanceof Error
-            ? error.message
+      setPostError(
+        error instanceof Error
+          ? error.message
+          : scheduled
+            ? "Buffer could not schedule that post."
             : "Buffer could not queue that post.",
-      });
+      );
     }
   });
+
+  if (postedMessage) {
+    return <BufferConnectedNotice message={postedMessage} onDone={onClose} />;
+  }
+
+  if (postError) {
+    return (
+      <BufferReturnNotice message={postError} onClose={() => setPostError(null)} />
+    );
+  }
 
   return (
     <BufferPostFrame>
       <BufferPostPreview imageUrl={imageUrl} />
-      {posted ? (
-        <div className="flex flex-col">
-          <BufferPostClose onClose={onClose} />
-          <BufferPostResult count={posted.count} dueAt={posted.dueAt} />
-        </div>
-      ) : (
-        <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
-          <BufferPostClose onClose={onClose} />
-          <BufferPostCaption
-            disabled={isSubmitting}
-            error={form.formState.errors.caption?.message}
-            field={form.register("caption")}
+      <form className="flex h-full flex-col gap-5" onSubmit={onSubmit} noValidate>
+        {pickingTime ? (
+          <BufferPostSchedule
+            scheduledAt={scheduledAt}
+            onCancel={cancelSchedule}
+            onDone={confirmSchedule}
           />
-          <input type="hidden" {...form.register("channelId")} />
-          <BufferChannelPicker
-            channels={channelOptions}
-            addedIds={addedIds}
-            selectedIds={selectedIds}
-            pending={channels.isPending}
-            failed={channels.isError}
-            disabled={isSubmitting}
-            error={form.formState.errors.channelId?.message}
-            onToggle={toggleChannel}
-            onAdd={addChannel}
-          />
-          <BufferPostTiming
-            disabled={isSubmitting}
-            mode={mode}
-            scheduleError={form.formState.errors.scheduledAt?.message}
-            modeField={form.register("mode")}
-            timeField={form.register("scheduledAt")}
-          />
-          <BufferFieldError
-            message={
-              imageIsPublic
-                ? undefined
-                : "Buffer needs a public image link. This preview only lives on your computer."
-            }
-          />
-          <BufferFieldError message={form.formState.errors.root?.message} />
-          <div className="mt-auto flex justify-end">
-            <Button
-              type="submit"
-              disabled={
-                isSubmitting ||
-                !imageIsPublic ||
-                channels.isError ||
-                channelOptions.length === 0 ||
-                selectedIds.length === 0
+        ) : (
+          <>
+            <BufferPostClose onClose={onClose} />
+            <BufferPostCaption
+              disabled={isSubmitting}
+              error={form.formState.errors.caption?.message}
+              field={form.register("caption")}
+            />
+              <input type="hidden" {...form.register("channelId")} />
+              <input
+                type="hidden"
+                defaultValue={scheduledAt}
+                {...form.register("scheduledAt")}
+              />
+            <BufferChannelPicker
+              channels={channelOptions}
+              addedIds={addedIds}
+              selectedIds={selectedIds}
+              pending={channels.isPending}
+              failed={channels.isError}
+              disabled={isSubmitting}
+              error={form.formState.errors.channelId?.message}
+              onToggle={toggleChannel}
+              onAdd={addChannel}
+            />
+            <BufferPostTiming
+              disabled={isSubmitting}
+              mode={mode}
+              scheduledAt={scheduledAt}
+              modeField={form.register("mode")}
+              onSchedule={openSchedule}
+            />
+            <BufferFieldError
+              message={
+                imageIsPublic
+                  ? undefined
+                  : "Buffer needs a public image link. This preview only lives on your computer."
               }
-              className="bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
-            >
-              {mode === "schedule" ? "Schedule" : "Queue in Buffer"}
-            </Button>
-          </div>
-        </form>
-      )}
+            />
+            <BufferFieldError
+              message={form.formState.errors.scheduledAt?.message}
+            />
+            <BufferFieldError message={form.formState.errors.root?.message} />
+            <div className="mt-auto flex justify-end">
+                <Button
+                  type="submit"
+                  disabled={
+                  isSubmitting ||
+                  !imageIsPublic ||
+                  channels.isError ||
+                  channelOptions.length === 0 ||
+                  selectedIds.length === 0
+                }
+                className="bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
+              >
+                {mode === "schedule" ? "Schedule" : "Queue in Buffer"}
+              </Button>
+            </div>
+          </>
+        )}
+      </form>
     </BufferPostFrame>
   );
 });

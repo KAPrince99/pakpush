@@ -421,6 +421,7 @@ export function ImageReferenceStudioToolbar() {
         <BufferReturnNotice
           message={IMAGE_REFERENCE_BUFFER_STILL_CONNECTED_MESSAGE}
           onClose={() => setBufferReturn(null)}
+          error={false}
         />
       ) : null}
       {showCheckNotice ? (
