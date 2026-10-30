@@ -11,9 +11,9 @@ import type { UploadedModel } from "@/features/models/types";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
 import { cn } from "@/lib/utils";
 
-const SLOT_COPY: Record<GarmentKind, { label: string; confirm: string }> = {
-  top: { label: "Top", confirm: "Use as a top" },
-  bottom: { label: "Bottom", confirm: "Use as a bottom" },
+const SLOT_LABEL: Record<GarmentKind, string> = {
+  top: "Top",
+  bottom: "Bottom",
 };
 
 type ImageReferenceGarmentSlotProps = {
@@ -21,13 +21,11 @@ type ImageReferenceGarmentSlotProps = {
 };
 
 export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotProps) {
-  const copy = SLOT_COPY[kind];
   const views = useImageReferenceStore((state) => state[kind]);
   const setGarmentFront = useImageReferenceStore(
     (state) => state.setGarmentFront,
   );
   const setGarmentBack = useImageReferenceStore((state) => state.setGarmentBack);
-  const confirmGarment = useImageReferenceStore((state) => state.confirmGarment);
   const clearGarmentFront = useImageReferenceStore(
     (state) => state.clearGarmentFront,
   );
@@ -37,7 +35,7 @@ export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotPro
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-foreground">{copy.label}</p>
+      <p className="text-sm font-medium text-foreground">{SLOT_LABEL[kind]}</p>
       <div className="grid grid-cols-2 gap-2">
         <GarmentAngleBox
           label="Front"
@@ -45,7 +43,7 @@ export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotPro
           onFile={(file) => {
             setGarmentFront(kind, {
               ...file,
-              confirmed: false,
+              confirmed: true,
             });
           }}
           onClear={() => clearGarmentFront(kind)}
@@ -58,14 +56,6 @@ export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotPro
           onClear={() => clearGarmentBack(kind)}
         />
       </div>
-      {views.front && !views.front.confirmed ? (
-        <Button type="button" size="sm" onClick={() => confirmGarment(kind)}>
-          {copy.confirm}
-        </Button>
-      ) : null}
-      {views.front?.confirmed ? (
-        <p className="text-xs text-muted">Ready</p>
-      ) : null}
     </div>
   );
 }
@@ -155,27 +145,33 @@ function GarmentAngleBox({
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <p className="text-sm font-medium text-foreground">Upload</p>
-            <p className="mt-1 text-xs text-muted">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => inputRef.current?.click()}
+            >
+              Upload
+            </Button>
+            <p className="mt-2 text-xs text-muted">
               {optional ? "Skip if you only have the front" : "JPG, PNG, or WebP"}
             </p>
           </div>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => inputRef.current?.click()}
-          >
-            {photo ? "Replace" : "Browse"}
-          </Button>
-          {photo ? (
+        {photo ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => inputRef.current?.click()}
+            >
+              Replace
+            </Button>
             <Button type="button" variant="ghost" size="sm" onClick={onClear}>
               Clear
             </Button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
         <input
           ref={inputRef}
           type="file"

@@ -78,7 +78,7 @@ describe("ImageReferenceControls", () => {
 
     expect(generate()).toBeDisabled();
     expect(
-      screen.getByText("Add a photo and confirm a top or bottom."),
+      screen.getByText("Add a photo and a top or bottom."),
     ).toBeInTheDocument();
 
     act(() => {
@@ -183,7 +183,7 @@ describe("ImageReferenceSessionItems", () => {
     cleanup();
   });
 
-  it("lists confirmed garments and marks unconfirmed fronts", () => {
+  it("lists uploaded garments as ready", () => {
     const empty = render(<ImageReferenceSessionItems />);
 
     expect(screen.getByText("Items selected and uploaded")).toBeInTheDocument();
@@ -206,11 +206,11 @@ describe("ImageReferenceSessionItems", () => {
     expect(screen.getByText("Amani")).toBeInTheDocument();
     expect(screen.getByText("Top front")).toBeInTheDocument();
     expect(screen.getByText("shirt.jpg")).toBeInTheDocument();
-    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.getAllByText("Ready")).toHaveLength(2);
     expect(screen.getByText("Top back")).toBeInTheDocument();
     expect(screen.getByText("Bottom front")).toBeInTheDocument();
     expect(screen.getByText("pants.jpg")).toBeInTheDocument();
-    expect(screen.getByText("Not confirmed")).toBeInTheDocument();
+    expect(screen.queryByText("Not confirmed")).not.toBeInTheDocument();
   });
 });
 

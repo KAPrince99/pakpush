@@ -18,7 +18,7 @@ describe("image reference store", () => {
     useImageReferenceStore.getState().resetSession();
   });
 
-  it("blocks generate until a reference photo and a confirmed garment exist", () => {
+  it("blocks generate until a reference photo and a garment front exist", () => {
     const store = useImageReferenceStore.getState();
 
     expect(canGenerate()).toBe(false);
@@ -27,10 +27,8 @@ describe("image reference store", () => {
     expect(canGenerate()).toBe(false);
 
     store.setGarmentFront("top", createUploadedGarment("top.jpg"));
-    expect(canGenerate()).toBe(false);
-
-    store.confirmGarment("top");
     expect(canGenerate()).toBe(true);
+    expect(useImageReferenceStore.getState().top.front?.confirmed).toBe(true);
   });
 
   it("allows generate with only a confirmed bottom", () => {
@@ -38,7 +36,6 @@ describe("image reference store", () => {
 
     store.setReference(createUploadedPhoto("reference.jpg"));
     store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
-    store.confirmGarment("bottom");
 
     expect(canGenerate()).toBe(true);
     expect(selectHasActiveModel(useImageReferenceStore.getState())).toBe(
@@ -46,7 +43,7 @@ describe("image reference store", () => {
     );
   });
 
-  it("ignores a garment back until the matching front is confirmed", () => {
+  it("ignores a garment back until the matching front is uploaded", () => {
     const store = useImageReferenceStore.getState();
 
     store.setReference(createUploadedPhoto("reference.jpg"));
@@ -57,9 +54,6 @@ describe("image reference store", () => {
     expect(canGenerate()).toBe(false);
 
     store.setGarmentFront("top", createUploadedGarment("top-front.jpg"));
-    expect(canGenerate()).toBe(false);
-
-    store.confirmGarment("top");
     expect(canGenerate()).toBe(true);
     expect(useImageReferenceStore.getState().top.back?.fileName).toBe(
       "top-back.jpg",

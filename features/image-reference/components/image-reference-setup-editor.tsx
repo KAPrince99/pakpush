@@ -9,8 +9,7 @@ export function ImageReferenceSetupEditor() {
         <div>
           <p className="text-sm font-medium text-foreground">Garments</p>
           <p className="mt-1 text-xs text-muted">
-            Add a front for a top, a bottom, or both. Back views are optional. A
-            front does not count until you confirm it.
+            Add a front for a top, a bottom, or both. Back views are optional.
           </p>
         </div>
         <ImageReferenceGarmentSlot kind="top" />

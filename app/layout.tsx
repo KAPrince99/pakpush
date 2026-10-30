@@ -21,7 +21,7 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "PakStudios",
+  title: "PakPush",
   description: "AI-powered virtual try-on for fashion marketing",
 };
 

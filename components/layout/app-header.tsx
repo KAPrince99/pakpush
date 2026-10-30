@@ -36,7 +36,7 @@ export function AppHeader() {
             href={APP_ROUTES.apps}
             className="cursor-pointer text-base font-semibold tracking-tight text-foreground sm:text-lg"
           >
-            PakStudios
+            PakPush
           </Link>
         </div>
         <div

@@ -1,17 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { DownloadButton } from "@/components/download-button";
+import { NewProjectButton } from "@/components/new-project-button";
+import { PostToSocialsButton } from "@/components/post-to-socials-button";
 import { BufferConnectedNotice } from "@/features/image-reference/components/buffer-connected-notice";
 import { BufferReturnNotice } from "@/features/image-reference/components/buffer-return-notice";
 import { BufferGuide } from "@/features/image-reference/components/buffer-guide";
 import { BufferHandoffNotice } from "@/features/image-reference/components/buffer-handoff-notice";
 import { BufferPostSheet } from "@/features/image-reference/components/buffer-post-sheet";
-import { BufferIcon } from "@/features/image-reference/components/buffer-icon";
 import { ImageReferenceProjectHeading } from "@/features/image-reference/components/image-reference-project-heading";
 import {
-  IMAGE_REFERENCE_BUFFER_ACTION_LABEL,
   IMAGE_REFERENCE_BUFFER_CHANNELS_ACTION,
   IMAGE_REFERENCE_BUFFER_CHANNELS_BODY,
   IMAGE_REFERENCE_BUFFER_CHANNELS_TITLE,
@@ -21,12 +20,9 @@ import {
   IMAGE_REFERENCE_BUFFER_CONNECT_BODY,
   IMAGE_REFERENCE_BUFFER_CONNECT_PATH,
   IMAGE_REFERENCE_BUFFER_CONNECT_TITLE,
-  IMAGE_REFERENCE_BUFFER_HOVER_LABEL,
-  IMAGE_REFERENCE_BUFFER_NEED_LOOK_MESSAGE,
   IMAGE_REFERENCE_BUFFER_NEW_TAB_NOTE,
   IMAGE_REFERENCE_BUFFER_STILL_CONNECTED_MESSAGE,
   IMAGE_REFERENCE_BUFFER_TAB_BLOCKED,
-  IMAGE_REFERENCE_SESSION_NEW_LABEL,
   IMAGE_REFERENCE_VIEWS,
   type ImageReferenceBufferReturn,
 } from "@/features/image-reference/constants";
@@ -46,8 +42,6 @@ import { useImageReferenceMockGenerate } from "@/features/image-reference/hooks/
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useBufferConnection } from "@/hooks/buffer/use-buffer-connection";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
-import { studioIcons } from "@/features/studio/components/studio-icons";
-import { useDownloadImage } from "@/hooks/use-download-image";
 import { cn } from "@/lib/utils";
 
 export function ImageReferenceStudioToolbar() {
@@ -56,7 +50,6 @@ export function ImageReferenceStudioToolbar() {
   const resetSession = useImageReferenceStore((state) => state.resetSession);
   const { isGenerating, outputUrl, status } = useImageReferenceMockGenerate();
   const bufferConnection = useBufferConnection();
-  const { download, isDownloading } = useDownloadImage();
   const hasResult = status === "completed" && Boolean(outputUrl);
   const bufferConnected = bufferConnection.data?.connected === true;
   const bufferChannels = useBufferChannels(bufferConnected);
@@ -68,14 +61,7 @@ export function ImageReferenceStudioToolbar() {
     channelsFailed: bufferConnected && bufferChannels.isError,
     channelCount: bufferChannels.data?.length ?? 0,
   });
-  const bufferLabel = IMAGE_REFERENCE_BUFFER_ACTION_LABEL;
-  const bufferSpacer =
-    bufferLabel.length >= IMAGE_REFERENCE_BUFFER_HOVER_LABEL.length
-      ? bufferLabel
-      : IMAGE_REFERENCE_BUFFER_HOVER_LABEL;
   const bufferChecking = bufferConnection.isPending;
-  const showNeedLook =
-    bufferStatus === "ready" && !hasResult && !isGenerating;
   const [postOpen, setPostOpen] = useState(false);
   const closePostSheet = useCallback(() => {
     setPostOpen(false);
@@ -96,7 +82,6 @@ export function ImageReferenceStudioToolbar() {
   });
   const showCheckNotice =
     bufferConnection.isError && !checkDismissed && shownReturn === null;
-  const PlusIcon = studioIcons.plus;
   const handoffRunRef = useRef(0);
   const resolveRef = useRef<() => Promise<void>>(async () => {});
   const refetchConnection = bufferConnection.refetch;
@@ -308,104 +293,56 @@ export function ImageReferenceStudioToolbar() {
             const isActive = view === item.id;
 
             return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                disabled={isGenerating}
-                onClick={() => setView(item.id)}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
-                  isActive
-                    ? "border-accent bg-surface shadow-sm"
-                    : "border-transparent bg-transparent hover:border-border hover:bg-surface",
-                  isGenerating
-                    ? "cursor-not-allowed opacity-50"
-                    : "cursor-pointer",
-                )}
-              >
-                <span
+              <div key={item.id} className="inline-grid">
+                <NewProjectButton
+                  aria-hidden
+                  tabIndex={-1}
+                  className="pointer-events-none invisible col-start-1 row-start-1"
+                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  disabled={isGenerating}
+                  onClick={() => setView(item.id)}
                   className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+                    "col-start-1 row-start-1 flex h-10 w-full min-w-0 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors",
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-hover text-muted",
+                      ? "border-accent bg-surface shadow-sm"
+                      : "border-transparent bg-transparent hover:border-border hover:bg-surface",
+                    isGenerating
+                      ? "cursor-not-allowed opacity-50"
+                      : "cursor-pointer",
                   )}
                 >
-                  {index + 1}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">
-                    {item.label}
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-hover text-muted",
+                    )}
+                  >
+                    {index + 1}
                   </span>
-                  <span className="hidden truncate text-xs text-muted xl:block">
-                    {item.description}
-                  </span>
-                </span>
-              </button>
+                  <span>{item.label}</span>
+                </button>
+              </div>
             );
           })}
         </div>
         <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="primary"
-            className="gap-2"
+          <NewProjectButton disabled={isGenerating} onClick={resetSession} />
+          <PostToSocialsButton
+            status={bufferStatus}
+            checking={bufferChecking}
             disabled={isGenerating}
-            onClick={resetSession}
-          >
-            <PlusIcon />
-            {IMAGE_REFERENCE_SESSION_NEW_LABEL}
-          </Button>
-          <Button
-            type="button"
-            disabled={isGenerating || bufferChecking}
-            aria-label={bufferLabel}
-            data-buffer-status={bufferStatus}
-            className={
-              bufferChecking
-                ? "gap-2 bg-hover text-muted"
-                : "group/share gap-2 bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
-            }
             onClick={onBufferClick}
-          >
-            <BufferIcon className="h-4 w-4 shrink-0" />
-            <span className="relative inline-grid justify-items-start overflow-hidden">
-              <span className="invisible col-start-1 row-start-1 whitespace-nowrap">
-                {bufferSpacer}
-              </span>
-              <span className="col-start-1 row-start-1 whitespace-nowrap transition duration-300 ease-out group-hover/share:-translate-y-1.5 group-hover/share:opacity-0">
-                {bufferLabel}
-              </span>
-              <span className="col-start-1 row-start-1 translate-y-1.5 whitespace-nowrap opacity-0 transition duration-300 ease-out group-hover/share:translate-y-0 group-hover/share:opacity-100">
-                {IMAGE_REFERENCE_BUFFER_HOVER_LABEL}
-              </span>
-            </span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            aria-label="Download generated image"
-            disabled={!hasResult || isDownloading}
-            className={cn(
-              "h-10 w-10 px-0",
-              hasResult ? "text-foreground" : "text-muted",
-            )}
-            onClick={() => {
-              if (!outputUrl) {
-                return;
-              }
-
-              download(outputUrl, "pakstudios-image-reference-mock.jpeg");
-            }}
-          >
-            <Download
-              aria-hidden="true"
-              className="h-5 w-5"
-              strokeWidth={1.75}
-            />
-          </Button>
+          />
+          <DownloadButton
+            url={hasResult ? outputUrl : null}
+            filename="pakpush-image-reference-mock.jpeg"
+          />
         </div>
       </div>
       {shownReturn === "denied" ||
@@ -432,11 +369,6 @@ export function ImageReferenceStudioToolbar() {
       ) : null}
       {shownReturn === "connected" ? (
         <BufferConnectedNotice onDone={() => setBufferReturn(null)} />
-      ) : null}
-      {showNeedLook ? (
-        <p className="mt-3 text-sm text-muted">
-          {IMAGE_REFERENCE_BUFFER_NEED_LOOK_MESSAGE}
-        </p>
       ) : null}
       {handoffPhase === "checking" || handoffPhase === "waiting" ? (
         <BufferHandoffNotice

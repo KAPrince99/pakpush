@@ -1,4 +1,4 @@
-export const THEME_STORAGE_KEY = "pakstudios-theme";
+export const THEME_STORAGE_KEY = "pakpush-theme";
 
 export type ThemeChoice = "light" | "dark" | "system";
 

@@ -21,7 +21,7 @@ import { useModelStudioGenerate } from "@/hooks/model-generations/use-model-stud
 import { useDownloadImage } from "@/hooks/use-download-image";
 
 function downloadFilename(generationId: string) {
-  return `pakstudios-model-${generationId.slice(0, 8)}.webp`;
+  return `pakpush-model-${generationId.slice(0, 8)}.webp`;
 }
 
 export function ModelGenerationWorkspace() {

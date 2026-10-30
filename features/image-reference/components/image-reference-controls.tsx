@@ -33,7 +33,7 @@ export function ImageReferenceControls() {
     ? hasGeneratedResult
       ? "Ready to regenerate"
       : "Ready to generate"
-    : "Add a photo and confirm a top or bottom.";
+    : "Add a photo and a top or bottom.";
   const idleLabel = hasGeneratedResult ? "Regenerate" : "Generate";
 
   return (

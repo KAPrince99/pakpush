@@ -135,7 +135,7 @@ describe("Buffer button", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("keeps Post available and explains the next step when no look is ready", () => {
+  it("keeps Post available when no look is ready", () => {
     bufferConnectionState.connected = true;
     const share = vi.fn();
     vi.stubGlobal("navigator", { ...navigator, share });
@@ -144,7 +144,9 @@ describe("Buffer button", () => {
     const post = screen.getByRole("button", { name: "Post to socials" });
 
     expect(post).toBeEnabled();
-    expect(screen.getByText("Generate a look, then post it.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Generate a look, then post it."),
+    ).not.toBeInTheDocument();
     fireEvent.click(post);
     expect(share).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -368,7 +370,7 @@ describe("Buffer button", () => {
     expect(post).toBeEnabled();
     expect(
       screen.getByRole("dialog", {
-        name: "Pak Studios could not check Buffer. Try again.",
+        name: "Pak Push could not check Buffer. Try again.",
       }),
     ).toBeInTheDocument();
 
@@ -379,7 +381,7 @@ describe("Buffer button", () => {
     expect(bufferConnectionRefetch).toHaveBeenCalledOnce();
     expect(
       screen.getByRole("dialog", {
-        name: "Pak Studios could not check Buffer. Try again.",
+        name: "Pak Push could not check Buffer. Try again.",
       }),
     ).toBeInTheDocument();
     expect(
@@ -402,7 +404,7 @@ describe("Buffer button", () => {
 
     expect(
       screen.queryByRole("dialog", {
-        name: "Pak Studios could not check Buffer. Try again.",
+        name: "Pak Push could not check Buffer. Try again.",
       }),
     ).not.toBeInTheDocument();
     expect(
@@ -670,7 +672,7 @@ describe("Buffer button", () => {
     expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
   });
 
-  it("asks for a look when they return with an account and no look", async () => {
+  it("does not open the post dialog when they return with an account and no look", async () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
 
     render(<ImageReferenceStudioToolbar />);
@@ -680,7 +682,9 @@ describe("Buffer button", () => {
 
     await changeDocumentVisibility("visible");
 
-    expect(screen.getByText("Generate a look, then post it.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Generate a look, then post it."),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Post to Buffer" }),
     ).not.toBeInTheDocument();
@@ -719,7 +723,7 @@ describe("Buffer button", () => {
 
     expect(
       screen.getByRole("dialog", {
-        name: "Pak Studios could not check Buffer. Try again.",
+        name: "Pak Push could not check Buffer. Try again.",
       }),
     ).toBeInTheDocument();
     expect(

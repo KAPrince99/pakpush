@@ -1,0 +1,60 @@
+import { Button } from "@/components/ui/button";
+import { BufferIcon } from "@/features/image-reference/components/buffer-icon";
+import {
+  IMAGE_REFERENCE_BUFFER_ACTION_LABEL,
+  IMAGE_REFERENCE_BUFFER_HOVER_LABEL,
+} from "@/features/image-reference/constants";
+import type { BufferStudioStatus } from "@/features/image-reference/lib/buffer-studio-status";
+import { cn } from "@/lib/utils";
+
+type PostToSocialsButtonProps = Omit<
+  React.ComponentProps<typeof Button>,
+  "children" | "variant"
+> & {
+  status: BufferStudioStatus;
+  checking?: boolean;
+};
+
+export function PostToSocialsButton({
+  status,
+  checking = false,
+  disabled = false,
+  className,
+  type = "button",
+  ...props
+}: PostToSocialsButtonProps) {
+  const label = IMAGE_REFERENCE_BUFFER_ACTION_LABEL;
+  const spacer =
+    label.length >= IMAGE_REFERENCE_BUFFER_HOVER_LABEL.length
+      ? label
+      : IMAGE_REFERENCE_BUFFER_HOVER_LABEL;
+
+  return (
+    <Button
+      type={type}
+      {...props}
+      disabled={disabled || checking}
+      aria-label={label}
+      data-buffer-status={status}
+      className={cn(
+        checking
+          ? "gap-2 bg-hover text-muted"
+          : "group/share gap-2 bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100",
+        className,
+      )}
+    >
+      <BufferIcon className="h-4 w-4 shrink-0" />
+      <span className="relative inline-grid justify-items-start overflow-hidden">
+        <span className="invisible col-start-1 row-start-1 whitespace-nowrap">
+          {spacer}
+        </span>
+        <span className="col-start-1 row-start-1 whitespace-nowrap transition duration-300 ease-out group-hover/share:-translate-y-1.5 group-hover/share:opacity-0">
+          {label}
+        </span>
+        <span className="col-start-1 row-start-1 translate-y-1.5 whitespace-nowrap opacity-0 transition duration-300 ease-out group-hover/share:translate-y-0 group-hover/share:opacity-100">
+          {IMAGE_REFERENCE_BUFFER_HOVER_LABEL}
+        </span>
+      </span>
+    </Button>
+  );
+}

@@ -2,12 +2,10 @@ export const IMAGE_REFERENCE_VIEWS = [
   {
     id: "studio",
     label: "Studio",
-    description: "Set the photo, model, and clothes",
   },
   {
     id: "results",
     label: "Results",
-    description: "Review the generated photo",
   },
 ] as const;
 
@@ -41,14 +39,14 @@ export const IMAGE_REFERENCE_BUFFER_CONNECT_TITLE =
   "Connect your social accounts";
 
 export const IMAGE_REFERENCE_BUFFER_CONNECT_BODY =
-  "Connect Buffer to Pak Studios to publish your generated fashion content to your social channels. You'll authorize Buffer first, then choose the social accounts you want to connect.";
+  "Connect Buffer to Pak Push to publish your generated fashion content to your social channels. You'll authorize Buffer first, then choose the social accounts you want to connect.";
 
 export const IMAGE_REFERENCE_BUFFER_CONNECT_ACTION = "Connect Buffer";
 
 export const IMAGE_REFERENCE_BUFFER_CHANNELS_TITLE = "Connect a social account";
 
 export const IMAGE_REFERENCE_BUFFER_CHANNELS_BODY =
-  "Your Buffer connection is ready. Connect at least one social account to start publishing from Pak Studios.";
+  "Your Buffer connection is ready. Connect at least one social account to start publishing from Pak Push.";
 
 export const IMAGE_REFERENCE_BUFFER_CHANNELS_ACTION = "Connect social accounts";
 
@@ -71,11 +69,8 @@ export const IMAGE_REFERENCE_BUFFER_CHECK_AGAIN_LABEL = "Check connection";
 
 export const IMAGE_REFERENCE_BUFFER_HANDOFF_POLL_MS = 3000;
 
-export const IMAGE_REFERENCE_BUFFER_NEED_LOOK_MESSAGE =
-  "Generate a look, then post it.";
-
 export const IMAGE_REFERENCE_BUFFER_CHECK_MESSAGE =
-  "Pak Studios could not check Buffer. Try again.";
+  "Pak Push could not check Buffer. Try again.";
 
 export const IMAGE_REFERENCE_BUFFER_STILL_CONNECTED_MESSAGE =
   "Buffer is still connected.";

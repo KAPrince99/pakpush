@@ -17,7 +17,7 @@ import { useCampaignStudioGenerate } from "@/hooks/campaign-generations/use-camp
 import { useDownloadImage } from "@/hooks/use-download-image";
 
 function downloadFilename(generationId: string) {
-  return `pakstudios-campaign-${generationId.slice(0, 8)}.webp`;
+  return `pakpush-campaign-${generationId.slice(0, 8)}.webp`;
 }
 
 export function CampaignGenerationPreview() {

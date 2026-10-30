@@ -157,7 +157,12 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       if (previous && previous !== garment.previewUrl) {
         revokeBlobPreview(previous);
       }
-      set({ [kind]: { ...current, front: garment } });
+      set({
+        [kind]: {
+          ...current,
+          front: { ...garment, confirmed: true },
+        },
+      });
     },
     setGarmentBack: (kind, photo) => {
       const current = get()[kind];

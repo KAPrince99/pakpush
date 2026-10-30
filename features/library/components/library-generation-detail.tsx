@@ -47,7 +47,7 @@ function buildDownloadFilename(label: string, url: string): string {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "") || "generation";
 
-  return `pakstudios-${slug}.${extension}`;
+  return `pakpush-${slug}.${extension}`;
 }
 
 type LibraryGenerationDetailProps = {
