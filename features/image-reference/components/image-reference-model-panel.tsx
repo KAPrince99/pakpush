@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { MODEL_CATALOG } from "@/features/models/catalog";
 import { ImageReferenceModelCard } from "@/features/image-reference/components/image-reference-model-card";
 import { ImageReferenceModelUploadZone } from "@/features/image-reference/components/image-reference-model-upload-zone";
@@ -15,7 +15,7 @@ const imageReferenceModels = IMAGE_REFERENCE_MODEL_IDS.flatMap((id) => {
   return model ? [model] : [];
 });
 
-export function ImageReferenceModelPanel() {
+export const ImageReferenceModelPanel = memo(function ImageReferenceModelPanel() {
   const [view, setView] = useState<ModelView>("models");
 
   return (
@@ -35,4 +35,4 @@ export function ImageReferenceModelPanel() {
       )}
     </div>
   );
-}
+});

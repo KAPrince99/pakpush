@@ -5,8 +5,10 @@ import { ImageReferenceControls } from "@/features/image-reference/components/im
 import { ImageReferencePhotoCanvas } from "@/features/image-reference/components/image-reference-photo-canvas";
 import { ImageReferenceResultsCanvas } from "@/features/image-reference/components/image-reference-results-canvas";
 import { ImageReferenceSessionItems } from "@/features/image-reference/components/image-reference-session-items";
-import { ImageReferenceStudioLayout } from "@/features/image-reference/components/image-reference-studio-layout";
+import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
+import { StudioShell } from "@/features/studio-shell/components/studio-shell";
+import { StudioStage } from "@/features/studio-shell/components/studio-stage";
 import { getLatestLibraryImageQuery } from "@/server/queries/library/get-latest-library-image";
 
 export function ImageReferenceWorkspace() {
@@ -28,16 +30,17 @@ export function ImageReferenceWorkspace() {
   }, []);
 
   return (
-    <ImageReferenceStudioLayout
+    <StudioShell
+      toolbar={<ImageReferenceStudioToolbar />}
       left={<ImageReferenceSessionItems />}
       center={
-        view === "results" ? (
-          <ImageReferenceResultsCanvas />
-        ) : (
-          <ImageReferencePhotoCanvas />
-        )
+        <StudioStage
+          view={view}
+          studio={<ImageReferencePhotoCanvas />}
+          results={<ImageReferenceResultsCanvas />}
+        />
       }
-      right={<ImageReferenceControls />}
+      editor={<ImageReferenceControls />}
     />
   );
 }

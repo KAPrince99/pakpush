@@ -106,6 +106,10 @@ describe("Buffer button", () => {
   it("opens Buffer's channel page when no social account is connected", () => {
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
     const assign = vi.fn();
     const open = vi.fn(() => ({}) as Window);
     vi.spyOn(window.location, "assign").mockImplementation(assign);
@@ -135,21 +139,26 @@ describe("Buffer button", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("keeps Post available when no look is ready", () => {
+  it("mutes Post when Buffer is connected and no look is ready", () => {
     bufferConnectionState.connected = true;
-    const share = vi.fn();
-    vi.stubGlobal("navigator", { ...navigator, share });
 
     render(<ImageReferenceStudioToolbar />);
     const post = screen.getByRole("button", { name: "Post to socials" });
 
-    expect(post).toBeEnabled();
+    expect(post).toBeDisabled();
+    expect(post.className).toContain("text-muted");
     expect(
       screen.queryByText("Generate a look, then post it."),
     ).not.toBeInTheDocument();
-    fireEvent.click(post);
-    expect(share).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps Post active when Buffer is not connected and no look is ready", () => {
+    render(<ImageReferenceStudioToolbar />);
+    const post = screen.getByRole("button", { name: "Post to socials" });
+
+    expect(post).toBeEnabled();
+    expect(post.className).toContain("bg-emerald-600");
   });
 
   it("shows Buffer is connected, then closes after two seconds", () => {
@@ -631,6 +640,10 @@ describe("Buffer button", () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));

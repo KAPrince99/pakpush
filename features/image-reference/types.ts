@@ -11,6 +11,8 @@ export type GarmentKind = "top" | "bottom";
 
 export type ImageReferenceEditorPanel = "result" | "settings";
 
+export type ImageReferenceSettingsSection = "model" | "top" | "bottom";
+
 export type GarmentViews = {
   front: UploadedGarment | null;
   back: UploadedModel | null;

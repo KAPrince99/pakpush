@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+type StudioSessionListProps = {
+  isGenerating: boolean;
+  title?: string;
+  children: ReactNode;
+};
+
+export function StudioSessionList({
+  isGenerating,
+  title = "Items selected and uploaded",
+  children,
+}: StudioSessionListProps) {
+  return (
+    <div
+      aria-busy={isGenerating}
+      className={cn(
+        "space-y-3 p-4 sm:p-5",
+        isGenerating && "pointer-events-none opacity-50",
+      )}
+    >
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      {children}
+    </div>
+  );
+}

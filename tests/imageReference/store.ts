@@ -60,6 +60,20 @@ describe("image reference store", () => {
     );
   });
 
+  it("clears a catalog model when that model is chosen again", () => {
+    const store = useImageReferenceStore.getState();
+
+    store.setSelectedModelId("amani");
+    expect(useImageReferenceStore.getState().selectedModelId).toBe("amani");
+
+    store.setSelectedModelId("amani");
+
+    const next = useImageReferenceStore.getState();
+    expect(next.selectedModelId).toBeNull();
+    expect(next.uploadedModel).toBeNull();
+    expect(selectHasActiveModel(next)).toBe(false);
+  });
+
   it("clears an uploaded model when a catalog model is chosen", () => {
     const store = useImageReferenceStore.getState();
 
@@ -113,6 +127,7 @@ describe("image reference store", () => {
     expect(next.changePrompt).toBe("");
     expect(next.hasGeneratedResult).toBe(false);
     expect(next.editorPanel).toBe("result");
+    expect(next.settingsSection).toBeNull();
     expect(next.projectName).toBe("Project Name");
     expect(next.projectId).toBeNull();
     expect(canGenerate()).toBe(false);

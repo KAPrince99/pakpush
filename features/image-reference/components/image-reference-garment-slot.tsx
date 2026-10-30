@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import type {
@@ -20,7 +20,9 @@ type ImageReferenceGarmentSlotProps = {
   kind: GarmentKind;
 };
 
-export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotProps) {
+export const ImageReferenceGarmentSlot = memo(function ImageReferenceGarmentSlot({
+  kind,
+}: ImageReferenceGarmentSlotProps) {
   const views = useImageReferenceStore((state) => state[kind]);
   const setGarmentFront = useImageReferenceStore(
     (state) => state.setGarmentFront,
@@ -32,6 +34,27 @@ export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotPro
   const clearGarmentBack = useImageReferenceStore(
     (state) => state.clearGarmentBack,
   );
+  const onFrontFile = useCallback(
+    (file: UploadedModel) => {
+      setGarmentFront(kind, {
+        ...file,
+        confirmed: true,
+      });
+    },
+    [kind, setGarmentFront],
+  );
+  const onBackFile = useCallback(
+    (file: UploadedModel) => {
+      setGarmentBack(kind, file);
+    },
+    [kind, setGarmentBack],
+  );
+  const onFrontClear = useCallback(() => {
+    clearGarmentFront(kind);
+  }, [clearGarmentFront, kind]);
+  const onBackClear = useCallback(() => {
+    clearGarmentBack(kind);
+  }, [clearGarmentBack, kind]);
 
   return (
     <div className="space-y-2">
@@ -40,27 +63,22 @@ export function ImageReferenceGarmentSlot({ kind }: ImageReferenceGarmentSlotPro
         <GarmentAngleBox
           label="Front"
           photo={views.front}
-          onFile={(file) => {
-            setGarmentFront(kind, {
-              ...file,
-              confirmed: true,
-            });
-          }}
-          onClear={() => clearGarmentFront(kind)}
+          onFile={onFrontFile}
+          onClear={onFrontClear}
         />
         <GarmentAngleBox
           label="Back"
           optional
           photo={views.back}
-          onFile={(file) => setGarmentBack(kind, file)}
-          onClear={() => clearGarmentBack(kind)}
+          onFile={onBackFile}
+          onClear={onBackClear}
         />
       </div>
     </div>
   );
-}
+});
 
-function GarmentAngleBox({
+const GarmentAngleBox = memo(function GarmentAngleBox({
   label,
   optional = false,
   photo,
@@ -185,4 +203,4 @@ function GarmentAngleBox({
       ) : null}
     </div>
   );
-}
+});

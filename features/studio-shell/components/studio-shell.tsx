@@ -1,20 +1,21 @@
 import type { ReactNode } from "react";
-import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
 
-type ImageReferenceStudioLayoutProps = {
+type StudioShellProps = {
+  toolbar: ReactNode;
   left: ReactNode;
   center: ReactNode;
-  right: ReactNode;
+  editor: ReactNode;
 };
 
-export function ImageReferenceStudioLayout({
+export function StudioShell({
+  toolbar,
   left,
   center,
-  right,
-}: ImageReferenceStudioLayoutProps) {
+  editor,
+}: StudioShellProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ImageReferenceStudioToolbar />
+      {toolbar}
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)_minmax(24rem,30rem)]">
         <aside
           aria-label="Items selected and uploaded"
@@ -27,7 +28,7 @@ export function ImageReferenceStudioLayout({
           aria-label="Editor"
           className="flex min-h-0 flex-col border-t border-border bg-surface lg:border-t-0 lg:border-l"
         >
-          {right}
+          {editor}
         </aside>
       </div>
     </div>

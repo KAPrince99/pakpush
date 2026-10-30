@@ -170,7 +170,7 @@ body {
   animation: apps-tab-out 300ms ease both;
 }
 
-@keyframes image-reference-generate-fill {
+@keyframes studio-generate-fill {
   from {
     transform: scaleX(0);
   }
@@ -180,12 +180,12 @@ body {
   }
 }
 
-.image-reference-generate-fill {
+.studio-generate-fill {
   transform: scaleX(0);
   transform-origin: left center;
   will-change: transform;
   backface-visibility: hidden;
-  animation-name: image-reference-generate-fill;
+  animation-name: studio-generate-fill;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
@@ -367,7 +367,7 @@ body {
     animation: none;
   }
 
-  .image-reference-generate-fill {
+  .studio-generate-fill {
     animation: none;
     transform: scaleX(1);
   }

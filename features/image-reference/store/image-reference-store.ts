@@ -14,6 +14,7 @@ import type {
   GarmentKind,
   GarmentViews,
   ImageReferenceEditorPanel,
+  ImageReferenceSettingsSection,
   UploadedGarment,
   UploadedReference,
 } from "@/features/image-reference/types";
@@ -36,8 +37,11 @@ type ImageReferenceStore = {
   hasGeneratedResult: boolean;
   mockOutputUrl: string | null;
   editorPanel: ImageReferenceEditorPanel;
+  settingsSection: ImageReferenceSettingsSection | null;
+  settingsScrollId: number;
   setView: (view: ImageReferenceView) => void;
   setEditorPanel: (panel: ImageReferenceEditorPanel) => void;
+  editSettingsSection: (section: ImageReferenceSettingsSection) => void;
   setReference: (reference: UploadedReference) => void;
   clearReference: () => void;
   setSelectedModelId: (modelId: string) => void;
@@ -107,6 +111,8 @@ function createEmptySession() {
     mockGenerationStartedAt: null,
     hasGeneratedResult: false,
     editorPanel: "result" as const,
+    settingsSection: null,
+    settingsScrollId: 0,
   };
 }
 
@@ -121,7 +127,21 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
 
       set({ view });
     },
-    setEditorPanel: (panel) => set({ editorPanel: panel }),
+    setEditorPanel: (panel) =>
+      set(
+        panel === "settings"
+          ? { editorPanel: panel, settingsSection: null }
+          : { editorPanel: panel },
+      ),
+    editSettingsSection: (section) =>
+      set({
+        editorPanel: "settings",
+        settingsSection: section,
+        settingsScrollId: get().settingsScrollId + 1,
+        ...(get().mockGenerationStatus === "processing"
+          ? {}
+          : { view: "results" as const }),
+      }),
     setReference: (reference) => {
       revokeBlobPreview(get().reference?.previewUrl);
       set({ reference });
@@ -131,7 +151,14 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       set({ reference: null });
     },
     setSelectedModelId: (modelId) => {
-      revokeBlobPreview(get().uploadedModel?.previewUrl);
+      const current = get();
+
+      if (current.selectedModelId === modelId && !current.uploadedModel) {
+        set({ selectedModelId: null, uploadedModel: null });
+        return;
+      }
+
+      revokeBlobPreview(current.uploadedModel?.previewUrl);
       set({
         selectedModelId: modelId,
         uploadedModel: null,
@@ -206,6 +233,7 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       set({
         view: "results",
         editorPanel: "result",
+        settingsSection: null,
         mockGenerationStatus: "processing",
         mockGenerationStage: "preparing",
         mockGenerationStartedAt: Date.now(),

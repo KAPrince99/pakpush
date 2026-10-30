@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Button } from "@/components/ui/button";
 import { ImageReferenceChangePrompt } from "@/features/image-reference/components/image-reference-change-prompt";
 import { IMAGE_REFERENCE_NEXT_ACTIONS } from "@/features/image-reference/constants";
@@ -8,7 +9,7 @@ type ImageReferenceRefineEditorProps = {
   isGenerating: boolean;
 };
 
-export function ImageReferenceRefineEditor({
+export const ImageReferenceRefineEditor = memo(function ImageReferenceRefineEditor({
   isGenerating,
 }: ImageReferenceRefineEditorProps) {
   return (
@@ -34,4 +35,4 @@ export function ImageReferenceRefineEditor({
       </div>
     </div>
   );
-}
+});

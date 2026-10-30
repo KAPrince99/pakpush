@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import { getImageReferenceProgressMessage } from "@/features/image-reference/constants";
 import {
   selectCanGenerate,
@@ -40,7 +40,7 @@ export function useImageReferenceMockGenerate() {
     mockGenerationStage,
   );
 
-  function startGeneration() {
+  const startGeneration = useCallback(() => {
     if (!canStart || startingRef.current) {
       return;
     }
@@ -56,7 +56,7 @@ export function useImageReferenceMockGenerate() {
       .finally(() => {
         startingRef.current = false;
       });
-  }
+  }, [canStart, setMockOutputUrl, startMockGeneration]);
 
   return {
     canGenerate,

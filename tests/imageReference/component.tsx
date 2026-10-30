@@ -1,6 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageReferenceControls } from "@/features/image-reference/components/image-reference-controls";
+import { ImageReferenceModelCard } from "@/features/image-reference/components/image-reference-model-card";
+import { MODEL_CATALOG } from "@/features/models/catalog";
+import { ImageReferenceSetupEditor } from "@/features/image-reference/components/image-reference-setup-editor";
 import { ImageReferenceWorkspace } from "@/features/image-reference/components/image-reference-workspace";
 import { ImageReferenceResultsCanvas } from "@/features/image-reference/components/image-reference-results-canvas";
 import { ImageReferenceSessionItems } from "@/features/image-reference/components/image-reference-session-items";
@@ -211,6 +214,121 @@ describe("ImageReferenceSessionItems", () => {
     expect(screen.getByText("Bottom front")).toBeInTheDocument();
     expect(screen.getByText("pants.jpg")).toBeInTheDocument();
     expect(screen.queryByText("Not confirmed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear Photo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Photo" })).not.toBeInTheDocument();
+  });
+
+  it("opens the matching editor when a selected card is edited", () => {
+    const scrollIntoView = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+    const store = useImageReferenceStore.getState();
+    store.setView("results");
+    store.setReference(createUploadedPhoto("scene.jpg"));
+    store.setSelectedModelId("amani");
+    store.setGarmentFront("top", createUploadedGarment("shirt.jpg", true));
+    store.setGarmentBack("top", createUploadedPhoto("shirt-back.jpg"));
+    store.setGarmentFront("bottom", createUploadedGarment("pants.jpg", true));
+    store.setGarmentBack("bottom", createUploadedPhoto("pants-back.jpg"));
+    useImageReferenceStore.setState({
+      hasGeneratedResult: true,
+      editorPanel: "result",
+    });
+
+    render(
+      <>
+        <ImageReferenceSessionItems />
+        <ImageReferenceSetupEditor />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Photo" }));
+    expect(useImageReferenceStore.getState().view).toBe("studio");
+    expect(useImageReferenceStore.getState().editorPanel).toBe("settings");
+    expect(useImageReferenceStore.getState().settingsSection).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit Model" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear Model" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Models" })).toBeInTheDocument();
+    expect(screen.getByText("Top")).toBeInTheDocument();
+    expect(screen.getByText("Bottom")).toBeInTheDocument();
+
+    act(() => {
+      useImageReferenceStore.setState({ editorPanel: "result" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Model" }));
+    expect(useImageReferenceStore.getState().view).toBe("results");
+    expect(useImageReferenceStore.getState().settingsSection).toBe("model");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
+      "id",
+      "image-reference-editor-model",
+    );
+    expect(screen.getByRole("button", { name: "Models" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByText("Top")).toBeInTheDocument();
+    expect(screen.getByText("Bottom")).toBeInTheDocument();
+
+    act(() => {
+      useImageReferenceStore.setState({ editorPanel: "result" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Top front" }));
+    expect(useImageReferenceStore.getState().view).toBe("results");
+    expect(useImageReferenceStore.getState().settingsSection).toBe("top");
+    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
+      "id",
+      "image-reference-editor-top",
+    );
+
+    act(() => {
+      useImageReferenceStore.setState({ editorPanel: "result" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Top back" }));
+    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
+      "id",
+      "image-reference-editor-top",
+    );
+
+    act(() => {
+      useImageReferenceStore.setState({ editorPanel: "result" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Bottom front" }));
+    expect(useImageReferenceStore.getState().view).toBe("results");
+    expect(useImageReferenceStore.getState().settingsSection).toBe("bottom");
+    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
+      "id",
+      "image-reference-editor-bottom",
+    );
+
+    act(() => {
+      useImageReferenceStore.setState({ editorPanel: "result" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Bottom back" }));
+    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
+      "id",
+      "image-reference-editor-bottom",
+    );
+
+    scrollIntoView.mockRestore();
+  });
+
+  it("unselects a model when its card is clicked again", () => {
+    const amani = MODEL_CATALOG.find((model) => model.id === "amani");
+    if (!amani) {
+      throw new Error("Missing Amani model");
+    }
+
+    render(<ImageReferenceModelCard model={amani} />);
+    const card = screen.getByRole("button", { name: "Select Amani" });
+
+    fireEvent.click(card);
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(useImageReferenceStore.getState().selectedModelId).toBe("amani");
+
+    fireEvent.click(card);
+    expect(card).toHaveAttribute("aria-pressed", "false");
+    expect(useImageReferenceStore.getState().selectedModelId).toBeNull();
   });
 });
 

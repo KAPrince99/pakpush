@@ -13,11 +13,13 @@ type PostToSocialsButtonProps = Omit<
 > & {
   status: BufferStudioStatus;
   checking?: boolean;
+  hasResult?: boolean;
 };
 
 export function PostToSocialsButton({
   status,
   checking = false,
+  hasResult = false,
   disabled = false,
   className,
   type = "button",
@@ -28,16 +30,19 @@ export function PostToSocialsButton({
     label.length >= IMAGE_REFERENCE_BUFFER_HOVER_LABEL.length
       ? label
       : IMAGE_REFERENCE_BUFFER_HOVER_LABEL;
+  const hasBufferTokens =
+    status === "ready" || status === "connected_no_channels";
+  const muted = checking || (hasBufferTokens && !hasResult);
 
   return (
     <Button
       type={type}
       {...props}
-      disabled={disabled || checking}
+      disabled={disabled || muted}
       aria-label={label}
       data-buffer-status={status}
       className={cn(
-        checking
+        muted
           ? "gap-2 bg-hover text-muted"
           : "group/share gap-2 bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100",
         className,

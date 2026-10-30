@@ -151,6 +151,7 @@ describe("Buffer phase lock", () => {
   it("opens Buffer's channel page when a connection has no social account", () => {
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
+    finishedLook();
     const assign = vi.fn();
     const open = vi.fn(() => ({}) as Window);
     vi.spyOn(window.location, "assign").mockImplementation(assign);
@@ -207,6 +208,7 @@ describe("Buffer phase lock", () => {
   it("shows the unfinished account step when they return before an account exists", async () => {
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
+    finishedLook();
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
 
     render(<ImageReferenceStudioToolbar />);
