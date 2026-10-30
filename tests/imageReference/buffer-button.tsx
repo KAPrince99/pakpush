@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BUFFER_CHANNELS_URL } from "@/lib/buffer/channels";
 import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import {
@@ -432,6 +433,55 @@ describe("Buffer button", () => {
     expect(
       screen.getByRole("button", { name: "+ Add more channels" }),
     ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "+ Add more channels" }));
+    expect(open).toHaveBeenCalledWith(BUFFER_CHANNELS_URL, "_blank");
+    expect(
+      screen.queryByRole("dialog", { name: "Twitter (x) was added successfully" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the social that was added when they come back", async () => {
+    bufferConnectionState.connected = true;
+    const open = vi.fn(() => ({}) as Window);
+    vi.spyOn(window, "open").mockImplementation(open);
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add more channels" }));
+
+    bufferChannelsState.channels = [
+      defaultBufferChannel,
+      {
+        id: "channel-2",
+        name: "pakstudios",
+        service: "twitter",
+        organizationName: "Pak",
+      },
+    ];
+    vi.useFakeTimers();
+    await changeDocumentVisibility("visible");
+
+    expect(
+      screen.getByRole("dialog", { name: "Twitter (x) was added successfully" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Twitter (x)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(
+      screen.queryByRole("dialog", { name: "Twitter (x) was added successfully" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
   });
 
   it("replaces the post form with a date and time picker when scheduling", async () => {

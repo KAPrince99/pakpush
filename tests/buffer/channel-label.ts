@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bufferChannelLabel } from "@/features/image-reference/lib/buffer-channel-label";
+import {
+  bufferChannelAddedMessage,
+  bufferChannelLabel,
+} from "@/features/image-reference/lib/buffer-channel-label";
 
 describe("Buffer channel label", () => {
   it("shows Instagram and Twitter by network instead of the username", () => {
@@ -18,5 +21,15 @@ describe("Buffer channel label", () => {
     expect(
       bufferChannelLabel({ name: "Pak Studios", service: "linkedin" }),
     ).toBe("Pak Studios");
+  });
+
+  it("names the social that was added", () => {
+    expect(bufferChannelAddedMessage(["Instagram"])).toBe(
+      "Instagram was added successfully",
+    );
+    expect(bufferChannelAddedMessage(["Instagram", "Twitter (x)"])).toBe(
+      "Instagram and Twitter (x) were added successfully",
+    );
+    expect(bufferChannelAddedMessage([])).toBeNull();
   });
 });

@@ -1,10 +1,12 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { BufferFieldError } from "@/features/image-reference/components/buffer-field-error";
+import { IMAGE_REFERENCE_BUFFER_TAB_BLOCKED } from "@/features/image-reference/constants";
 import { bufferChannelLabel } from "@/features/image-reference/lib/buffer-channel-label";
+import { BUFFER_CHANNELS_URL } from "@/lib/buffer/channels";
 import { cn } from "@/lib/utils";
 import type { BufferChannel } from "@/schemas/buffer/buffer.schema";
 
@@ -17,7 +19,7 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
   disabled,
   error,
   onToggle,
-  onAdd,
+  onRefresh,
 }: {
   channels: BufferChannel[];
   addedIds: string[];
@@ -27,17 +29,39 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
   disabled: boolean;
   error?: string;
   onToggle: (channelId: string) => void;
-  onAdd: (channelId: string) => void;
+  onRefresh: () => void;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const watchingRef = useRef(false);
+  const [blocked, setBlocked] = useState(false);
   const addedChannels = useMemo(
     () => channels.filter((channel) => addedIds.includes(channel.id)),
     [addedIds, channels],
   );
-  const availableChannels = useMemo(
-    () => channels.filter((channel) => !addedIds.includes(channel.id)),
-    [addedIds, channels],
-  );
+
+  useEffect(() => {
+    function onVisibility() {
+      if (!watchingRef.current || document.visibilityState !== "visible") {
+        return;
+      }
+
+      onRefresh();
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [onRefresh]);
+
+  function openChannelTab() {
+    const tab = window.open(BUFFER_CHANNELS_URL, "_blank");
+
+    if (!tab) {
+      setBlocked(true);
+      return;
+    }
+
+    setBlocked(false);
+    watchingRef.current = true;
+  }
 
   return (
     <div className="space-y-2">
@@ -88,30 +112,15 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
             type="button"
             variant="ghost"
             size="sm"
-            disabled={disabled || availableChannels.length === 0}
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((open) => !open)}
+            disabled={disabled}
+            onClick={openChannelTab}
           >
             + Add more channels
           </Button>
         </div>
       ) : null}
-      {pickerOpen && availableChannels.length > 0 ? (
-        <div className="flex flex-wrap gap-2" aria-label="Add a channel">
-          {availableChannels.map((channel) => (
-            <button
-              key={channel.id}
-              type="button"
-              className="border border-border px-3 py-1.5 text-sm hover:bg-hover"
-              onClick={() => {
-                onAdd(channel.id);
-                setPickerOpen(false);
-              }}
-            >
-              {bufferChannelLabel(channel)}
-            </button>
-          ))}
-        </div>
+      {blocked ? (
+        <p className="text-sm text-red-600">{IMAGE_REFERENCE_BUFFER_TAB_BLOCKED}</p>
       ) : null}
       <BufferFieldError message={error} />
     </div>

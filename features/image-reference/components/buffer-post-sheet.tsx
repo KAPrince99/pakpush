@@ -14,6 +14,10 @@ import { BufferPostPreview } from "@/features/image-reference/components/buffer-
 import { BufferPostSchedule } from "@/features/image-reference/components/buffer-post-schedule";
 import { BufferPostTiming } from "@/features/image-reference/components/buffer-post-timing";
 import { BufferReturnNotice } from "@/features/image-reference/components/buffer-return-notice";
+import {
+  bufferChannelAddedMessage,
+  bufferChannelLabel,
+} from "@/features/image-reference/lib/buffer-channel-label";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useQueueBufferPost } from "@/hooks/buffer/use-queue-buffer-post";
 import {
@@ -52,22 +56,62 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [postError, setPostError] = useState<string | null>(null);
   const [postedMessage, setPostedMessage] = useState<string | null>(null);
+  const [addedMessage, setAddedMessage] = useState<string | null>(null);
   const [pickingTime, setPickingTime] = useState(false);
   const scheduledAt = form.watch("scheduledAt") ?? "";
   const isSubmitting = form.formState.isSubmitting || queuePost.isPending;
 
+  const seenChannelIds = useRef(new Set<string>());
+  const awaitingAddedChannels = useRef(false);
+
   useEffect(() => {
     const options = channels.data;
 
-    if (!options?.length || addedIds.length > 0) {
+    if (!options?.length) {
       return;
     }
 
-    const ids = options.map((channel) => channel.id);
-    setAddedIds(ids);
-    setSelectedIds(ids);
-    form.setValue("channelId", ids[0] ?? "");
-  }, [addedIds.length, channels.data, form]);
+    const newcomers = options.filter(
+      (channel) => !seenChannelIds.current.has(channel.id),
+    );
+
+    for (const channel of options) {
+      seenChannelIds.current.add(channel.id);
+    }
+
+    if (newcomers.length === 0) {
+      return;
+    }
+
+    const ids = newcomers.map((channel) => channel.id);
+
+    setAddedIds((current) => [...current, ...ids]);
+    setSelectedIds((current) => [...current, ...ids]);
+
+    if (!form.getValues("channelId")) {
+      form.setValue("channelId", ids[0] ?? "");
+    }
+
+    if (!awaitingAddedChannels.current) {
+      return;
+    }
+
+    awaitingAddedChannels.current = false;
+    const message = bufferChannelAddedMessage(newcomers.map(bufferChannelLabel));
+
+    if (message) {
+      setAddedMessage(message);
+    }
+  }, [channels.data, form]);
+
+  const refreshChannels = useCallback(() => {
+    awaitingAddedChannels.current = true;
+    void channels.refetch();
+  }, [channels.refetch]);
+
+  const dismissAddedMessage = useCallback(() => {
+    setAddedMessage(null);
+  }, []);
 
   function attemptIdFor(channelId: string) {
     const existing = attemptIds.current.get(channelId);
@@ -91,24 +135,6 @@ export const BufferPostSheet = memo(function BufferPostSheet({
       form.setValue("channelId", next[0] ?? "", { shouldValidate: true });
     },
     [form, selectedIds],
-  );
-
-  const addChannel = useCallback(
-    (channelId: string) => {
-      const nextAdded = addedIds.includes(channelId)
-        ? addedIds
-        : [...addedIds, channelId];
-      const nextSelected = selectedIds.includes(channelId)
-        ? selectedIds
-        : [...selectedIds, channelId];
-
-      setAddedIds(nextAdded);
-      setSelectedIds(nextSelected);
-      form.setValue("channelId", nextSelected[0] ?? "", {
-        shouldValidate: true,
-      });
-    },
-    [addedIds, form, selectedIds],
   );
 
   const openSchedule = useCallback(() => {
@@ -186,6 +212,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   }
 
   return (
+    <>
     <BufferPostFrame>
       <BufferPostPreview imageUrl={imageUrl} />
       <form className="flex h-full flex-col gap-5" onSubmit={onSubmit} noValidate>
@@ -218,7 +245,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
               disabled={isSubmitting}
               error={form.formState.errors.channelId?.message}
               onToggle={toggleChannel}
-              onAdd={addChannel}
+              onRefresh={refreshChannels}
             />
             <BufferPostTiming
               disabled={isSubmitting}
@@ -257,5 +284,12 @@ export const BufferPostSheet = memo(function BufferPostSheet({
         )}
       </form>
     </BufferPostFrame>
+    {addedMessage ? (
+      <BufferConnectedNotice
+        message={addedMessage}
+        onDone={dismissAddedMessage}
+      />
+    ) : null}
+    </>
   );
 });
