@@ -10,6 +10,7 @@ export const APP_ROUTES = {
   reference: "/reference",
   campaign: "/campaign",
   imageReference: "/image-reference",
+  onModel: "/on-model",
 } as const;
 
 export const AUTH_ROUTES = {
@@ -32,6 +33,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   APP_ROUTES.reference,
   APP_ROUTES.campaign,
   APP_ROUTES.imageReference,
+  APP_ROUTES.onModel,
   "/outfit",
 ] as const;
 

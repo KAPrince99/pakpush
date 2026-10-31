@@ -191,6 +191,8 @@ async function runImageEdit(params: {
   inputFidelity?: "low" | "high";
   /** Override GENERATION_MODEL for this call. */
   model?: string;
+  /** Override GENERATION_IMAGE_SIZE for this call. */
+  size?: "1024x1024" | "1024x1536" | "1536x1024";
 }): Promise<ImageGenerationResult> {
   if (!serverEnv.OPENAI_API_KEY) {
     throw new AppError("Image generation is not configured.", "INTERNAL", 500);
@@ -214,7 +216,7 @@ async function runImageEdit(params: {
         model,
         image: files.length === 1 ? files[0]! : files,
         prompt: params.prompt,
-        size: serverEnv.GENERATION_IMAGE_SIZE,
+        size: params.size ?? serverEnv.GENERATION_IMAGE_SIZE,
         quality: serverEnv.GENERATION_QUALITY,
         output_format: OUTPUT_FORMAT,
         n: 1,
@@ -396,6 +398,19 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateImageReference",
+      });
+    },
+
+    async generateOnModel(request): Promise<ImageGenerationResult> {
+      if (request.images.length === 0) {
+        throw AppError.validation("At least one image is required.");
+      }
+
+      return runImageEdit({
+        images: request.images,
+        prompt: request.prompt,
+        context: "openAIProvider.generateOnModel",
+        size: "1024x1024",
       });
     },
   };

@@ -1,5 +1,6 @@
 export { StudioEditor } from "@/features/studio-shell/components/studio-editor";
 export { StudioGenerateButton } from "@/features/studio-shell/components/studio-generate-button";
+export { StudioGenerationProgress } from "@/features/studio-shell/components/studio-generation-progress";
 export { StudioProjectHeading } from "@/features/studio-shell/components/studio-project-heading";
 export { StudioResultCanvas } from "@/features/studio-shell/components/studio-result-canvas";
 export { StudioSelectionCard } from "@/features/studio-shell/components/studio-selection-card";

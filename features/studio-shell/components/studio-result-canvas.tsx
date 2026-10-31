@@ -1,10 +1,11 @@
 import { memo, type ReactNode } from "react";
+import { StudioGenerationProgress } from "@/features/studio-shell/components/studio-generation-progress";
 
 type StudioResultCanvasProps = {
   outputUrl: string | null;
   outputAlt: string;
   isGenerating: boolean;
-  progress: ReactNode;
+  progressMessage: string;
   emptyLabel?: string;
   media?: ReactNode;
 };
@@ -13,7 +14,7 @@ export const StudioResultCanvas = memo(function StudioResultCanvas({
   outputUrl,
   outputAlt,
   isGenerating,
-  progress,
+  progressMessage,
   emptyLabel = "No result yet",
   media,
 }: StudioResultCanvasProps) {
@@ -32,7 +33,9 @@ export const StudioResultCanvas = memo(function StudioResultCanvas({
         ) : (
           <div className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 text-center">
             {isGenerating ? (
-              <div className="flex flex-col items-center gap-4">{progress}</div>
+              <div className="flex flex-col items-center gap-4">
+                <StudioGenerationProgress message={progressMessage} />
+              </div>
             ) : (
               <div>
                 <p className="text-base font-medium text-foreground">

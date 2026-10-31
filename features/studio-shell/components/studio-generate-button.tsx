@@ -27,20 +27,21 @@ export const StudioGenerateButton = memo(function StudioGenerateButton({
     <button
       type="button"
       aria-busy={isGenerating}
-      disabled={!canStart}
+      aria-disabled={!canStart || isGenerating}
+      disabled={!canStart && !isGenerating}
       onClick={onClick}
       className={cn(
-        "relative h-10 overflow-hidden text-sm font-medium text-white transition-[width] duration-300 ease-out",
+        "relative h-10 overflow-hidden text-sm font-medium text-white transition-[width,flex-grow] duration-300 ease-out",
         isGenerating
-          ? "w-full cursor-wait bg-[color-mix(in_srgb,var(--link)_55%,black)] disabled:pointer-events-none disabled:opacity-100"
+          ? "w-full flex-1 cursor-wait pointer-events-none bg-[color-mix(in_srgb,var(--link)_55%,black)]"
           : "min-w-40 shrink-0 bg-link hover:bg-link-hover disabled:cursor-not-allowed disabled:opacity-50",
       )}
     >
       {isGenerating ? (
         <span
-          key={startedAt}
+          key={startedAt ?? "generate"}
           aria-hidden="true"
-          className="studio-generate-fill absolute inset-0 bg-link"
+          className="studio-generate-fill absolute inset-y-0 left-0 bg-link"
           style={{
             animationDuration: `${durationMs}ms`,
           }}

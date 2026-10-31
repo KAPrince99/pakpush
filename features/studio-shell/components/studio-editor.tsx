@@ -79,7 +79,7 @@ export const StudioEditor = memo(function StudioEditor({
       >
         {showResultEditor ? refine : settings}
       </div>
-      <div className="flex shrink-0 items-center gap-3 border-t border-border p-4 sm:p-5">
+      <div className="flex w-full shrink-0 items-center gap-3 border-t border-border p-4 sm:p-5">
         {isGenerating ? null : (
           <p className="min-w-0 flex-1 text-xs text-muted">{helperText}</p>
         )}

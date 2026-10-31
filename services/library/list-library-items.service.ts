@@ -10,11 +10,13 @@ import { listCompletedGenerationsForUser } from "@/services/generations/generati
 import { listCompletedModelGenerationsForUser } from "@/services/model-generations/model-generation.service";
 import { listCompletedCampaignGenerationsForUser } from "@/services/campaign-generations/campaign-generation.service";
 import { listCompletedImageReferenceGenerationsForUser } from "@/services/image-reference-generations/image-reference-generation.service";
+import { listCompletedOnModelGenerationsForUser } from "@/services/on-model-generations/on-model-generation.service";
 import { listCompletedReferenceGenerationsForUser } from "@/services/reference-generations/reference-generation.service";
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
+import type { OnModelGeneration } from "@/types/on-model-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
 /** Matches schema max for public library list endpoints. */
@@ -79,6 +81,20 @@ function toCampaignItem(generation: CampaignGeneration): LibraryItem | null {
   };
 }
 
+function toOnModelItem(generation: OnModelGeneration): LibraryItem | null {
+  if (!generation.output_url) {
+    return null;
+  }
+
+  return {
+    kind: "on-model",
+    id: generation.id,
+    created_at: generation.created_at,
+    output_url: generation.output_url,
+    generation,
+  };
+}
+
 function toImageReferenceItem(generation: ImageReferenceGeneration): LibraryItem | null {
   if (!generation.output_url || !generation.reference_image_url) {
     return null;
@@ -130,7 +146,7 @@ async function loadLibrarySource<T>(
 }
 
 /**
- * Merges try-on, model, reference, campaign, and image reference generations into one timeline.
+ * Merges try-on, model, reference, campaign, image reference, and on-model generations into one timeline.
  * Fetches the first (offset + limit + 1) from each table — any item in the
  * global top K must appear in the top K of its own table.
  *
@@ -144,8 +160,14 @@ export async function listLibraryItemsForUser(
   const { limit, offset } = listLibraryGenerationsSchema.parse(options);
   const take = offset + limit + 1;
 
-  const [tryOnRows, modelRows, referenceRows, campaignRows, imageReferenceRows] =
-    await Promise.all([
+  const [
+    tryOnRows,
+    modelRows,
+    referenceRows,
+    campaignRows,
+    imageReferenceRows,
+    onModelRows,
+  ] = await Promise.all([
       loadLibrarySource("tryOn", () =>
         collectOffsetPages(take, async (pageLimit, pageOffset) => {
           const page = await listCompletedGenerationsForUser(userId, {
@@ -187,6 +209,14 @@ export async function listLibraryItemsForUser(
           }),
         ),
       ),
+      loadLibrarySource("onModel", () =>
+        collectOffsetPages(take, (pageLimit, pageOffset) =>
+          listCompletedOnModelGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
+        ),
+      ),
     ]);
 
   const merged = [
@@ -195,6 +225,7 @@ export async function listLibraryItemsForUser(
     ...referenceRows.map(toReferenceItem),
     ...campaignRows.map(toCampaignItem),
     ...imageReferenceRows.map(toImageReferenceItem),
+    ...onModelRows.map(toOnModelItem),
   ]
     .filter((item): item is LibraryItem => item !== null)
     .sort(

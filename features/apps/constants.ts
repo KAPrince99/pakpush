@@ -1,5 +1,9 @@
 import { APP_ROUTES } from "@/features/auth/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
+import {
+  ON_MODEL_LAB_DESCRIPTION,
+  ON_MODEL_LAB_LABEL,
+} from "@/features/on-model/constants";
 
 export type AppStatus = "live" | "coming_soon";
 export type AppCategory = "generation" | "career";
@@ -21,6 +25,20 @@ export type AppCatalogItem = {
 };
 
 export const APPS_CATALOG: AppCatalogItem[] = [
+  {
+    id: "on-model",
+    title: ON_MODEL_LAB_LABEL,
+    description: ON_MODEL_LAB_DESCRIPTION,
+    href: APP_ROUTES.onModel,
+    status: "live",
+    category: "generation",
+    medium: "image",
+    featured: true,
+    isNew: true,
+    accentClassName: "from-stone-600 to-stone-900",
+    thumbnailSrc: "/models/Sade.png",
+    thumbnailAlt: "Model ready for an on-model photo",
+  },
   {
     id: "image-reference",
     title: IMAGE_REFERENCE_LAB_LABEL,

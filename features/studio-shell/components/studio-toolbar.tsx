@@ -41,9 +41,7 @@ import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useBufferConnection } from "@/hooks/buffer/use-buffer-connection";
 import { cn } from "@/lib/utils";
 
-type StudioToolbarProps = {
-  view: StudioView;
-  onViewChange: (view: StudioView) => void;
+type StudioToolbarBaseProps = {
   isGenerating: boolean;
   onNewProject: () => void;
   resultUrl: string | null;
@@ -51,15 +49,25 @@ type StudioToolbarProps = {
   heading: ReactNode;
 };
 
-export function StudioToolbar({
-  view,
-  onViewChange,
-  isGenerating,
-  onNewProject,
-  resultUrl,
-  downloadFilename,
-  heading,
-}: StudioToolbarProps) {
+type StudioToolbarProps =
+  | (StudioToolbarBaseProps & {
+      showViewTabs?: true;
+      view: StudioView;
+      onViewChange: (view: StudioView) => void;
+    })
+  | (StudioToolbarBaseProps & {
+      showViewTabs: false;
+    });
+
+export function StudioToolbar(props: StudioToolbarProps) {
+  const {
+    isGenerating,
+    onNewProject,
+    resultUrl,
+    downloadFilename,
+    heading,
+  } = props;
+  const showViewTabs = props.showViewTabs !== false;
   const bufferConnection = useBufferConnection();
   const hasResult = Boolean(resultUrl);
   const bufferConnected = bufferConnection.data?.connected === true;
@@ -321,27 +329,38 @@ export function StudioToolbar({
     openBufferTab(BUFFER_CHANNELS_URL);
   }, [openBufferTab]);
 
+  const actions = (
+    <div className="flex items-center justify-end gap-2">
+      <NewProjectButton disabled={isGenerating} onClick={onNewProject} />
+      <PostToSocialsButton
+        status={bufferStatus}
+        checking={bufferChecking}
+        hasResult={hasResult}
+        disabled={isGenerating}
+        onClick={onBufferClick}
+      />
+      <DownloadButton url={resultUrl} filename={downloadFilename} />
+    </div>
+  );
+
   return (
     <div className="shrink-0 border-b border-border bg-background/80 px-4 py-4 sm:px-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-        {heading}
-        <StudioViewTabs
-          view={view}
-          isGenerating={isGenerating}
-          onViewChange={onViewChange}
-        />
-        <div className="flex items-center justify-end gap-2">
-          <NewProjectButton disabled={isGenerating} onClick={onNewProject} />
-          <PostToSocialsButton
-            status={bufferStatus}
-            checking={bufferChecking}
-            hasResult={hasResult}
-            disabled={isGenerating}
-            onClick={onBufferClick}
+      {showViewTabs ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+          {heading}
+          <StudioViewTabs
+            view={props.view}
+            isGenerating={isGenerating}
+            onViewChange={props.onViewChange}
           />
-          <DownloadButton url={resultUrl} filename={downloadFilename} />
+          {actions}
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          {heading}
+          {actions}
+        </div>
+      )}
       {shownReturn === "denied" ||
       shownReturn === "error" ||
       shownReturn === "expired" ||

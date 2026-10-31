@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
+import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
 import { LibraryImage } from "@/features/library/components/library-image";
 import {
@@ -24,6 +25,7 @@ import { useDeleteCampaignGeneration } from "@/hooks/campaign-generations/use-de
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
 import { useDeleteImageReferenceGeneration } from "@/hooks/image-reference-generations/use-delete-image-reference-generation";
+import { useDeleteOnModelGeneration } from "@/hooks/on-model-generations/use-delete-on-model-generation";
 import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-delete-reference-generation";
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
@@ -37,6 +39,7 @@ import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
+import type { OnModelGeneration } from "@/types/on-model-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
 
 function buildDownloadFilename(label: string, url: string): string {
@@ -904,6 +907,156 @@ function ImageReferenceDetailContent({
   );
 }
 
+function OnModelDetailContent({
+  generation,
+}: {
+  generation: OnModelGeneration;
+}) {
+  const router = useRouter();
+  const deleteOnModelGeneration = useDeleteOnModelGeneration();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const modelName = getOptionalGenerationModelName(generation);
+  const modelImage = getOptionalGenerationModelImage(generation);
+  const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
+
+  function handleConfirmDelete() {
+    deleteOnModelGeneration.mutate(generation.id, {
+      onSuccess: () => {
+        router.push(APP_ROUTES.library);
+      },
+    });
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
+        {outputUrl ? (
+          <LibraryImage
+            src={outputUrl}
+            alt="Generated on-model photo"
+            eager
+            className="object-contain"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
+            This generation has no output image.
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            {ON_MODEL_LAB_LABEL}
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            {ON_MODEL_LAB_LABEL}
+          </h1>
+          {createdAt ? (
+            <p className="mt-1 text-sm text-muted">Generated {createdAt}</p>
+          ) : null}
+        </div>
+
+        <div className="space-y-4">
+          {modelName ? (
+            <LibraryAssetRow
+              src={modelImage}
+              label="Model"
+              name={modelName}
+              detail={
+                generation.model_source === "upload"
+                  ? "Uploaded model"
+                  : "Preset model"
+              }
+            />
+          ) : null}
+          {generation.top_front_url ? (
+            <LibraryAssetRow
+              src={generation.top_front_url}
+              label="Top"
+              name="Front"
+            />
+          ) : null}
+          {generation.top_back_url ? (
+            <LibraryAssetRow
+              src={generation.top_back_url}
+              label="Top"
+              name="Back"
+            />
+          ) : null}
+          {generation.bottom_front_url ? (
+            <LibraryAssetRow
+              src={generation.bottom_front_url}
+              label="Bottom"
+              name="Front"
+            />
+          ) : null}
+          {generation.bottom_back_url ? (
+            <LibraryAssetRow
+              src={generation.bottom_back_url}
+              label="Bottom"
+              name="Back"
+            />
+          ) : null}
+        </div>
+
+        <div className="mt-auto space-y-2">
+          <Link
+            href={APP_ROUTES.onModel}
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          >
+            Open {ON_MODEL_LAB_LABEL}
+          </Link>
+          {outputUrl ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(outputUrl, buildDownloadFilename("on-model", outputUrl))
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Delete generation
+          </Button>
+        </div>
+      </aside>
+
+      {isConfirmingDelete ? (
+        <DeleteConfirmDialog
+          isDeleting={deleteOnModelGeneration.isPending}
+          error={
+            deleteOnModelGeneration.isError
+              ? "Unable to delete this generation. Please try again."
+              : null
+          }
+          onCancel={() => {
+            if (!deleteOnModelGeneration.isPending) {
+              deleteOnModelGeneration.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
     return <ModelDetailContent generation={item.generation} />;
@@ -919,6 +1072,10 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
 
   if (item.kind === "image-reference") {
     return <ImageReferenceDetailContent generation={item.generation} />;
+  }
+
+  if (item.kind === "on-model") {
+    return <OnModelDetailContent generation={item.generation} />;
   }
 
   return <TryOnDetailContent generation={item.generation} />;

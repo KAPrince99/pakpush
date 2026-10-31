@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const PROJECT_TOOLS = ["image_reference"] as const;
+export const PROJECT_TOOLS = ["image_reference", "on_model"] as const;
 
 export const PROJECT_NAME_MAX_LENGTH = 80;
 

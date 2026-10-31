@@ -35,6 +35,12 @@ export const campaignGenerationKeys = {
     [...campaignGenerationKeys.all, "detail", generationId] as const,
 };
 
+export const onModelGenerationKeys = {
+  all: ["on-model-generations"] as const,
+  detail: (generationId: string) =>
+    [...onModelGenerationKeys.all, "detail", generationId] as const,
+};
+
 export const imageReferenceGenerationKeys = {
   all: ["image-reference-generations"] as const,
   detail: (generationId: string) =>

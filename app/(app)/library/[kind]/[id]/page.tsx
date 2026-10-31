@@ -8,6 +8,7 @@ const LIBRARY_ITEM_KINDS = new Set<LibraryItemKind>([
   "reference",
   "campaign",
   "image-reference",
+  "on-model",
 ]);
 
 function isLibraryItemKind(value: string): value is LibraryItemKind {

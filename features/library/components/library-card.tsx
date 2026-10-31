@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
+import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
 import { LibraryImage } from "@/features/library/components/library-image";
 import {
   formatGenerationDate,
@@ -79,6 +80,22 @@ function getCardCopy(item: LibraryItem) {
       imageAlt: `${productName} campaign shot`,
       title: productName,
       subtitle: `Glasses Campaign${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "on-model") {
+    const modelName = getOptionalGenerationModelName(item.generation);
+    const garments = getImageReferenceGarmentSummary(item.generation);
+    const details = [ON_MODEL_LAB_LABEL, modelName, garments || null]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: `View ${ON_MODEL_LAB_LABEL}`,
+      selectLabel: ON_MODEL_LAB_LABEL,
+      imageAlt: `Generated ${ON_MODEL_LAB_LABEL}`,
+      title: ON_MODEL_LAB_LABEL,
+      subtitle: `${details}${dateSuffix}`,
     };
   }
 

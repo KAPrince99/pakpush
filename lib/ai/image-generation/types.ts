@@ -58,6 +58,11 @@ export type ImageReferenceRequest = {
   prompt: string;
 };
 
+export type OnModelRequest = {
+  images: ImageInput[];
+  prompt: string;
+};
+
 export type ImageGenerationResult = {
   imageBuffer: Buffer;
   contentType: string;
@@ -80,4 +85,5 @@ export interface ImageGenerationProvider {
   generateImageReference(
     request: ImageReferenceRequest,
   ): Promise<ImageGenerationResult>;
+  generateOnModel(request: OnModelRequest): Promise<ImageGenerationResult>;
 }

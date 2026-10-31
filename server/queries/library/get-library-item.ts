@@ -5,6 +5,7 @@ import { getModelGenerationById } from "@/services/model-generations";
 import { getGenerationById } from "@/services/generations";
 import { getCampaignGenerationById } from "@/services/campaign-generations";
 import { getImageReferenceGenerationById } from "@/services/image-reference-generations";
+import { getOnModelGenerationById } from "@/services/on-model-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
 import { requireCurrentUser } from "@/services/users/user.service";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
@@ -63,6 +64,22 @@ export async function getLibraryItemQuery(
       created_at: generation.created_at,
       output_url: generation.output_url,
       reference_image_url: generation.reference_image_url,
+      generation,
+    };
+  }
+
+  if (kind === "on-model") {
+    const generation = await getOnModelGenerationById(parsedId, user.id);
+
+    if (!generation?.output_url) {
+      throw new Error("On-Model generation not found.");
+    }
+
+    return {
+      kind: "on-model",
+      id: generation.id,
+      created_at: generation.created_at,
+      output_url: generation.output_url,
       generation,
     };
   }
