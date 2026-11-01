@@ -4,6 +4,13 @@ import OpenAI, { toFile } from "openai";
 import { buildClothingSecondPassPrompt } from "@/features/generations/prompt";
 import { serverEnv } from "@/lib/env/server";
 import { AppError, logServerError } from "@/lib/errors";
+import {
+  ON_MODEL_PROVIDER_ATTEMPTS,
+  OnModelProviderBusyError,
+  isRetryableOnModelProviderError,
+  onModelProviderBusyRetrySeconds,
+  onModelProviderRetryDelayMs,
+} from "@/lib/ai/image-generation/on-model-retry";
 import type {
   CampaignProductShotRequest,
   ImageGenerationProvider,
@@ -193,6 +200,11 @@ async function runImageEdit(params: {
   model?: string;
   /** Override GENERATION_IMAGE_SIZE for this call. */
   size?: "1024x1024" | "1024x1536" | "1536x1024";
+  /**
+   * On-Model retries a rate limit or a dropped connection, and fails a
+   * rejected prompt or blocked image on the first answer.
+   */
+  retryPolicy?: "default" | "on-model";
 }): Promise<ImageGenerationResult> {
   if (!serverEnv.OPENAI_API_KEY) {
     throw new AppError("Image generation is not configured.", "INTERNAL", 500);
@@ -209,8 +221,12 @@ async function runImageEdit(params: {
   const model = params.model ?? serverEnv.GENERATION_MODEL;
   const inputFidelity =
     params.inputFidelity ?? serverEnv.GENERATION_INPUT_FIDELITY;
+  const maxAttempts =
+    params.retryPolicy === "on-model"
+      ? ON_MODEL_PROVIDER_ATTEMPTS
+      : MAX_EDIT_ATTEMPTS;
 
-  for (let attempt = 1; attempt <= MAX_EDIT_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const response = await client.images.edit({
         model,
@@ -245,6 +261,36 @@ async function runImageEdit(params: {
       }
 
       lastError = error;
+
+      if (params.retryPolicy === "on-model") {
+        if (
+          attempt < maxAttempts &&
+          isRetryableOnModelProviderError(error)
+        ) {
+          logServerError(
+            error,
+            `${params.context}.retryable (attempt ${attempt}/${maxAttempts})`,
+          );
+          await wait(onModelProviderRetryDelayMs(error, attempt));
+          continue;
+        }
+
+        logServerError(error, params.context);
+
+        if (isModerationBlockedError(error)) {
+          throw AppError.validation(
+            "This take was blocked by the image safety filter. Try again with a different photo.",
+          );
+        }
+
+        if (isRetryableOnModelProviderError(error)) {
+          throw new OnModelProviderBusyError(
+            onModelProviderBusyRetrySeconds(error, attempt),
+          );
+        }
+
+        throw new AppError("Unable to generate image.", "INTERNAL", 500);
+      }
 
       if (attempt < MAX_EDIT_ATTEMPTS && isRetryableNetworkError(error)) {
         logServerError(
@@ -411,6 +457,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         prompt: request.prompt,
         context: "openAIProvider.generateOnModel",
         size: "1024x1024",
+        retryPolicy: "on-model",
       });
     },
   };

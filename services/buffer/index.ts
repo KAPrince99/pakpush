@@ -5,7 +5,12 @@ export {
   hasBufferConnection,
   saveBufferConnection,
 } from "@/services/buffer/buffer-connection.service";
+export { listBufferChannels } from "@/services/buffer/buffer-post.service";
 export {
-  listBufferChannels,
-  queueBufferPost,
-} from "@/services/buffer/buffer-post.service";
+  readLatestBufferPublish,
+  saveBufferPublish,
+  saveBufferPublishAgain,
+  sendPendingBufferPublish,
+  type LatestBufferPublish,
+  type SavedBufferPublish,
+} from "@/services/buffer/buffer-publish.service";

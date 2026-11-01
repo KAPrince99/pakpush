@@ -18,8 +18,14 @@ import {
   bufferChannelAddedMessage,
   bufferChannelLabel,
 } from "@/features/image-reference/lib/buffer-channel-label";
+import { canPostBufferChannelsAgain } from "@/lib/buffer/publish-save";
+import { bufferPublishChannelLine, bufferPublishResult } from "@/lib/buffer/publish-result";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
-import { useQueueBufferPost } from "@/hooks/buffer/use-queue-buffer-post";
+import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
+import {
+  usePostBufferPublishAgain,
+  usePublishBufferPost,
+} from "@/hooks/buffer/use-publish-buffer-post";
 import {
   isPublicImageUrl,
   queueBufferPostInputSchema,
@@ -27,27 +33,27 @@ import {
 } from "@/schemas/buffer/buffer.schema";
 
 type BufferPostSheetProps = {
-  imageUrl: string;
+  imageUrls: string[];
   onClose: () => void;
 };
 
 export const BufferPostSheet = memo(function BufferPostSheet({
-  imageUrl,
+  imageUrls,
   onClose,
 }: BufferPostSheetProps) {
   const channels = useBufferChannels(true);
-  const queuePost = useQueueBufferPost();
-  const imageIsPublic = isPublicImageUrl(imageUrl);
-  const attemptIds = useRef(new Map<string, string>());
+  const latestPublish = useLatestBufferPublish(imageUrls);
+  const publishPost = usePublishBufferPost();
+  const postAgain = usePostBufferPublishAgain();
+  const imageIsPublic = imageUrls.every(isPublicImageUrl);
   const form = useForm<QueueBufferPostInput>({
     resolver: zodResolver(queueBufferPostInputSchema),
     defaultValues: {
       caption: "",
       channelId: "",
-      imageUrl,
+      imageUrls,
       mode: "queue",
       scheduledAt: "",
-      attemptId: crypto.randomUUID(),
     },
   });
   const mode = form.watch("mode");
@@ -59,10 +65,50 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
   const [pickingTime, setPickingTime] = useState(false);
   const scheduledAt = form.watch("scheduledAt") ?? "";
-  const isSubmitting = form.formState.isSubmitting || queuePost.isPending;
 
   const seenChannelIds = useRef(new Set<string>());
   const awaitingAddedChannels = useRef(false);
+  const appliedPublishId = useRef<string | null>(null);
+  const savedPublish = latestPublish.data ?? null;
+  const canPostAgain = savedPublish
+    ? canPostBufferChannelsAgain(savedPublish.channels)
+    : false;
+  const isSubmitting =
+    form.formState.isSubmitting || publishPost.isPending || postAgain.isPending;
+  const savedChannelLines = useMemo(() => {
+    if (!savedPublish) {
+      return [];
+    }
+
+    return savedPublish.channels.map((channel) => {
+      const match = channelOptions.find((item) => item.id === channel.channelId);
+
+      return {
+        id: channel.channelId,
+        text: bufferPublishChannelLine({
+          label: match ? bufferChannelLabel(match) : "A channel",
+          status: channel.status,
+          errorMessage: channel.errorMessage,
+          mode: savedPublish.mode,
+        }),
+      };
+    });
+  }, [channelOptions, savedPublish]);
+
+  useEffect(() => {
+    if (!savedPublish || appliedPublishId.current === savedPublish.id) {
+      return;
+    }
+
+    appliedPublishId.current = savedPublish.id;
+    form.reset({
+      caption: savedPublish.caption,
+      channelId: form.getValues("channelId") || savedPublish.channels[0]?.channelId || "",
+      imageUrls,
+      mode: savedPublish.mode,
+      scheduledAt: savedPublish.scheduledAt ?? "",
+    });
+  }, [form, imageUrls, savedPublish]);
 
   useEffect(() => {
     const options = channels.data;
@@ -113,18 +159,6 @@ export const BufferPostSheet = memo(function BufferPostSheet({
     setAddedMessage(null);
   }, []);
 
-  function attemptIdFor(channelId: string) {
-    const existing = attemptIds.current.get(channelId);
-
-    if (existing) {
-      return existing;
-    }
-
-    const created = crypto.randomUUID();
-    attemptIds.current.set(channelId, created);
-    return created;
-  }
-
   const toggleChannel = useCallback(
     (channelId: string) => {
       const next = selectedIds.includes(channelId)
@@ -159,47 +193,102 @@ export const BufferPostSheet = memo(function BufferPostSheet({
     [form],
   );
 
+  const showPublished = useCallback(
+    (
+      published: {
+        channels: {
+          channelId: string;
+          status: "pending" | "succeeded" | "failed" | "unknown";
+          errorMessage: string | null;
+        }[];
+      },
+      mode: "queue" | "schedule",
+    ) => {
+      const result = bufferPublishResult({
+        mode,
+        channels: published.channels.map((channel) => {
+          const match = channelOptions.find((item) => item.id === channel.channelId);
+          return {
+            label: match ? bufferChannelLabel(match) : "A channel",
+            status: channel.status,
+            errorMessage: channel.errorMessage,
+          };
+        }),
+      });
+
+      if (result.kind === "success") {
+        setPostedMessage(result.message);
+        return;
+      }
+
+      setPostError(result.message);
+    },
+    [channelOptions],
+  );
+
+  const publishSelection = useCallback(
+    async (
+      values: QueueBufferPostInput,
+      send: (input: {
+        caption: string;
+        channelIds: string[];
+        imageUrls: string[];
+        mode: "queue" | "schedule";
+        scheduledAt?: string;
+      }) => Promise<{
+        channels: {
+          channelId: string;
+          status: "pending" | "succeeded" | "failed" | "unknown";
+          errorMessage: string | null;
+        }[];
+      }>,
+    ) => {
+      if (selectedIds.length === 0) {
+        form.setError("channelId", { message: "Choose a channel." });
+        return;
+      }
+
+      const scheduled = values.mode === "schedule";
+      const chosenTime = values.scheduledAt || scheduledAt;
+
+      try {
+        const published = await send({
+          caption: values.caption,
+          channelIds: selectedIds,
+          imageUrls,
+          mode: values.mode,
+          scheduledAt:
+            scheduled && chosenTime ? new Date(chosenTime).toISOString() : undefined,
+        });
+        showPublished(published, values.mode);
+      } catch (error) {
+        setPostError(
+          error instanceof Error
+            ? error.message
+            : scheduled
+              ? "Buffer could not schedule that post."
+              : "Buffer could not queue that post.",
+        );
+      }
+    },
+    [form, imageUrls, scheduledAt, selectedIds, showPublished],
+  );
+
   const onSubmit = form.handleSubmit(async (values) => {
     form.clearErrors("root");
+    await publishSelection(values, publishPost.mutateAsync);
+  });
 
-    if (selectedIds.length === 0) {
-      form.setError("channelId", { message: "Choose a channel." });
+  const onPostAgain = useCallback(async () => {
+    form.clearErrors("root");
+    const valid = await form.trigger();
+
+    if (!valid) {
       return;
     }
 
-    const scheduled = values.mode === "schedule";
-
-    try {
-      for (const channelId of selectedIds) {
-        const chosenTime = values.scheduledAt || scheduledAt;
-
-        await queuePost.mutateAsync({
-          ...values,
-          channelId,
-          imageUrl,
-          attemptId: attemptIdFor(channelId),
-          scheduledAt:
-            scheduled && chosenTime
-              ? new Date(chosenTime).toISOString()
-              : undefined,
-        });
-      }
-
-      setPostedMessage(
-        scheduled
-          ? "Scheduled on Buffer Successfully"
-          : "Queued on Buffer Successfully",
-      );
-    } catch (error) {
-      setPostError(
-        error instanceof Error
-          ? error.message
-          : scheduled
-            ? "Buffer could not schedule that post."
-            : "Buffer could not queue that post.",
-      );
-    }
-  });
+    await publishSelection(form.getValues(), postAgain.mutateAsync);
+  }, [form, postAgain.mutateAsync, publishSelection]);
 
   if (postedMessage) {
     return <BufferConnectedNotice message={postedMessage} onDone={onClose} />;
@@ -214,7 +303,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   return (
     <>
     <BufferPostFrame>
-      <BufferPostPreview imageUrl={imageUrl} />
+      <BufferPostPreview imageUrls={imageUrls} />
       <form className="flex h-full flex-col gap-5" onSubmit={onSubmit} noValidate>
         {pickingTime ? (
           <BufferPostSchedule
@@ -247,6 +336,22 @@ export const BufferPostSheet = memo(function BufferPostSheet({
               onToggle={toggleChannel}
               onRefresh={refreshChannels}
             />
+            {latestPublish.isPending ? (
+              <p className="text-sm text-muted">Loading the last post...</p>
+            ) : null}
+            {latestPublish.isError ? (
+              <p className="text-sm text-red-600">The last post could not be loaded.</p>
+            ) : null}
+            {savedChannelLines.length > 0 ? (
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Last post</p>
+                <ul className="space-y-1 text-sm text-muted">
+                  {savedChannelLines.map((line) => (
+                    <li key={line.id}>{line.text}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <BufferPostTiming
               disabled={isSubmitting}
               mode={mode}
@@ -265,7 +370,33 @@ export const BufferPostSheet = memo(function BufferPostSheet({
               message={form.formState.errors.scheduledAt?.message}
             />
             <BufferFieldError message={form.formState.errors.root?.message} />
-            <div className="mt-auto flex justify-end">
+            <div className="mt-auto flex justify-end gap-2">
+              {savedPublish ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={
+                    !canPostAgain ||
+                    isSubmitting ||
+                    !imageIsPublic ||
+                    channels.isError ||
+                    channelOptions.length === 0 ||
+                    selectedIds.length === 0
+                  }
+                  onClick={() => {
+                    void onPostAgain();
+                  }}
+                  className="gap-2"
+                >
+                  {postAgain.isPending ? (
+                    <span
+                      aria-hidden="true"
+                      className="size-4 shrink-0 animate-spin rounded-full border-2 border-foreground/30 border-t-foreground"
+                    />
+                  ) : null}
+                  Post again
+                </Button>
+              ) : null}
                 <Button
                   type="submit"
                   disabled={
@@ -275,8 +406,14 @@ export const BufferPostSheet = memo(function BufferPostSheet({
                   channelOptions.length === 0 ||
                   selectedIds.length === 0
                 }
-                className="bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
+                className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
               >
+                {publishPost.isPending || form.formState.isSubmitting ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  />
+                ) : null}
                 {mode === "schedule" ? "Schedule" : "Queue in Buffer"}
               </Button>
             </div>

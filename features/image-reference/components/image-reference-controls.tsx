@@ -19,6 +19,7 @@ export const ImageReferenceControls = memo(function ImageReferenceControls() {
     hasGeneratedResult,
     isGenerating,
     progressMessage,
+    stage,
     startGeneration,
     startedAt,
   } = useImageReferenceMockGenerate();
@@ -43,6 +44,7 @@ export const ImageReferenceControls = memo(function ImageReferenceControls() {
       helperText={helperText}
       progressMessage={progressMessage}
       startedAt={startedAt}
+      generationStage={stage}
       generationDurationMs={IMAGE_REFERENCE_MOCK_GENERATION_MS}
       onGenerate={startGeneration}
       settings={settings}

@@ -60,6 +60,44 @@ describe("on-model editor", () => {
     expect(useOnModelStore.getState().generationStatus).toBe("idle");
   });
 
+  it("lets the user choose a back photo without requiring back uploads", () => {
+    render(<OnModelControls />);
+
+    const front = screen.getByRole("radio", { name: "Front" });
+    const both = screen.getByRole("radio", { name: "Front and back" });
+
+    expect(front).toHaveAttribute("aria-checked", "true");
+    expect(both).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(both);
+    expect(useOnModelStore.getState().outputChoice).toBe("front_and_back");
+    expect(both).toHaveAttribute("aria-checked", "true");
+
+    act(() => {
+      const store = useOnModelStore.getState();
+      store.setSelectedModelId("amani");
+      store.setGarmentFront("top", createUploadedGarment("top.jpg"));
+      store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
+    });
+
+    expect(screen.getByRole("button", { name: "Generate" })).toBeEnabled();
+  });
+
+  it("shows the change box and next steps after a result", () => {
+    useOnModelStore.setState({ hasGeneratedResult: true });
+    render(<OnModelControls />);
+
+    expect(screen.getByLabelText("What should change?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Flat lay" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Wear glasses" })).toBeInTheDocument();
+    expect(screen.queryByText("The full-body photo is in the center.")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("What should change?"), {
+      target: { value: "warmer light" },
+    });
+    expect(useOnModelStore.getState().changePrompt).toBe("warmer light");
+  });
+
   it("stores an optional back without using it to unlock Generate", () => {
     render(<OnModelSetupEditor />);
     const top = document.getElementById("on-model-editor-top");

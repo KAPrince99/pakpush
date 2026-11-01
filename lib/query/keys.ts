@@ -63,6 +63,8 @@ export const bufferKeys = {
   all: ["buffer"] as const,
   connection: () => [...bufferKeys.all, "connection"] as const,
   channels: () => [...bufferKeys.all, "channels"] as const,
+  latestPublish: (imageKey: string) =>
+    [...bufferKeys.all, "latest-publish", imageKey] as const,
 };
 
 export const applyAiKeys = {

@@ -31,6 +31,25 @@ describe("on-model store", () => {
     expect(selectCanGenerate(useOnModelStore.getState())).toBe(true);
   });
 
+  it("defaults to a front photo and resets that choice with New project", () => {
+    const store = useOnModelStore.getState();
+
+    expect(store.outputChoice).toBe("front");
+
+    store.setSelectedModelId("amani");
+    store.setGarmentFront("top", createUploadedGarment("top.jpg"));
+    store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
+    store.setOutputChoice("front_and_back");
+
+    expect(selectCanGenerate(useOnModelStore.getState())).toBe(true);
+    expect(useOnModelStore.getState().outputChoice).toBe("front_and_back");
+
+    useOnModelStore.getState().setChangePrompt("warmer light");
+    useOnModelStore.getState().resetSession();
+    expect(useOnModelStore.getState().outputChoice).toBe("front");
+    expect(useOnModelStore.getState().changePrompt).toBe("");
+  });
+
   it("clears a catalog model when that model is chosen again", () => {
     const store = useOnModelStore.getState();
 
@@ -84,6 +103,42 @@ describe("on-model store", () => {
     expect(failed.generationStatus).toBe("failed");
     expect(failed.hasGeneratedResult).toBe(true);
     expect(selectResultUrl(failed)).toBeNull();
+  });
+
+  it("keeps the front photo visible while the back photo is still generating", () => {
+    useOnModelStore.setState({ outputChoice: "front_and_back" });
+    useOnModelStore.getState().applyRemoteGeneration({
+      status: "processing",
+      stage: "generating",
+      output_url: "https://example.com/front.jpg",
+      output_back_url: null,
+    });
+
+    const next = useOnModelStore.getState();
+    expect(next.generationStatus).toBe("processing");
+    expect(next.outputUrl).toBe("https://example.com/front.jpg");
+    expect(next.outputBackUrl).toBeNull();
+    expect(selectResultUrl(next)).toBe("https://example.com/front.jpg");
+  });
+
+  it("shows the back photo when that view is selected", () => {
+    const store = useOnModelStore.getState();
+
+    store.applyRemoteGeneration({
+      status: "completed",
+      stage: "saving",
+      output_url: "https://example.com/front.jpg",
+      output_back_url: "https://example.com/back.jpg",
+    });
+
+    expect(selectResultUrl(useOnModelStore.getState())).toBe(
+      "https://example.com/front.jpg",
+    );
+
+    useOnModelStore.getState().setResultView("back");
+    expect(selectResultUrl(useOnModelStore.getState())).toBe(
+      "https://example.com/back.jpg",
+    );
   });
 
   it("records the settings section without a studio view", () => {

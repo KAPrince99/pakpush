@@ -1,6 +1,5 @@
 "use server";
 
-import { after } from "next/server";
 import { runAction } from "@/lib/actions/run-action";
 import { getModelById } from "@/features/models/catalog";
 import {
@@ -13,10 +12,10 @@ import {
   createOnModelGeneration,
   getOnModelGenerationById,
   markOnModelGenerationFailed,
-  markOnModelGenerationGenerating,
+  markOnModelGenerationQueued,
 } from "@/services/on-model-generations";
+import { enqueueOnModelGeneration } from "@/services/on-model-generations/enqueue-on-model-generation";
 import { createProject, getProjectById } from "@/services/projects";
-import { processLiveOnModelGeneration } from "@/services/on-model-generations/live-on-model-generation.service";
 import { uploadModelImage } from "@/services/storage";
 import { syncCurrentUser } from "@/services/users/user.service";
 import { AppError } from "@/lib/errors";
@@ -89,7 +88,11 @@ export async function createOnModelGenerationAction(
     const user = await syncCurrentUser();
     const parsed = createOnModelGenerationActionInputSchema.parse(input);
     const project = await resolveOnModelProject(user.id, parsed);
-    const generation = await createOnModelGeneration(user.id, project.id);
+    const generation = await createOnModelGeneration(
+      user.id,
+      project.id,
+      parsed.outputChoice,
+    );
 
     let assets: AttachOnModelGenerationAssetsInput;
 
@@ -154,12 +157,17 @@ export async function createOnModelGenerationAction(
     }
 
     try {
-      ready = await markOnModelGenerationGenerating(ready.id);
+      ready = await markOnModelGenerationQueued(ready.id);
     } catch (error) {
       return failJob(generation.id, user.id, error, "validation");
     }
 
-    after(() => processLiveOnModelGeneration(ready.id));
+    try {
+      await enqueueOnModelGeneration(ready);
+    } catch (error) {
+      return failJob(generation.id, user.id, error, "network");
+    }
+
     return ready;
   }, "createOnModelGenerationAction");
 }

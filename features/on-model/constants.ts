@@ -7,6 +7,8 @@ export const ON_MODEL_SESSION_TITLE = "Project Name";
 
 export const ON_MODEL_DOWNLOAD_FILENAME = "pakpush-on-model.jpeg";
 
+export const ON_MODEL_BACK_DOWNLOAD_FILENAME = "pakpush-on-model-back.jpeg";
+
 export const ON_MODEL_EMPTY_RESULT_LABEL = "No result yet";
 
 export const ON_MODEL_SETUP_HELPER =
@@ -15,6 +17,8 @@ export const ON_MODEL_SETUP_HELPER =
 export const ON_MODEL_POLL_INTERVAL_MS = 1000;
 
 export const ON_MODEL_GENERATION_ESTIMATE_MS = 45_000;
+
+export const ON_MODEL_PAIR_GENERATION_ESTIMATE_MS = 90_000;
 
 export const DUMMY_ON_MODEL_GENERATION_DELAY_MS = 800;
 

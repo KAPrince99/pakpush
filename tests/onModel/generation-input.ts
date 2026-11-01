@@ -23,6 +23,7 @@ describe("on-model generation input", () => {
         bottom,
         projectName: "Look 1",
         projectId: null,
+        outputChoice: "front",
       }),
     ).toBeNull();
 
@@ -36,11 +37,25 @@ describe("on-model generation input", () => {
       bottom,
       projectName: "Look 1",
       projectId: null,
+      outputChoice: "front_and_back",
     });
 
     expect(input?.modelSource).toBe("preset");
     expect(input?.modelRef).toBe("amani");
     expect(input?.topBackFile?.name).toBe("top-back.jpg");
+    expect(input?.outputChoice).toBe("front_and_back");
+  });
+
+  it("defaults a missing output choice to the front photo", () => {
+    const parsed = createOnModelGenerationActionInputSchema.parse({
+      modelSource: "preset",
+      modelRef: "amani",
+      topFrontFile: createImageFile("top.jpg"),
+      bottomFrontFile: createImageFile("bottom.jpg"),
+      projectName: "Look 1",
+    });
+
+    expect(parsed.outputChoice).toBe("front");
   });
 
   it("rejects a preset without a model id", () => {

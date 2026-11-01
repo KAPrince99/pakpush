@@ -3,6 +3,9 @@ import { vi } from "vitest";
 import {
   useMockBufferChannels,
   useMockBufferConnection,
+  useMockLatestBufferPublish,
+  useMockPostBufferPublishAgain,
+  useMockQueueBufferPost,
 } from "@/tests/imageReference/helpers/bufferHook";
 import { useMockImageReferenceStudioGenerate } from "@/tests/imageReference/helpers/generateHook";
 import { useMockOnModelStudioGenerate } from "@/tests/onModel/helpers/generateHook";
@@ -58,13 +61,18 @@ vi.mock("@/hooks/buffer/use-buffer-channels", () => ({
   },
 }));
 
-vi.mock("@/hooks/buffer/use-queue-buffer-post", () => ({
-  useQueueBufferPost() {
-    return {
-      mutateAsync: async () => ({ id: "post-1", dueAt: null }),
-      isPending: false,
-      data: undefined,
-    };
+vi.mock("@/hooks/buffer/use-publish-buffer-post", () => ({
+  usePublishBufferPost() {
+    return useMockQueueBufferPost();
+  },
+  usePostBufferPublishAgain() {
+    return useMockPostBufferPublishAgain();
+  },
+}));
+
+vi.mock("@/hooks/buffer/use-latest-buffer-publish", () => ({
+  useLatestBufferPublish() {
+    return useMockLatestBufferPublish();
   },
 }));
 

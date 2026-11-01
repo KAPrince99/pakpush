@@ -45,6 +45,7 @@ type StudioToolbarBaseProps = {
   isGenerating: boolean;
   onNewProject: () => void;
   resultUrl: string | null;
+  postImageUrls?: string[];
   downloadFilename: string;
   heading: ReactNode;
 };
@@ -64,6 +65,7 @@ export function StudioToolbar(props: StudioToolbarProps) {
     isGenerating,
     onNewProject,
     resultUrl,
+    postImageUrls,
     downloadFilename,
     heading,
   } = props;
@@ -418,7 +420,14 @@ export function StudioToolbar(props: StudioToolbarProps) {
         />
       ) : null}
       {postOpen && resultUrl ? (
-        <BufferPostSheet imageUrl={resultUrl} onClose={closePostSheet} />
+        <BufferPostSheet
+          imageUrls={
+            postImageUrls && postImageUrls.length > 0
+              ? postImageUrls
+              : [resultUrl]
+          }
+          onClose={closePostSheet}
+        />
       ) : null}
     </div>
   );

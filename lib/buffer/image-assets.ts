@@ -1,0 +1,33 @@
+export const BUFFER_POST_IMAGE_LIMIT = 20;
+
+export function bufferPublishImageKey(imageUrls: readonly string[]) {
+  return JSON.stringify([...imageUrls].sort());
+}
+
+export function bufferImageAssets(imageUrls: readonly string[]) {
+  return imageUrls.map((url) => ({ image: { url } }));
+}
+
+export function bufferKeptEveryImage(input: {
+  sent: number;
+  attached: number | null;
+}) {
+  if (input.attached == null) {
+    return true;
+  }
+
+  return input.attached === input.sent;
+}
+
+export function bufferPostMetadata(service: string) {
+  if (service.trim().toLowerCase() !== "instagram") {
+    return undefined;
+  }
+
+  return {
+    instagram: {
+      type: "post",
+      shouldShareToFeed: true,
+    },
+  };
+}

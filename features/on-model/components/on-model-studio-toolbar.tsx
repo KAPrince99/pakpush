@@ -2,7 +2,10 @@
 
 import { memo } from "react";
 import { OnModelProjectHeading } from "@/features/on-model/components/on-model-project-heading";
-import { ON_MODEL_DOWNLOAD_FILENAME } from "@/features/on-model/constants";
+import {
+  ON_MODEL_BACK_DOWNLOAD_FILENAME,
+  ON_MODEL_DOWNLOAD_FILENAME,
+} from "@/features/on-model/constants";
 import {
   selectResultUrl,
   useOnModelStore,
@@ -15,6 +18,11 @@ export const OnModelStudioToolbar = memo(function OnModelStudioToolbar() {
     (state) => state.generationStatus === "processing",
   );
   const resultUrl = useOnModelStore(selectResultUrl);
+  const outputUrl = useOnModelStore((state) => state.outputUrl);
+  const resultView = useOnModelStore((state) => state.resultView);
+  const outputBackUrl = useOnModelStore((state) => state.outputBackUrl);
+  const postImageUrls =
+    outputUrl && outputBackUrl ? [outputUrl, outputBackUrl] : undefined;
 
   return (
     <StudioToolbar
@@ -22,7 +30,12 @@ export const OnModelStudioToolbar = memo(function OnModelStudioToolbar() {
       isGenerating={isGenerating}
       onNewProject={resetSession}
       resultUrl={resultUrl}
-      downloadFilename={ON_MODEL_DOWNLOAD_FILENAME}
+      postImageUrls={postImageUrls}
+      downloadFilename={
+        resultView === "back" && outputBackUrl
+          ? ON_MODEL_BACK_DOWNLOAD_FILENAME
+          : ON_MODEL_DOWNLOAD_FILENAME
+      }
       heading={<OnModelProjectHeading />}
     />
   );

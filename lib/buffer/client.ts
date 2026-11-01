@@ -2,6 +2,11 @@ import "server-only";
 
 import { AppError, logServerError } from "@/lib/errors";
 import { serverEnv } from "@/lib/env/server";
+import {
+  bufferImageAssets,
+  bufferKeptEveryImage,
+  bufferPostMetadata,
+} from "@/lib/buffer/image-assets";
 import { BUFFER_API_URL, BUFFER_TOKEN_URL } from "@/lib/buffer/oauth";
 import {
   bufferAccountResponseSchema,
@@ -10,7 +15,6 @@ import {
   bufferOrganizationsResponseSchema,
   bufferTokenResponseSchema,
   type BufferTokenResponse,
-  type QueueBufferPostInput,
 } from "@/schemas/buffer/buffer.schema";
 
 function requireBufferOAuthConfig() {
@@ -204,13 +208,21 @@ export async function listBufferChannelsForOrganization(
 
 export async function createBufferPost(
   accessToken: string,
-  input: QueueBufferPostInput,
+  input: {
+    caption: string;
+    channelId: string;
+    imageUrls: string[];
+    mode: "queue" | "schedule";
+    scheduledAt?: string;
+    service?: string;
+  },
 ) {
+  const metadata = bufferPostMetadata(input.service ?? "");
   const body = await bufferGraphql(
     accessToken,
     `mutation CreateBufferPost($input: CreatePostInput!) {
       createPost(input: $input) {
-        ... on PostActionSuccess { post { id dueAt } }
+        ... on PostActionSuccess { post { id dueAt assets { id } } }
         ... on MutationError { message }
       }
     }`,
@@ -222,7 +234,8 @@ export async function createBufferPost(
         needsApproval: false,
         mode: input.mode === "schedule" ? "customScheduled" : "addToQueue",
         ...(input.mode === "schedule" ? { dueAt: input.scheduledAt } : {}),
-        assets: [{ image: { url: input.imageUrl } }],
+        ...(metadata ? { metadata } : {}),
+        assets: bufferImageAssets(input.imageUrls),
       },
     },
   );
@@ -236,6 +249,19 @@ export async function createBufferPost(
 
   if ("message" in result) {
     throw new AppError(result.message.slice(0, 200), "VALIDATION", 400);
+  }
+
+  if (
+    !bufferKeptEveryImage({
+      sent: input.imageUrls.length,
+      attached: result.post.assets?.length ?? null,
+    })
+  ) {
+    throw new AppError(
+      "Buffer did not keep every photo on that post.",
+      "VALIDATION",
+      400,
+    );
   }
 
   return {

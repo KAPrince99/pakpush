@@ -73,14 +73,13 @@ describe("Buffer OAuth", () => {
     const queued = queueBufferPostInputSchema.safeParse({
       caption: "Look 1",
       channelId: "channel-1",
-      imageUrl: "https://cdn.example.com/look.jpg",
+      imageUrls: ["https://cdn.example.com/look.jpg"],
       mode: "queue",
-      attemptId: "11111111-1111-4111-8111-111111111111",
     });
     const local = queueBufferPostInputSchema.safeParse({
       caption: "Look 1",
       channelId: "channel-1",
-      imageUrl: "/dummy/front.jpeg",
+      imageUrls: ["/dummy/front.jpeg"],
       mode: "queue",
     });
 

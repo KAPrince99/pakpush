@@ -1,6 +1,9 @@
 import { IMAGE_REFERENCE_MODEL_IDS } from "@/features/image-reference/constants";
 import { ON_MODEL_SESSION_TITLE } from "@/features/on-model/constants";
-import type { OnModelGarmentViews } from "@/features/on-model/types";
+import type {
+  OnModelGarmentViews,
+  OnModelOutputChoice,
+} from "@/features/on-model/types";
 import type { UploadedModel } from "@/features/models/types";
 import type { CreateOnModelGenerationActionInput } from "@/schemas/on-model/on-model-generation.schema";
 
@@ -17,6 +20,7 @@ export function buildOnModelGenerationInput(input: {
   bottom: OnModelGarmentViews;
   projectName: string;
   projectId: string | null;
+  outputChoice: OnModelOutputChoice;
 }): CreateOnModelGenerationActionInput | null {
   if (!input.top.front?.confirmed || !input.bottom.front?.confirmed) {
     return null;
@@ -30,6 +34,7 @@ export function buildOnModelGenerationInput(input: {
   };
   const project = {
     projectName: input.projectName.trim() || ON_MODEL_SESSION_TITLE,
+    outputChoice: input.outputChoice,
     ...(input.projectId ? { projectId: input.projectId } : {}),
   };
 

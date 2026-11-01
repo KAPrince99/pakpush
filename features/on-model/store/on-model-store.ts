@@ -12,6 +12,8 @@ import type {
   OnModelGarmentPhoto,
   OnModelGarmentViews,
   OnModelGenerationStatus,
+  OnModelOutputChoice,
+  OnModelResultView,
   OnModelSettingsSection,
 } from "@/features/on-model/types";
 
@@ -21,6 +23,8 @@ type OnModelStore = {
   top: OnModelGarmentViews;
   bottom: OnModelGarmentViews;
   outputUrl: string | null;
+  outputBackUrl: string | null;
+  resultView: OnModelResultView;
   generationStatus: OnModelGenerationStatus;
   generationStage: OnModelGenerationStage;
   generationStartedAt: number | null;
@@ -32,6 +36,8 @@ type OnModelStore = {
   editorPanel: OnModelEditorPanel;
   settingsSection: OnModelSettingsSection | null;
   settingsScrollId: number;
+  outputChoice: OnModelOutputChoice;
+  changePrompt: string;
   setSelectedModelId: (modelId: string) => void;
   setUploadedModel: (model: UploadedModel) => void;
   clearSelectedModel: () => void;
@@ -43,6 +49,7 @@ type OnModelStore = {
   clearGarmentFront: (kind: OnModelGarmentKind) => void;
   clearGarmentBack: (kind: OnModelGarmentKind) => void;
   setOutputUrl: (outputUrl: string | null) => void;
+  setResultView: (resultView: OnModelResultView) => void;
   setGenerationStatus: (generationStatus: OnModelGenerationStatus) => void;
   setActiveGenerationId: (generationId: string | null) => void;
   markGenerationStarted: () => void;
@@ -51,12 +58,27 @@ type OnModelStore = {
     status: "pending" | "processing" | "completed" | "failed";
     stage: OnModelGenerationStage;
     output_url: string | null;
+    output_back_url?: string | null;
     error?: string | null;
   }) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
+  restoreSavedSession: (session: {
+    selectedModelId: string | null;
+    uploadedModel: UploadedModel | null;
+    top: OnModelGarmentViews;
+    bottom: OnModelGarmentViews;
+    outputUrl: string | null;
+    outputBackUrl: string | null;
+    outputChoice: OnModelOutputChoice;
+    projectId: string | null;
+    projectName: string;
+    generationId: string;
+  }) => void;
   setEditorPanel: (panel: OnModelEditorPanel) => void;
   editSettingsSection: (section: OnModelSettingsSection) => void;
+  setOutputChoice: (outputChoice: OnModelOutputChoice) => void;
+  setChangePrompt: (changePrompt: string) => void;
   resetSession: () => void;
 };
 
@@ -77,6 +99,8 @@ function createEmptySession() {
     top: emptyGarmentViews(),
     bottom: emptyGarmentViews(),
     outputUrl: null,
+    outputBackUrl: null,
+    resultView: "front" as const,
     generationStatus: "idle" as const,
     generationStage: "preparing" as const,
     generationStartedAt: null,
@@ -88,6 +112,8 @@ function createEmptySession() {
     editorPanel: "result" as const,
     settingsSection: null,
     settingsScrollId: 0,
+    outputChoice: "front" as const,
+    changePrompt: "",
   };
 }
 
@@ -157,6 +183,13 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
     set({ [kind]: { ...current, back: null } });
   },
   setOutputUrl: (outputUrl) => set({ outputUrl }),
+  setResultView: (resultView) => {
+    if (resultView === "back" && !get().outputBackUrl) {
+      return;
+    }
+
+    set({ resultView });
+  },
   setGenerationStatus: (generationStatus) => set({ generationStatus }),
   setActiveGenerationId: (activeGenerationId) => set({ activeGenerationId }),
   markGenerationStarted: () =>
@@ -165,6 +198,8 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
       generationStage: "preparing",
       generationStartedAt: Date.now(),
       outputUrl: null,
+      outputBackUrl: null,
+      resultView: "front",
       generationError: null,
     }),
   failGeneration: (message) =>
@@ -174,12 +209,16 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
     }),
   applyRemoteGeneration: (generation) => {
     if (generation.status === "completed" && generation.output_url) {
+      const outputBackUrl = generation.output_back_url ?? null;
+
       set({
         outputUrl: generation.output_url,
+        outputBackUrl,
+        resultView: outputBackUrl ? get().resultView : "front",
         generationStatus: "completed",
         generationStage: generation.stage,
         hasGeneratedResult: true,
-        editorPanel: "settings",
+        editorPanel: "result",
         generationError: null,
       });
       return;
@@ -201,12 +240,39 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
     set({
       generationStatus: "processing",
       generationStage: generation.stage,
-      outputUrl: null,
+      outputUrl: generation.output_url,
+      outputBackUrl: generation.output_back_url ?? null,
+      resultView: generation.output_back_url ? get().resultView : "front",
       generationError: null,
     });
   },
   setProjectName: (projectName) => set({ projectName }),
   setProjectId: (projectId) => set({ projectId }),
+  restoreSavedSession: (session) => {
+    const current = get();
+    revokeBlobPreview(current.uploadedModel?.previewUrl);
+    revokeBlobPreview(current.top.front?.previewUrl);
+    revokeBlobPreview(current.top.back?.previewUrl);
+    revokeBlobPreview(current.bottom.front?.previewUrl);
+    revokeBlobPreview(current.bottom.back?.previewUrl);
+    set({
+      ...createEmptySession(),
+      selectedModelId: session.selectedModelId,
+      uploadedModel: session.uploadedModel,
+      top: session.top,
+      bottom: session.bottom,
+      outputUrl: session.outputUrl,
+      outputBackUrl: session.outputBackUrl,
+      outputChoice: session.outputChoice,
+      resultView: "front",
+      generationStatus: session.outputUrl ? "completed" : "idle",
+      activeGenerationId: session.generationId,
+      hasGeneratedResult: Boolean(session.outputUrl),
+      projectId: session.projectId,
+      projectName: session.projectName,
+      editorPanel: "result",
+    });
+  },
   setEditorPanel: (panel) =>
     set(
       panel === "settings"
@@ -219,6 +285,8 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
       settingsSection: section,
       settingsScrollId: get().settingsScrollId + 1,
     }),
+  setOutputChoice: (outputChoice) => set({ outputChoice }),
+  setChangePrompt: (changePrompt) => set({ changePrompt }),
   resetSession: () => {
     const current = get();
     revokeBlobPreview(current.uploadedModel?.previewUrl);
@@ -237,7 +305,18 @@ export const selectCanGenerate = (state: OnModelStore) =>
   hasActiveModel(state) &&
   Boolean(state.top.front?.confirmed && state.bottom.front?.confirmed);
 
-export const selectResultUrl = (state: OnModelStore) =>
-  state.generationStatus === "completed" && state.outputUrl
-    ? state.outputUrl
-    : null;
+export const selectResultUrl = (state: OnModelStore) => {
+  const frontIsVisible =
+    state.generationStatus === "completed" ||
+    (state.generationStatus === "processing" && Boolean(state.outputUrl));
+
+  if (!frontIsVisible) {
+    return null;
+  }
+
+  if (state.resultView === "back" && state.outputBackUrl) {
+    return state.outputBackUrl;
+  }
+
+  return state.outputUrl;
+};

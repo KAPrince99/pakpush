@@ -3,6 +3,7 @@
 import { memo, useEffect } from "react";
 import { OnModelGarmentSlot } from "@/features/on-model/components/on-model-garment-slot";
 import { OnModelModelPanel } from "@/features/on-model/components/on-model-model-panel";
+import { OnModelOutputChoiceControl } from "@/features/on-model/components/on-model-output-choice";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 
 const SECTION_ID = {
@@ -57,6 +58,7 @@ export const OnModelSetupEditor = memo(function OnModelSetupEditor() {
           <OnModelGarmentSlot kind="bottom" />
         </div>
       </div>
+      <OnModelOutputChoiceControl />
     </>
   );
 });

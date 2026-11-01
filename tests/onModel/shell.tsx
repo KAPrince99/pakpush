@@ -77,4 +77,59 @@ describe("on-model studio shell", () => {
     expect(useOnModelStore.getState().hasGeneratedResult).toBe(false);
     expect(useOnModelStore.getState().selectedModelId).toBeNull();
   });
+
+  it("shows a spinner in the back slot while that photo is still generating", () => {
+    useOnModelStore.setState({
+      outputChoice: "front_and_back",
+      outputUrl: "https://example.com/front.jpg",
+      outputBackUrl: null,
+      generationStatus: "processing",
+      resultView: "front",
+    });
+
+    render(<OnModelWorkspace />);
+
+    expect(screen.getByAltText("Generated on-model photo")).toHaveAttribute(
+      "src",
+      "https://example.com/front.jpg",
+    );
+    expect(screen.getByRole("status", { name: "Generating the back photo" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Back image" })).toBeNull();
+  });
+
+  it("shows the generated front and back and switches the center photo", () => {
+    useOnModelStore.setState({
+      outputUrl: "https://example.com/front.jpg",
+      outputBackUrl: "https://example.com/back.jpg",
+      generationStatus: "completed",
+      hasGeneratedResult: true,
+      resultView: "front",
+    });
+
+    render(<OnModelWorkspace />);
+
+    expect(screen.queryByRole("button", { name: "Edit Model" })).toBeNull();
+    expect(screen.getByAltText("Generated on-model photo")).toHaveAttribute(
+      "src",
+      "https://example.com/front.jpg",
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Back image" }));
+
+    expect(screen.getByAltText("Generated on-model photo from behind")).toHaveAttribute(
+      "src",
+      "https://example.com/back.jpg",
+    );
+    expect(screen.getByRole("radio", { name: "Front image" })).toHaveClass(
+      "p-3",
+    );
+    expect(screen.getByRole("radio", { name: "Front image" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.getByRole("radio", { name: "Back image" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
 });

@@ -10,6 +10,7 @@ type UploadBody = Buffer | ArrayBuffer | Uint8Array;
 type UploadOptions = {
   contentType: string;
   extension?: string;
+  fileName?: string;
 };
 
 function toBuffer(body: UploadBody): Buffer {
@@ -52,8 +53,13 @@ export function buildUserModelPresetPath(
   return `${userId}/presets/${slug}.${extension}`;
 }
 
-export function buildOutputPath(userId: string, generationId: string, extension: string) {
-  return `${userId}/${generationId}/output.${extension}`;
+export function buildOutputPath(
+  userId: string,
+  generationId: string,
+  extension: string,
+  fileName = "output",
+) {
+  return `${userId}/${generationId}/${fileName}.${extension}`;
 }
 
 export function getGenerationPublicUrl(path: string): string {
@@ -142,7 +148,7 @@ export async function uploadGenerationOutput(
   options: UploadOptions,
 ) {
   const extension = options.extension ?? extensionFromContentType(options.contentType);
-  const path = buildOutputPath(userId, generationId, extension);
+  const path = buildOutputPath(userId, generationId, extension, options.fileName);
 
   const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
 

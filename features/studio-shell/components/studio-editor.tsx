@@ -3,6 +3,7 @@
 import { memo, useCallback, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { StudioGenerateButton } from "@/features/studio-shell/components/studio-generate-button";
+import type { StudioGenerateStage } from "@/features/studio-shell/generate-fill";
 import {
   STUDIO_BACK_TO_RESULT_LABEL,
   STUDIO_EDIT_SETTINGS_LABEL,
@@ -20,6 +21,7 @@ type StudioEditorProps = {
   progressMessage: string;
   startedAt: number | null;
   generationDurationMs: number;
+  generationStage: StudioGenerateStage;
   onGenerate: () => void;
   settings: ReactNode;
   refine: ReactNode;
@@ -35,6 +37,7 @@ export const StudioEditor = memo(function StudioEditor({
   progressMessage,
   startedAt,
   generationDurationMs,
+  generationStage,
   onGenerate,
   settings,
   refine,
@@ -90,6 +93,7 @@ export const StudioEditor = memo(function StudioEditor({
           label={isGenerating ? progressMessage : idleLabel}
           startedAt={startedAt}
           durationMs={generationDurationMs}
+          stage={generationStage}
           onClick={onGenerate}
         />
       </div>

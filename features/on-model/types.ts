@@ -15,6 +15,10 @@ export type OnModelEditorPanel = "result" | "settings";
 
 export type OnModelSettingsSection = "model" | "top" | "bottom";
 
+export type OnModelOutputChoice = "front" | "front_and_back";
+
+export type OnModelResultView = "front" | "back";
+
 export type OnModelGenerationStatus =
   | "idle"
   | "processing"

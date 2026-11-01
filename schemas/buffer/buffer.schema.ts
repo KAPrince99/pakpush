@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  BUFFER_POST_IMAGE_LIMIT,
+  bufferPublishImageKey,
+} from "@/lib/buffer/image-assets";
 
 export const bufferTokenResponseSchema = z.object({
   access_token: z.string().min(1),
@@ -79,6 +83,16 @@ export const bufferCreatePostResponseSchema = z.object({
         post: z.object({
           id: z.union([z.string().min(1), z.number().int()]).transform(String),
           dueAt: z.string().nullable().optional(),
+          assets: z
+            .array(
+              z.object({
+                id: z
+                  .union([z.string().min(1), z.number().int()])
+                  .nullish()
+                  .transform((value) => (value == null ? null : String(value))),
+              }),
+            )
+            .nullish(),
         }),
       }),
       z.object({
@@ -88,33 +102,65 @@ export const bufferCreatePostResponseSchema = z.object({
   }),
 });
 
+const bufferImageUrlsSchema = z
+  .array(z.string().refine(isPublicImageUrl, "Buffer needs a public image link."))
+  .min(1, "Buffer needs a public image link.")
+  .max(BUFFER_POST_IMAGE_LIMIT, "A post can include up to 20 photos.");
+
+function requireScheduleTime(
+  value: { mode: "queue" | "schedule"; scheduledAt?: string },
+  context: z.RefinementCtx,
+) {
+  if (value.mode !== "schedule") {
+    return;
+  }
+
+  if (!value.scheduledAt || Number.isNaN(Date.parse(value.scheduledAt))) {
+    context.addIssue({
+      code: "custom",
+      path: ["scheduledAt"],
+      message: "Choose a time.",
+    });
+  }
+}
+
 export const queueBufferPostInputSchema = z
   .object({
     caption: z.string().trim().max(2200, "Caption is too long."),
     channelId: z.string().min(1, "Choose a channel."),
-    attemptId: z.string().uuid(),
-    imageUrl: z
-      .string()
-      .refine(isPublicImageUrl, "Buffer needs a public image link."),
+    imageUrls: bufferImageUrlsSchema,
+    mode: z.enum(["queue", "schedule"]),
+    scheduledAt: z.string().optional(),
+  })
+  .superRefine(requireScheduleTime);
+
+export const publishBufferPostInputSchema = z
+  .object({
+    caption: z.string().trim().max(2200, "Caption is too long."),
+    channelIds: z.array(z.string().min(1)).min(1, "Choose a channel."),
+    imageUrls: bufferImageUrlsSchema,
     mode: z.enum(["queue", "schedule"]),
     scheduledAt: z.string().optional(),
   })
   .superRefine((value, context) => {
-    if (value.mode !== "schedule") {
-      return;
-    }
+    requireScheduleTime(value, context);
 
-    if (!value.scheduledAt || Number.isNaN(Date.parse(value.scheduledAt))) {
+    if (new Set(value.channelIds).size !== value.channelIds.length) {
       context.addIssue({
         code: "custom",
-        path: ["scheduledAt"],
-        message: "Choose a time.",
+        path: ["channelIds"],
+        message: "Choose each channel once.",
       });
     }
-  });
+  })
+  .transform((value) => ({
+    ...value,
+    imageKey: bufferPublishImageKey(value.imageUrls),
+  }));
 
 export type BufferChannel = z.infer<typeof bufferChannelSchema>;
 export type QueueBufferPostInput = z.infer<typeof queueBufferPostInputSchema>;
+export type PublishBufferPostInput = z.infer<typeof publishBufferPostInputSchema>;
 
 export type BufferTokenResponse = z.infer<typeof bufferTokenResponseSchema>;
 export type SaveBufferConnectionInput = z.infer<

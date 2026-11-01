@@ -23,6 +23,7 @@ export function useOnModelStudioGenerate() {
   const bottom = useOnModelStore((state) => state.bottom);
   const projectName = useOnModelStore((state) => state.projectName);
   const projectId = useOnModelStore((state) => state.projectId);
+  const outputChoice = useOnModelStore((state) => state.outputChoice);
   const activeGenerationId = useOnModelStore(
     (state) => state.activeGenerationId,
   );
@@ -88,6 +89,7 @@ export function useOnModelStudioGenerate() {
       bottom,
       projectName,
       projectId,
+      outputChoice,
     });
 
     if (!input) {
@@ -144,6 +146,7 @@ export function useOnModelStudioGenerate() {
       ? getOnModelProgressMessage(progressStatus, generationStage)
       : "",
     retryActiveGeneration,
+    stage: generationStage,
     startGeneration,
     startedAt: generationStartedAt,
   };

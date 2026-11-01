@@ -25,10 +25,13 @@ import { useDeleteCampaignGeneration } from "@/hooks/campaign-generations/use-de
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
 import { useDeleteImageReferenceGeneration } from "@/hooks/image-reference-generations/use-delete-image-reference-generation";
+import { useOpenImageReference } from "@/hooks/image-reference-generations/use-open-image-reference";
+import { useOpenOnModel } from "@/hooks/on-model-generations/use-open-on-model";
 import { useDeleteOnModelGeneration } from "@/hooks/on-model-generations/use-delete-on-model-generation";
 import { useDeleteReferenceGeneration } from "@/hooks/reference-generations/use-delete-reference-generation";
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 import { useDownloadImage } from "@/hooks/use-download-image";
+import { cn } from "@/lib/utils";
 import { useOpenInStudio } from "@/hooks/studio/use-open-in-studio";
 import { useOpenInReference } from "@/hooks/reference-generations/use-open-in-reference";
 import { useOpenModelPortraitInStudio } from "@/hooks/studio/use-open-model-portrait-in-studio";
@@ -755,6 +758,7 @@ function ImageReferenceDetailContent({
 }) {
   const router = useRouter();
   const deleteImageReferenceGeneration = useDeleteImageReferenceGeneration();
+  const { openImageReference, isPreparing, error } = useOpenImageReference();
   const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
@@ -850,12 +854,18 @@ function ImageReferenceDetailContent({
         </div>
 
         <div className="mt-auto space-y-2">
-          <Link
-            href={APP_ROUTES.imageReference}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          <Button
+            className="w-full"
+            onClick={() => openImageReference(generation)}
+            disabled={isPreparing}
           >
-            Open {IMAGE_REFERENCE_LAB_LABEL}
-          </Link>
+            {isPreparing ? "Opening..." : `Open ${IMAGE_REFERENCE_LAB_LABEL}`}
+          </Button>
+          {error ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          ) : null}
           {outputUrl ? (
             <Button
               variant="secondary"
@@ -914,12 +924,17 @@ function OnModelDetailContent({
 }) {
   const router = useRouter();
   const deleteOnModelGeneration = useDeleteOnModelGeneration();
+  const { openOnModel, isPreparing, error } = useOpenOnModel();
   const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [shownView, setShownView] = useState<"front" | "back">("front");
   const modelName = getOptionalGenerationModelName(generation);
   const modelImage = getOptionalGenerationModelImage(generation);
   const createdAt = formatGenerationDate(generation.created_at);
   const outputUrl = generation.output_url;
+  const outputBackUrl = generation.output_back_url;
+  const shownUrl =
+    shownView === "back" && outputBackUrl ? outputBackUrl : outputUrl;
 
   function handleConfirmDelete() {
     deleteOnModelGeneration.mutate(generation.id, {
@@ -931,11 +946,15 @@ function OnModelDetailContent({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-border bg-hover">
-        {outputUrl ? (
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-hover">
+        {shownUrl ? (
           <LibraryImage
-            src={outputUrl}
-            alt="Generated on-model photo"
+            src={shownUrl}
+            alt={
+              shownView === "back"
+                ? "Generated on-model photo from behind"
+                : "Generated on-model photo"
+            }
             eager
             className="object-contain"
           />
@@ -944,6 +963,40 @@ function OnModelDetailContent({
             This generation has no output image.
           </div>
         )}
+        {outputUrl && outputBackUrl ? (
+          <div
+            role="radiogroup"
+            aria-label="Photo to view"
+            className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2"
+          >
+            {(
+              [
+                ["front", "Front"],
+                ["back", "Back"],
+              ] as const
+            ).map(([id, label]) => {
+              const selected = shownView === id;
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setShownView(id)}
+                  className={cn(
+                    "h-9 cursor-pointer border px-4 text-sm font-medium",
+                    selected
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-surface text-foreground hover:bg-hover",
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       <aside className="flex flex-col gap-6">
@@ -1003,18 +1056,30 @@ function OnModelDetailContent({
         </div>
 
         <div className="mt-auto space-y-2">
-          <Link
-            href={APP_ROUTES.onModel}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          <Button
+            className="w-full"
+            onClick={() => openOnModel(generation)}
+            disabled={isPreparing}
           >
-            Open {ON_MODEL_LAB_LABEL}
-          </Link>
-          {outputUrl ? (
+            {isPreparing ? "Opening..." : `Open ${ON_MODEL_LAB_LABEL}`}
+          </Button>
+          {error ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          ) : null}
+          {shownUrl ? (
             <Button
               variant="secondary"
               className="w-full"
               onClick={() =>
-                download(outputUrl, buildDownloadFilename("on-model", outputUrl))
+                download(
+                  shownUrl,
+                  buildDownloadFilename(
+                    shownView === "back" ? "on-model-back" : "on-model",
+                    shownUrl,
+                  ),
+                )
               }
               disabled={isDownloading}
             >

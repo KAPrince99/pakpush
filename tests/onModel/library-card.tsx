@@ -17,6 +17,8 @@ const generation: OnModelGeneration = {
   status: "completed",
   stage: "saving",
   output_url: "https://example.com/look.jpg",
+  output_back_url: null,
+  output_choice: "front",
   error: null,
   error_code: null,
   created_at: "2026-10-30T12:00:00.000Z",

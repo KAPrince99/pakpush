@@ -1,7 +1,11 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import {
+  studioGenerateFillWidth,
+  type StudioGenerateStage,
+} from "@/features/studio-shell/generate-fill";
 import { cn } from "@/lib/utils";
 
 type StudioGenerateButtonProps = {
@@ -11,6 +15,7 @@ type StudioGenerateButtonProps = {
   label: string;
   startedAt: number | null;
   durationMs: number;
+  stage: StudioGenerateStage;
   onClick: () => void;
 };
 
@@ -21,8 +26,41 @@ export const StudioGenerateButton = memo(function StudioGenerateButton({
   label,
   startedAt,
   durationMs,
+  stage,
   onClick,
 }: StudioGenerateButtonProps) {
+  const [fillWidth, setFillWidth] = useState(0);
+
+  useEffect(() => {
+    if (!isGenerating) {
+      return;
+    }
+
+    const started = startedAt ?? Date.now();
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const paint = () => {
+      setFillWidth(
+        studioGenerateFillWidth(stage, Date.now() - started, durationMs),
+      );
+    };
+
+    paint();
+
+    if (media.matches) {
+      return;
+    }
+
+    let frame = 0;
+    const tick = () => {
+      paint();
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [durationMs, isGenerating, stage, startedAt]);
+
   return (
     <button
       type="button"
@@ -41,10 +79,8 @@ export const StudioGenerateButton = memo(function StudioGenerateButton({
         <span
           key={startedAt ?? "generate"}
           aria-hidden="true"
-          className="studio-generate-fill absolute inset-y-0 left-0 bg-link"
-          style={{
-            animationDuration: `${durationMs}ms`,
-          }}
+          className="absolute inset-y-0 left-0 bg-link"
+          style={{ width: `${fillWidth * 100}%` }}
         />
       ) : null}
       <span

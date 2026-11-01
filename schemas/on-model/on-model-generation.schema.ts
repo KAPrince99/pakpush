@@ -70,6 +70,7 @@ export const createOnModelGenerationActionInputSchema = z
     bottomBackFile: modelUploadSchema.optional(),
     projectName: projectNameSchema.default(ON_MODEL_SESSION_TITLE),
     projectId: projectIdSchema.optional(),
+    outputChoice: z.enum(["front", "front_and_back"]).default("front"),
   })
   .superRefine((value, context) => {
     if (value.modelSource === "preset" && !value.modelRef) {

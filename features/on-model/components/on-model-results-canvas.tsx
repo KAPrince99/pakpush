@@ -12,6 +12,7 @@ import { StudioResultCanvas } from "@/features/studio-shell/components/studio-re
 
 export const OnModelResultsCanvas = memo(function OnModelResultsCanvas() {
   const resultUrl = useOnModelStore(selectResultUrl);
+  const resultView = useOnModelStore((state) => state.resultView);
   const generationStatus = useOnModelStore((state) => state.generationStatus);
   const generationError = useOnModelStore((state) => state.generationError);
   const { isGenerating, progressMessage, retryActiveGeneration } =
@@ -35,7 +36,11 @@ export const OnModelResultsCanvas = memo(function OnModelResultsCanvas() {
   return (
     <StudioResultCanvas
       outputUrl={resultUrl}
-      outputAlt="Generated on-model photo"
+      outputAlt={
+        resultView === "back"
+          ? "Generated on-model photo from behind"
+          : "Generated on-model photo"
+      }
       isGenerating={isGenerating}
       progressMessage={progressMessage}
       emptyLabel={ON_MODEL_EMPTY_RESULT_LABEL}

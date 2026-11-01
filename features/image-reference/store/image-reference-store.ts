@@ -57,6 +57,17 @@ type ImageReferenceStore = {
   setChangePrompt: (prompt: string) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
+  restoreSavedSession: (session: {
+    reference: UploadedReference | null;
+    selectedModelId: string | null;
+    uploadedModel: UploadedModel | null;
+    top: GarmentViews;
+    bottom: GarmentViews;
+    outputUrl: string | null;
+    projectId: string | null;
+    projectName: string;
+    generationId: string;
+  }) => void;
   setMockOutputUrl: (outputUrl: string | null) => void;
   startMockGeneration: () => void;
   setMockGenerationStage: (stage: ImageReferenceGenerationStage) => void;
@@ -227,6 +238,34 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
     setChangePrompt: (prompt) => set({ changePrompt: prompt }),
     setProjectName: (projectName) => set({ projectName }),
     setProjectId: (projectId) => set({ projectId }),
+    restoreSavedSession: (session) => {
+      clearMockGenerationTimers();
+      const current = get();
+      revokeBlobPreview(current.reference?.previewUrl);
+      revokeBlobPreview(current.uploadedModel?.previewUrl);
+      revokeBlobPreview(current.top.front?.previewUrl);
+      revokeBlobPreview(current.top.back?.previewUrl);
+      revokeBlobPreview(current.bottom.front?.previewUrl);
+      revokeBlobPreview(current.bottom.back?.previewUrl);
+      set({
+        ...createEmptySession(),
+        mockOutputUrl: current.mockOutputUrl,
+        view: session.outputUrl ? "results" : "studio",
+        reference: session.reference,
+        selectedModelId: session.selectedModelId,
+        uploadedModel: session.uploadedModel,
+        top: session.top,
+        bottom: session.bottom,
+        activeGenerationId: session.generationId,
+        outputUrl: session.outputUrl,
+        projectId: session.projectId,
+        projectName: session.projectName,
+        mockGenerationStatus: session.outputUrl ? "completed" : "idle",
+        mockGenerationStage: session.outputUrl ? "saving" : "preparing",
+        hasGeneratedResult: Boolean(session.outputUrl),
+        editorPanel: "result",
+      });
+    },
     setMockOutputUrl: (mockOutputUrl) => set({ mockOutputUrl }),
     startMockGeneration: () => {
       clearMockGenerationTimers();

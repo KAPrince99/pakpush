@@ -1,0 +1,16 @@
+{
+  "functions": {
+    "app/api/queues/on-model-generation/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "on-model-generation",
+          "retryAfterSeconds": 30,
+          "initialDelaySeconds": 0,
+          "maxDeliveries": 8
+        }
+      ]
+    }
+  }
+}

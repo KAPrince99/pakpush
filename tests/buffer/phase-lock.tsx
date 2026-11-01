@@ -284,7 +284,7 @@ describe("Buffer phase lock", () => {
       queueBufferPostInputSchema.safeParse({
         caption: "Look 1",
         channelId: "channel-1",
-        imageUrl: "/dummy/front.jpeg",
+        imageUrls: ["/dummy/front.jpeg"],
         mode: "queue",
       }).success,
     ).toBe(false);

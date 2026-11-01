@@ -170,23 +170,6 @@ body {
   animation: apps-tab-out 300ms ease both;
 }
 
-@keyframes studio-generate-fill {
-  from {
-    width: 0%;
-  }
-
-  to {
-    width: 100%;
-  }
-}
-
-.studio-generate-fill {
-  width: 0%;
-  animation-name: studio-generate-fill;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
 @keyframes studio-generation-wand-wave {
   0%,
   100% {
@@ -362,11 +345,6 @@ body {
   .apps-tab-in,
   .apps-tab-out {
     animation: none;
-  }
-
-  .studio-generate-fill {
-    animation: none;
-    width: 100%;
   }
 
   .studio-generation-wand,

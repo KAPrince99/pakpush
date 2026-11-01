@@ -321,34 +321,78 @@ export type Database = {
           },
         ];
       };
-      buffer_post_attempts: {
+      buffer_publish_channel_attempts: {
+        Row: {
+          id: string;
+          operation_id: string;
+          channel_id: string;
+          status: "pending" | "succeeded" | "failed" | "unknown";
+          buffer_post_id: string | null;
+          error_message: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          operation_id: string;
+          channel_id: string;
+          status?: "pending" | "succeeded" | "failed" | "unknown";
+          buffer_post_id?: string | null;
+          error_message?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          operation_id?: string;
+          channel_id?: string;
+          status?: "pending" | "succeeded" | "failed" | "unknown";
+          buffer_post_id?: string | null;
+          error_message?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "buffer_publish_channel_attempts_operation_id_fkey";
+            columns: ["operation_id"];
+            isOneToOne: false;
+            referencedRelation: "buffer_publish_operations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      buffer_publish_operations: {
         Row: {
           id: string;
           user_id: string;
-          attempt_id: string;
-          buffer_post_id: string | null;
-          due_at: string | null;
+          caption: string;
+          image_urls: string[];
+          image_key: string;
+          mode: "queue" | "schedule";
+          scheduled_at: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           user_id: string;
-          attempt_id: string;
-          buffer_post_id?: string | null;
-          due_at?: string | null;
+          caption: string;
+          image_urls: string[];
+          image_key: string;
+          mode: "queue" | "schedule";
+          scheduled_at?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           user_id?: string;
-          attempt_id?: string;
-          buffer_post_id?: string | null;
-          due_at?: string | null;
+          caption?: string;
+          image_urls?: string[];
+          image_key?: string;
+          mode?: "queue" | "schedule";
+          scheduled_at?: string | null;
           created_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "buffer_post_attempts_user_id_fkey";
+            foreignKeyName: "buffer_publish_operations_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
@@ -487,6 +531,8 @@ export type Database = {
           status: Database["public"]["Enums"]["generation_status"];
           stage: Database["public"]["Enums"]["on_model_generation_stage"];
           output_url: string | null;
+          output_back_url: string | null;
+          output_choice: Database["public"]["Enums"]["on_model_output_choice"];
           error: string | null;
           error_code: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
           created_at: string;
@@ -507,6 +553,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["generation_status"];
           stage?: Database["public"]["Enums"]["on_model_generation_stage"];
           output_url?: string | null;
+          output_back_url?: string | null;
+          output_choice?: Database["public"]["Enums"]["on_model_output_choice"];
           error?: string | null;
           error_code?: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
           created_at?: string;
@@ -527,6 +575,8 @@ export type Database = {
           status?: Database["public"]["Enums"]["generation_status"];
           stage?: Database["public"]["Enums"]["on_model_generation_stage"];
           output_url?: string | null;
+          output_back_url?: string | null;
+          output_choice?: Database["public"]["Enums"]["on_model_output_choice"];
           error?: string | null;
           error_code?: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
           created_at?: string;
@@ -652,12 +702,23 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      claim_on_model_generation: {
+        Args: {
+          p_generation_id: string;
+          p_stale_before: string;
+          p_max_calls: number;
+          p_max_per_user: number;
+        };
+        Returns: Database["public"]["Tables"]["on_model_generations"]["Row"][];
+      };
+    };
     Enums: {
       generation_status: "pending" | "processing" | "completed" | "failed";
       model_source: "preset" | "upload";
       project_tool: "image_reference" | "on_model";
       on_model_generation_stage: "preparing" | "generating" | "saving";
+      on_model_output_choice: "front" | "front_and_back";
       on_model_generation_error_code:
         | "validation"
         | "upload"

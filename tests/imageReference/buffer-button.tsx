@@ -8,8 +8,13 @@ import {
   bufferChannelsState,
   bufferConnectionRefetch,
   bufferConnectionState,
+  bufferLatestPublishState,
+  bufferPostAgainCalls,
+  bufferQueueCalls,
+  bufferQueueState,
   defaultBufferChannel,
   notifyBufferMocks,
+  releaseBufferQueue,
 } from "@/tests/imageReference/helpers/bufferHook";
 import { setMockActiveGeneration } from "@/tests/imageReference/helpers/generateHook";
 
@@ -41,6 +46,15 @@ describe("Buffer button", () => {
         data: { connected: bufferConnectionState.connected },
       };
     });
+    bufferQueueState.hold = false;
+    bufferQueueState.failChannelIds = [];
+    bufferQueueState.unknownChannelIds = [];
+    bufferLatestPublishState.publish = null;
+    bufferLatestPublishState.isPending = false;
+    bufferLatestPublishState.isError = false;
+    bufferPostAgainCalls.length = 0;
+    bufferQueueCalls.length = 0;
+    releaseBufferQueue();
     bufferChannelsState.channels = [defaultBufferChannel];
     bufferChannelsState.isPending = false;
     bufferChannelsState.isError = false;
@@ -493,6 +507,252 @@ describe("Buffer button", () => {
       screen.queryByRole("dialog", { name: "Twitter (x) was added successfully" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
+  });
+
+  it("still sends Twitter when Instagram's reply fails", async () => {
+    bufferConnectionState.connected = true;
+    bufferChannelsState.channels = [
+      defaultBufferChannel,
+      {
+        id: "channel-2",
+        name: "pakstudios",
+        service: "twitter",
+        organizationName: "Pak",
+      },
+    ];
+    bufferQueueState.failChannelIds = ["channel-1"];
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+    });
+
+    expect(bufferQueueCalls).toEqual(["channel-1", "channel-2"]);
+    expect(
+      screen.getByRole("dialog", {
+        name: /Instagram could not be posted\. Buffer could not queue that post\. Twitter \(x\) was queued\./,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("tells the user to check Buffer when a channel cannot be confirmed", async () => {
+    bufferConnectionState.connected = true;
+    bufferChannelsState.channels = [
+      defaultBufferChannel,
+      {
+        id: "channel-2",
+        name: "pakstudios",
+        service: "twitter",
+        organizationName: "Pak",
+      },
+    ];
+    bufferQueueState.unknownChannelIds = ["channel-2"];
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+    });
+
+    expect(
+      screen.getByRole("dialog", {
+        name: /Twitter \(x\): We couldn't confirm whether this post was added to Buffer\. Check Buffer before trying again\./,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Twitter \(x\) was queued/)).not.toBeInTheDocument();
+  });
+
+  it("shows the saved post when the sheet opens without sending it again", async () => {
+    bufferConnectionState.connected = true;
+    bufferChannelsState.channels = [
+      defaultBufferChannel,
+      {
+        id: "channel-2",
+        name: "pakstudios",
+        service: "twitter",
+        organizationName: "Pak",
+      },
+      {
+        id: "channel-3",
+        name: "Facebook",
+        service: "facebook",
+        organizationName: "Pak",
+      },
+    ];
+    bufferLatestPublishState.publish = {
+      id: "operation-1",
+      imageKey: "photos",
+      caption: "Studio look",
+      mode: "queue",
+      scheduledAt: null,
+      channels: [
+        {
+          id: "row-1",
+          channelId: "channel-1",
+          status: "succeeded",
+          bufferPostId: "post-1",
+          errorMessage: null,
+        },
+        {
+          id: "row-2",
+          channelId: "channel-2",
+          status: "unknown",
+          bufferPostId: null,
+          errorMessage: null,
+        },
+        {
+          id: "row-3",
+          channelId: "channel-3",
+          status: "failed",
+          bufferPostId: null,
+          errorMessage: "Buffer could not queue that post.",
+        },
+      ],
+    };
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+
+    expect(screen.getByLabelText("Caption")).toHaveValue("Studio look");
+    expect(screen.getByText("Instagram was queued.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Twitter (x): We couldn't confirm whether this post was added to Buffer. Check Buffer before trying again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Facebook could not be posted. Buffer could not queue that post.",
+      ),
+    ).toBeInTheDocument();
+    expect(bufferQueueCalls).toEqual([]);
+    expect(screen.getByRole("button", { name: "Post again" })).toBeDisabled();
+    expect(
+      screen.queryByRole("dialog", { name: "Queued on Buffer Successfully" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+    });
+
+    expect(bufferQueueCalls).toEqual(["channel-1", "channel-2", "channel-3"]);
+    expect(bufferPostAgainCalls).toEqual([]);
+  });
+
+  it("posts the selected channels again only after every channel is confirmed", async () => {
+    bufferConnectionState.connected = true;
+    bufferChannelsState.channels = [
+      defaultBufferChannel,
+      {
+        id: "channel-2",
+        name: "pakstudios",
+        service: "twitter",
+        organizationName: "Pak",
+      },
+    ];
+    bufferLatestPublishState.publish = {
+      id: "operation-1",
+      imageKey: "photos",
+      caption: "Studio look",
+      mode: "queue",
+      scheduledAt: null,
+      channels: [
+        {
+          id: "row-1",
+          channelId: "channel-1",
+          status: "succeeded",
+          bufferPostId: "post-1",
+          errorMessage: null,
+        },
+        {
+          id: "row-2",
+          channelId: "channel-2",
+          status: "failed",
+          bufferPostId: null,
+          errorMessage: "Buffer could not queue that post.",
+        },
+      ],
+    };
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+
+    expect(screen.getByRole("button", { name: "Post again" })).toBeEnabled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Post again" }));
+    });
+
+    expect(bufferPostAgainCalls).toEqual(["channel-1", "channel-2"]);
+    expect(bufferQueueCalls).toEqual([]);
+    expect(
+      screen.getByRole("dialog", { name: "Queued on Buffer Successfully" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a spinner beside Schedule and Queue in Buffer while sending", async () => {
+    bufferConnectionState.connected = true;
+    bufferQueueState.hold = true;
+    useImageReferenceStore.setState({
+      mockGenerationStatus: "completed",
+      outputUrl: "https://cdn.example.com/look.jpg",
+    });
+
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+    });
+
+    const queueButton = screen.getByRole("button", { name: "Queue in Buffer" });
+    expect(queueButton.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(queueButton).toHaveTextContent("Queue in Buffer");
+
+    await act(async () => {
+      releaseBufferQueue();
+    });
+
+    expect(
+      screen.getByRole("dialog", { name: "Queued on Buffer Successfully" }),
+    ).toBeInTheDocument();
+
+    cleanup();
+    bufferQueueState.hold = true;
+    render(<ImageReferenceStudioToolbar />);
+    fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Schedule" }));
+    fireEvent.change(screen.getByLabelText("Date and time"), {
+      target: { value: "2026-11-02T15:30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
+    });
+
+    const scheduleButton = screen.getByRole("button", { name: "Schedule" });
+    expect(scheduleButton.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(scheduleButton).toHaveTextContent("Schedule");
   });
 
   it("replaces the post form with a date and time picker when scheduling", async () => {

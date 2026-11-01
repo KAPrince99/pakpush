@@ -73,6 +73,108 @@ export const bufferChannelsRefetch = vi.fn(async () => {
   };
 });
 
+export const bufferQueueState = {
+  hold: false,
+  failChannelIds: [] as string[],
+  unknownChannelIds: [] as string[],
+};
+
+export const bufferQueueCalls: string[] = [];
+
+let releaseHeldQueue: (() => void) | null = null;
+
+export function releaseBufferQueue() {
+  releaseHeldQueue?.();
+  releaseHeldQueue = null;
+}
+
+function mockPublishResult(channelIds: string[]) {
+  return {
+    id: "operation-1",
+    imageKey: "photos",
+    reused: false,
+    channels: channelIds.map((channelId) => {
+      const failed = bufferQueueState.failChannelIds.includes(channelId);
+      const unknown = bufferQueueState.unknownChannelIds.includes(channelId);
+      const status = unknown ? "unknown" : failed ? "failed" : "succeeded";
+
+      return {
+        id: channelId,
+        channelId,
+        status: status as "unknown" | "failed" | "succeeded",
+        bufferPostId: status === "succeeded" ? "post-1" : null,
+        errorMessage: failed ? "Buffer could not queue that post." : null,
+      };
+    }),
+  };
+}
+
+export const bufferLatestPublishState: {
+  publish: {
+    id: string;
+    imageKey: string;
+    caption: string;
+    mode: "queue" | "schedule";
+    scheduledAt: string | null;
+    channels: {
+      id: string;
+      channelId: string;
+      status: "pending" | "succeeded" | "failed" | "unknown";
+      bufferPostId: string | null;
+      errorMessage: string | null;
+    }[];
+  } | null;
+  isPending: boolean;
+  isError: boolean;
+} = {
+  publish: null,
+  isPending: false,
+  isError: false,
+};
+
+export function useMockLatestBufferPublish() {
+  useBufferMockRevision();
+
+  return {
+    data: bufferLatestPublishState.isPending ? undefined : bufferLatestPublishState.publish,
+    isPending: bufferLatestPublishState.isPending,
+    isError: bufferLatestPublishState.isError,
+  };
+}
+
+export const bufferPostAgainCalls: string[] = [];
+
+export function useMockPostBufferPublishAgain() {
+  return {
+    mutateAsync: (input: { channelIds?: string[]; channelId?: string }) => {
+      const channelIds = input.channelIds ?? (input.channelId ? [input.channelId] : []);
+      bufferPostAgainCalls.push(...channelIds);
+      return Promise.resolve(mockPublishResult(channelIds));
+    },
+    isPending: false,
+    data: undefined,
+  };
+}
+
+export function useMockQueueBufferPost() {
+  return {
+    mutateAsync: (input: { channelIds?: string[]; channelId?: string }) => {
+      const channelIds = input.channelIds ?? (input.channelId ? [input.channelId] : []);
+      bufferQueueCalls.push(...channelIds);
+
+      if (!bufferQueueState.hold) {
+        return Promise.resolve(mockPublishResult(channelIds));
+      }
+
+      return new Promise<ReturnType<typeof mockPublishResult>>((resolve) => {
+        releaseHeldQueue = () => resolve(mockPublishResult(channelIds));
+      });
+    },
+    isPending: false,
+    data: undefined,
+  };
+}
+
 export function useMockBufferChannels() {
   useBufferMockRevision();
 
