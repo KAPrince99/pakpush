@@ -170,54 +170,6 @@ body {
   animation: apps-tab-out 300ms ease both;
 }
 
-@keyframes studio-generation-wand-wave {
-  0%,
-  100% {
-    transform: rotate(-16deg);
-  }
-
-  50% {
-    transform: rotate(14deg);
-  }
-}
-
-@keyframes studio-generation-sparkle {
-  0%,
-  100% {
-    opacity: 0.2;
-    transform: scale(0.7);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.studio-generation-wand {
-  transform-box: fill-box;
-  transform-origin: 70% 85%;
-  animation: studio-generation-wand-wave 1.4s ease-in-out infinite;
-}
-
-.studio-generation-sparkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: studio-generation-sparkle 1.1s ease-in-out infinite;
-}
-
-.studio-generation-sparkle-2 {
-  animation-delay: 180ms;
-}
-
-.studio-generation-sparkle-3 {
-  animation-delay: 360ms;
-}
-
-.studio-generation-sparkle-4 {
-  animation-delay: 540ms;
-}
-
 @keyframes buffer-connected-pop {
   from {
     opacity: 0;
@@ -347,8 +299,6 @@ body {
     animation: none;
   }
 
-  .studio-generation-wand,
-  .studio-generation-sparkle,
   .studio-generation-status,
   .studio-generation-status-text,
   .buffer-connected-pop,

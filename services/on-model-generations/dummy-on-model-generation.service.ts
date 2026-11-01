@@ -1,10 +1,12 @@
 import "server-only";
 
 import {
+  DUMMY_ON_MODEL_GENERATION_BACK_OUTPUT_URL,
   DUMMY_ON_MODEL_GENERATION_DELAY_MS,
   DUMMY_ON_MODEL_GENERATION_OUTPUT_URL,
 } from "@/features/on-model/constants";
 import {
+  getOnModelGenerationById,
   markOnModelGenerationCompleted,
   markOnModelGenerationFailed,
   markOnModelGenerationGenerating,
@@ -20,6 +22,7 @@ export async function processDummyOnModelGeneration(
   generationId: string,
 ): Promise<OnModelGeneration> {
   try {
+    const generation = await getOnModelGenerationById(generationId);
     await markOnModelGenerationGenerating(generationId);
     await wait(DUMMY_ON_MODEL_GENERATION_DELAY_MS);
     await markOnModelGenerationSaving(generationId);
@@ -28,6 +31,9 @@ export async function processDummyOnModelGeneration(
     return markOnModelGenerationCompleted(
       generationId,
       DUMMY_ON_MODEL_GENERATION_OUTPUT_URL,
+      generation?.output_choice === "front_and_back"
+        ? DUMMY_ON_MODEL_GENERATION_BACK_OUTPUT_URL
+        : undefined,
     );
   } catch (error) {
     const message =

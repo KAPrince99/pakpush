@@ -36,7 +36,11 @@ import {
 } from "@/features/image-reference/lib/buffer-handoff";
 import { bufferStudioStatus } from "@/features/image-reference/lib/buffer-studio-status";
 import { BUFFER_CHANNELS_URL } from "@/lib/buffer/channels";
-import { STUDIO_VIEWS, type StudioView } from "@/features/studio-shell/constants";
+import {
+  STUDIO_LOCKED_CONTROL_CLASS,
+  STUDIO_VIEWS,
+  type StudioView,
+} from "@/features/studio-shell/constants";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useBufferConnection } from "@/hooks/buffer/use-buffer-connection";
 import { cn } from "@/lib/utils";
@@ -333,15 +337,25 @@ export function StudioToolbar(props: StudioToolbarProps) {
 
   const actions = (
     <div className="flex items-center justify-end gap-2">
-      <NewProjectButton disabled={isGenerating} onClick={onNewProject} />
+      <NewProjectButton
+        disabled={isGenerating}
+        className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}
+        onClick={onNewProject}
+      />
       <PostToSocialsButton
         status={bufferStatus}
         checking={bufferChecking}
         hasResult={hasResult}
         disabled={isGenerating}
+        className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}
         onClick={onBufferClick}
       />
-      <DownloadButton url={resultUrl} filename={downloadFilename} />
+      <DownloadButton
+        url={resultUrl}
+        filename={downloadFilename}
+        disabled={isGenerating}
+        className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}
+      />
     </div>
   );
 
@@ -469,9 +483,7 @@ const StudioViewTabs = memo(function StudioViewTabs({
                 isActive
                   ? "border-accent bg-surface shadow-sm"
                   : "border-transparent bg-transparent hover:border-border hover:bg-surface",
-                isGenerating
-                  ? "cursor-not-allowed opacity-50"
-                  : "cursor-pointer",
+                isGenerating ? "cursor-not-allowed" : "cursor-pointer",
               )}
             >
               <span

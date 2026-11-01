@@ -3,10 +3,10 @@
 import { memo, useCallback, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { StudioGenerateButton } from "@/features/studio-shell/components/studio-generate-button";
-import type { StudioGenerateStage } from "@/features/studio-shell/generate-fill";
 import {
   STUDIO_BACK_TO_RESULT_LABEL,
   STUDIO_EDIT_SETTINGS_LABEL,
+  STUDIO_LOCKED_CONTROL_CLASS,
   type StudioEditorPanel,
 } from "@/features/studio-shell/constants";
 import { cn } from "@/lib/utils";
@@ -18,10 +18,6 @@ type StudioEditorProps = {
   hasGeneratedResult: boolean;
   canStart: boolean;
   helperText: string;
-  progressMessage: string;
-  startedAt: number | null;
-  generationDurationMs: number;
-  generationStage: StudioGenerateStage;
   onGenerate: () => void;
   settings: ReactNode;
   refine: ReactNode;
@@ -34,10 +30,6 @@ export const StudioEditor = memo(function StudioEditor({
   hasGeneratedResult,
   canStart,
   helperText,
-  progressMessage,
-  startedAt,
-  generationDurationMs,
-  generationStage,
   onGenerate,
   settings,
   refine,
@@ -52,9 +44,10 @@ export const StudioEditor = memo(function StudioEditor({
   return (
     <>
       <div
+        inert={isGenerating}
         className={cn(
           "flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5",
-          isGenerating && "pointer-events-none opacity-50",
+          isGenerating && "pointer-events-none",
         )}
       >
         <h2 className="text-lg font-semibold text-foreground">Editor</h2>
@@ -64,6 +57,7 @@ export const StudioEditor = memo(function StudioEditor({
             variant="secondary"
             size="sm"
             disabled={isGenerating}
+            className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}
             onClick={togglePanel}
           >
             {panel === "result"
@@ -74,10 +68,11 @@ export const StudioEditor = memo(function StudioEditor({
       </div>
       <div
         aria-busy={isGenerating}
+        inert={isGenerating}
         data-studio-editor-scroll
         className={cn(
           "min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-y-contain p-4 sm:p-5",
-          isGenerating && "pointer-events-none opacity-50",
+          isGenerating && "pointer-events-none",
         )}
       >
         {showResultEditor ? refine : settings}
@@ -90,10 +85,7 @@ export const StudioEditor = memo(function StudioEditor({
           canStart={canStart}
           isGenerating={isGenerating}
           isRegenerate={hasGeneratedResult}
-          label={isGenerating ? progressMessage : idleLabel}
-          startedAt={startedAt}
-          durationMs={generationDurationMs}
-          stage={generationStage}
+          label={idleLabel}
           onClick={onGenerate}
         />
       </div>

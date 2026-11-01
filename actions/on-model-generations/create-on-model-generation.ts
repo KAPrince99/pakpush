@@ -2,6 +2,8 @@
 
 import { runAction } from "@/lib/actions/run-action";
 import { getModelById } from "@/features/models/catalog";
+import { ON_MODEL_ACTIVE_GENERATION_MESSAGE } from "@/features/on-model/limits";
+import { getGenerationMode } from "@/lib/generations/mode";
 import {
   createOnModelGenerationActionInputSchema,
   type AttachOnModelGenerationAssetsInput,
@@ -11,9 +13,11 @@ import {
   attachOnModelGenerationAssets,
   createOnModelGeneration,
   getOnModelGenerationById,
+  getProcessingOnModelGeneration,
   markOnModelGenerationFailed,
   markOnModelGenerationQueued,
 } from "@/services/on-model-generations";
+import { processDummyOnModelGeneration } from "@/services/on-model-generations/dummy-on-model-generation.service";
 import { enqueueOnModelGeneration } from "@/services/on-model-generations/enqueue-on-model-generation";
 import { createProject, getProjectById } from "@/services/projects";
 import { uploadModelImage } from "@/services/storage";
@@ -86,13 +90,44 @@ export async function createOnModelGenerationAction(
 ): Promise<ActionResult<OnModelGeneration>> {
   return runAction(async () => {
     const user = await syncCurrentUser();
+    const inProgress = await getProcessingOnModelGeneration(user.id);
+
+    if (inProgress) {
+      if (getGenerationMode() === "dummy") {
+        return processDummyOnModelGeneration(inProgress.id);
+      }
+
+      return inProgress;
+    }
+
     const parsed = createOnModelGenerationActionInputSchema.parse(input);
     const project = await resolveOnModelProject(user.id, parsed);
-    const generation = await createOnModelGeneration(
-      user.id,
-      project.id,
-      parsed.outputChoice,
-    );
+    let generation: OnModelGeneration;
+
+    try {
+      generation = await createOnModelGeneration(
+        user.id,
+        project.id,
+        parsed.outputChoice,
+      );
+    } catch (error) {
+      if (
+        error instanceof AppError &&
+        error.message === ON_MODEL_ACTIVE_GENERATION_MESSAGE
+      ) {
+        const active = await getProcessingOnModelGeneration(user.id);
+
+        if (active) {
+          if (getGenerationMode() === "dummy") {
+            return processDummyOnModelGeneration(active.id);
+          }
+
+          return active;
+        }
+      }
+
+      throw error;
+    }
 
     let assets: AttachOnModelGenerationAssetsInput;
 
@@ -160,6 +195,10 @@ export async function createOnModelGenerationAction(
       ready = await markOnModelGenerationQueued(ready.id);
     } catch (error) {
       return failJob(generation.id, user.id, error, "validation");
+    }
+
+    if (getGenerationMode() === "dummy") {
+      return processDummyOnModelGeneration(ready.id);
     }
 
     try {

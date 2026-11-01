@@ -6,10 +6,12 @@ import { useImageReferenceStore } from "@/features/image-reference/store/image-r
 
 type ImageReferenceChangePromptProps = {
   disabled?: boolean;
+  className?: string;
 };
 
 export function ImageReferenceChangePrompt({
   disabled = false,
+  className,
 }: ImageReferenceChangePromptProps) {
   const changePrompt = useImageReferenceStore((state) => state.changePrompt);
   const setChangePrompt = useImageReferenceStore(
@@ -29,6 +31,7 @@ export function ImageReferenceChangePrompt({
         rows={4}
         maxLength={IMAGE_REFERENCE_CHANGE_PROMPT_MAX_LENGTH}
         disabled={disabled}
+        className={className}
         value={changePrompt}
         onChange={(event) => setChangePrompt(event.target.value)}
         placeholder="e.g. warmer light, use the back of the top…"

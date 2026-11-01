@@ -8,6 +8,7 @@ import {
   IMAGE_REFERENCE_NEXT_ACTIONS,
 } from "@/features/image-reference/constants";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { STUDIO_LOCKED_CONTROL_CLASS } from "@/features/studio-shell/constants";
 
 type OnModelRefineEditorProps = {
   isGenerating: boolean;
@@ -33,6 +34,7 @@ export const OnModelRefineEditor = memo(function OnModelRefineEditor({
           rows={4}
           maxLength={IMAGE_REFERENCE_CHANGE_PROMPT_MAX_LENGTH}
           disabled={isGenerating}
+          className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}
           value={changePrompt}
           onChange={(event) => setChangePrompt(event.target.value)}
           placeholder="e.g. warmer light, a closer crop…"
@@ -53,6 +55,7 @@ export const OnModelRefineEditor = memo(function OnModelRefineEditor({
               type="button"
               variant="secondary"
               disabled={isGenerating}
+              className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}
             >
               {label}
             </Button>

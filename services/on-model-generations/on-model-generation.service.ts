@@ -88,6 +88,30 @@ export async function createOnModelGeneration(
   return data;
 }
 
+export async function getProcessingOnModelGeneration(
+  userId: string,
+): Promise<OnModelGeneration | null> {
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("on_model_generations")
+    .select(ON_MODEL_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .eq("status", "processing")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    logServerError(
+      error,
+      "onModelGenerationService.getProcessingOnModelGeneration",
+    );
+    throw new AppError("Unable to start generation.", "INTERNAL", 500);
+  }
+
+  return data;
+}
+
 export async function getOnModelGenerationById(
   generationId: string,
   userId?: string,

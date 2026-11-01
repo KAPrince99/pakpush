@@ -112,18 +112,26 @@ export function useOnModelStudioGenerate() {
   }
 
   function retryActiveGeneration() {
-    if (!canStart || !activeGeneration || activeGeneration.status !== "failed") {
+    if (isGenerating) {
       return;
     }
 
-    if (activeGeneration.error_code === "upload") {
+    const failedJob =
+      activeGeneration?.status === "failed" ? activeGeneration : null;
+
+    // A dropped request never saves a job, so Try again starts a new one.
+    if (!failedJob || failedJob.error_code === "upload") {
       startGeneration();
       return;
     }
 
     markGenerationStarted();
-    retryGeneration.mutate(activeGeneration.id, {
+    retryGeneration.mutate(failedJob.id, {
       onSuccess: (generation) => {
+        setActiveGenerationId(generation.id);
+        if (generation.project_id) {
+          setProjectId(generation.project_id);
+        }
         applyRemoteGeneration(generation);
       },
       onError: (error) => {

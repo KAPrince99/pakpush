@@ -110,7 +110,7 @@ export const StudioProjectHeading = memo(function StudioProjectHeading({
           <span
             aria-label="Back to All Tools"
             aria-disabled="true"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted opacity-50"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground"
           >
             <ArrowLeft
               aria-hidden="true"
@@ -140,8 +140,12 @@ export const StudioProjectHeading = memo(function StudioProjectHeading({
               type="button"
               aria-label={`About ${toolLabel}`}
               aria-expanded={showInfo}
+              disabled={isGenerating}
               onClick={toggleInfo}
-              className="inline-flex shrink-0 cursor-pointer text-[#c2a24a]"
+              className={cn(
+                "inline-flex shrink-0 text-[#c2a24a]",
+                isGenerating ? "cursor-not-allowed" : "cursor-pointer",
+              )}
             >
               <Info aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
             </button>
@@ -205,9 +209,7 @@ export const StudioProjectHeading = memo(function StudioProjectHeading({
                   onClick={startEditing}
                   className={cn(
                     "inline-flex shrink-0 text-foreground transition-colors hover:text-muted",
-                    isGenerating
-                      ? "cursor-not-allowed opacity-50"
-                      : "cursor-pointer",
+                    isGenerating ? "cursor-not-allowed" : "cursor-pointer",
                   )}
                 >
                   <Pencil

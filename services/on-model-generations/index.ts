@@ -4,6 +4,7 @@ export {
   createOnModelGeneration,
   deleteOnModelGeneration,
   getOnModelGenerationById,
+  getProcessingOnModelGeneration,
   listCompletedOnModelGenerationsForUser,
   markOnModelGenerationCompleted,
   markOnModelGenerationFailed,

@@ -15,9 +15,10 @@ export function StudioSessionList({
   return (
     <div
       aria-busy={isGenerating}
+      inert={isGenerating}
       className={cn(
         "space-y-3 p-4 sm:p-5",
-        isGenerating && "pointer-events-none opacity-50",
+        isGenerating && "pointer-events-none",
       )}
     >
       <p className="text-sm font-medium text-foreground">{title}</p>

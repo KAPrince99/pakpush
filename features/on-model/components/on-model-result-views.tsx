@@ -15,6 +15,9 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
   const outputBackUrl = useOnModelStore((state) => state.outputBackUrl);
   const resultView = useOnModelStore((state) => state.resultView);
   const setResultView = useOnModelStore((state) => state.setResultView);
+  const isGenerating = useOnModelStore(
+    (state) => state.generationStatus === "processing",
+  );
   const backIsGenerating = useOnModelStore(
     (state) =>
       state.generationStatus === "processing" &&
@@ -64,10 +67,12 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
             role="radio"
             aria-checked={selected}
             aria-label={view.label}
+            disabled={isGenerating}
             onClick={() => setResultView(view.id)}
             className={cn(
-              "flex aspect-[3/4] w-full cursor-pointer items-center justify-center overflow-hidden border bg-surface p-3",
+              "flex aspect-[3/4] w-full items-center justify-center overflow-hidden border bg-surface p-3",
               selected ? "border-foreground" : "border-border hover:bg-hover",
+              isGenerating ? "cursor-not-allowed" : "cursor-pointer",
             )}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -24,6 +24,8 @@ export const DUMMY_ON_MODEL_GENERATION_DELAY_MS = 800;
 
 export const DUMMY_ON_MODEL_GENERATION_OUTPUT_URL = "/dummy/front.jpeg";
 
+export const DUMMY_ON_MODEL_GENERATION_BACK_OUTPUT_URL = "/dummy/back.jpeg";
+
 export const ON_MODEL_GENERATION_STAGES = [
   "preparing",
   "generating",
