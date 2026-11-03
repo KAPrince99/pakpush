@@ -379,7 +379,6 @@ describe("Buffer publish send", () => {
 
     publishTables.createBufferPost.mockClear();
     publishTables.createBufferPost.mockResolvedValue({ id: "post-2" });
-    ensureInstagramFeedImageUrls.mockClear();
 
     const second = await saveBufferPublish("user-1", {
       ...publishInput,

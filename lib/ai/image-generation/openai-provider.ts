@@ -199,8 +199,12 @@ async function runImageEdit(params: {
   inputFidelity?: "low" | "high";
   /** Override GENERATION_MODEL for this call. */
   model?: string;
-  /** Override GENERATION_IMAGE_SIZE for this call. */
-  size?: "1024x1024" | "1024x1536" | "1536x1024";
+  /**
+   * Override GENERATION_IMAGE_SIZE for this call.
+   * gpt-image-2 accepts custom WIDTHxHEIGHT (multiples of 16); older models
+   * only accept 1024x1024 | 1024x1536 | 1536x1024.
+   */
+  size?: string;
   /** Override GENERATION_QUALITY for this call. */
   quality?: "low" | "medium" | "high";
   /**
@@ -459,6 +463,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateOnModel",
+        size: "1024x1280",
         quality: "low",
         retryPolicy: "on-model",
       });

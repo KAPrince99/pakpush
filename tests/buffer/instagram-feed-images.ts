@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminSupabaseClient: vi.fn(),
+}));
+
 const uploadBufferInstagramExport = vi.hoisted(() =>
   vi.fn(
     async (
@@ -7,25 +13,20 @@ const uploadBufferInstagramExport = vi.hoisted(() =>
       _operationId: string,
       index: number,
       _body: Buffer,
+      _options: { contentType: string },
     ) => ({
-      path: `buffer/user-1/operation-1/ig/${index}.jpg`,
-      publicUrl: `https://cdn.example.com/buffer/ig-${index}.jpg`,
+      path: `buffer/user-1/op-1/ig/${index}.jpg`,
+      publicUrl: `https://cdn.example.com/ig/${index}.jpg`,
     }),
   ),
 );
 
 const toInstagramFeedImage = vi.hoisted(() =>
-  vi.fn(async (imageBuffer: Buffer) => ({
-    imageBuffer,
+  vi.fn(async (_buffer: Buffer) => ({
+    imageBuffer: Buffer.from("ig-jpeg"),
     contentType: "image/jpeg" as const,
   })),
 );
-
-vi.mock("server-only", () => ({}));
-
-vi.mock("@/lib/supabase/admin", () => ({
-  createAdminSupabaseClient: vi.fn(),
-}));
 
 vi.mock("@/services/storage", () => ({
   uploadBufferInstagramExport,
@@ -40,7 +41,7 @@ import { isBufferInstagramService } from "@/lib/buffer/image-assets";
 import { buildBufferInstagramExportPath } from "@/services/storage/generation-storage.service";
 
 describe("isBufferInstagramService", () => {
-  it("matches Instagram channel services only", () => {
+  it("detects Instagram channels only", () => {
     expect(isBufferInstagramService("instagram")).toBe(true);
     expect(isBufferInstagramService("Instagram")).toBe(true);
     expect(isBufferInstagramService("twitter")).toBe(false);
@@ -49,7 +50,7 @@ describe("isBufferInstagramService", () => {
 });
 
 describe("buildBufferInstagramExportPath", () => {
-  it("scopes Instagram variants by user and operation", () => {
+  it("stores variants under buffer/{user}/{op}/ig/", () => {
     expect(buildBufferInstagramExportPath("user-1", "operation-9", 0)).toBe(
       "buffer/user-1/operation-9/ig/0.jpg",
     );
@@ -69,26 +70,26 @@ describe("ensureInstagramFeedImageUrls", () => {
     );
   });
 
-  it("transforms and uploads each source image for Instagram", async () => {
+  it("transforms and uploads each source image", async () => {
     const urls = await ensureInstagramFeedImageUrls({
       userId: "user-1",
-      operationId: "operation-1",
+      operationId: "op-1",
       imageUrls: [
-        "https://cdn.example.com/front.jpg",
-        "https://cdn.example.com/back.jpg",
+        "https://cdn.example.com/front.webp",
+        "https://cdn.example.com/back.webp",
       ],
     });
 
+    expect(urls).toEqual([
+      "https://cdn.example.com/ig/0.jpg",
+      "https://cdn.example.com/ig/1.jpg",
+    ]);
     expect(toInstagramFeedImage).toHaveBeenCalledTimes(2);
     expect(uploadBufferInstagramExport).toHaveBeenCalledTimes(2);
     expect(uploadBufferInstagramExport.mock.calls[0]?.slice(0, 3)).toEqual([
       "user-1",
-      "operation-1",
+      "op-1",
       0,
-    ]);
-    expect(urls).toEqual([
-      "https://cdn.example.com/buffer/ig-0.jpg",
-      "https://cdn.example.com/buffer/ig-1.jpg",
     ]);
   });
 });

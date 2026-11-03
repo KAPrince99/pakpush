@@ -43,7 +43,10 @@ describe("on-model prompt", () => {
     ]);
     expect(request.prompt).toContain("full-body");
     expect(request.prompt).toContain("warm ivory-cream studio cyclorama");
-    expect(request.prompt).toContain("2:3 aspect ratio (1024×1536)");
+    expect(request.prompt).toContain("4:5 aspect ratio (1024×1280)");
+    expect(request.prompt).toContain("70 percent of the frame height");
+    expect(request.prompt).toContain("breathing room on all sides");
+    expect(request.prompt).toContain("full-body fashion photography composition");
     expect(request.prompt).not.toContain("locked fashion reference");
   });
 
@@ -135,6 +138,11 @@ describe("on-model back prompt", () => {
     expect(request.prompt).toContain("facing away from the camera");
     expect(request.prompt).toContain("flipping a front photograph horizontally");
     expect(request.prompt).toContain("warm ivory-cream");
-    expect(request.prompt).toContain("2:3 aspect ratio (1024×1536)");
+    expect(request.prompt).toContain("4:5 aspect ratio (1024×1280)");
+    expect(request.prompt).toContain("70 percent of the frame height");
+    expect(request.prompt).toContain("full-body fashion photography composition");
+    expect(request.prompt).toContain(
+      "do not let the person stand near the top or bottom edges",
+    );
   });
 });

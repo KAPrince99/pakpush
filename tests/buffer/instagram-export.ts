@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   INSTAGRAM_FEED_HEIGHT,
   INSTAGRAM_FEED_WIDTH,
+  INSTAGRAM_PAD_COLOR,
+  isNearInstagramFeedRatio,
   toInstagramFeedImage,
   toInstagramFeedImages,
 } from "@/lib/buffer/instagram-export";
@@ -24,9 +26,17 @@ async function solidJpeg(
     .toBuffer();
 }
 
+describe("isNearInstagramFeedRatio", () => {
+  it("treats 1024x1280 as Instagram 4:5", () => {
+    expect(isNearInstagramFeedRatio(1024, 1280)).toBe(true);
+    expect(isNearInstagramFeedRatio(1080, 1350)).toBe(true);
+    expect(isNearInstagramFeedRatio(1024, 1536)).toBe(false);
+  });
+});
+
 describe("toInstagramFeedImage", () => {
-  it("fits a 2:3 image into a 4:5 canvas with white side margins", async () => {
-    const source = await solidJpeg(1024, 1536, { r: 20, g: 40, b: 60 });
+  it("resizes a 4:5 image to 1080x1350 without ivory side bars", async () => {
+    const source = await solidJpeg(1024, 1280, { r: 20, g: 40, b: 60 });
     const result = await toInstagramFeedImage(source);
     const meta = await sharp(result.imageBuffer).metadata();
 
@@ -43,13 +53,35 @@ describe("toInstagramFeedImage", () => {
       return [data[index]!, data[index + 1]!, data[index + 2]!] as const;
     };
 
-    // Fitted height fills the canvas; leftover width is white padding.
-    expect(sample(0, Math.floor(INSTAGRAM_FEED_HEIGHT / 2))).toEqual([
-      255, 255, 255,
-    ]);
-    expect(
-      sample(INSTAGRAM_FEED_WIDTH - 1, Math.floor(INSTAGRAM_FEED_HEIGHT / 2)),
-    ).toEqual([255, 255, 255]);
+    const midY = Math.floor(INSTAGRAM_FEED_HEIGHT / 2);
+    expect(sample(0, midY)[0]).toBeLessThan(40);
+    expect(sample(INSTAGRAM_FEED_WIDTH - 1, midY)[0]).toBeLessThan(40);
+  });
+
+  it("contains a 2:3 image with ivory side padding", async () => {
+    const source = await solidJpeg(1024, 1536, { r: 20, g: 40, b: 60 });
+    const result = await toInstagramFeedImage(source);
+    const meta = await sharp(result.imageBuffer).metadata();
+
+    expect(meta.width).toBe(INSTAGRAM_FEED_WIDTH);
+    expect(meta.height).toBe(INSTAGRAM_FEED_HEIGHT);
+
+    const { data, info } = await sharp(result.imageBuffer)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const sample = (x: number, y: number) => {
+      const index = (y * info.width + x) * info.channels;
+      return [data[index]!, data[index + 1]!, data[index + 2]!] as const;
+    };
+
+    const [padR, padG, padB] = sample(0, Math.floor(INSTAGRAM_FEED_HEIGHT / 2));
+    // JPEG encode of #F5F0E8 (245, 240, 232) can drift by a few levels.
+    expect(padR).toBeGreaterThan(230);
+    expect(padG).toBeGreaterThan(225);
+    expect(padB).toBeGreaterThan(215);
+    expect(padR).toBeLessThan(255);
+    expect(INSTAGRAM_PAD_COLOR).toBe("#F5F0E8");
 
     const [centerR] = sample(
       Math.floor(INSTAGRAM_FEED_WIDTH / 2),
@@ -60,8 +92,8 @@ describe("toInstagramFeedImage", () => {
 
   it("transforms multiple images for front and back outputs", async () => {
     const buffers = await Promise.all([
-      solidJpeg(1024, 1536, { r: 10, g: 10, b: 10 }),
-      solidJpeg(1024, 1536, { r: 30, g: 30, b: 30 }),
+      solidJpeg(1024, 1280, { r: 10, g: 10, b: 10 }),
+      solidJpeg(1024, 1280, { r: 30, g: 30, b: 30 }),
     ]);
 
     const results = await toInstagramFeedImages(buffers);

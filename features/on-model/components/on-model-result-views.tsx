@@ -47,7 +47,7 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
                 key={view.id}
                 role="status"
                 aria-label="Generating the back photo"
-                className="flex aspect-[3/4] w-full items-center justify-center border border-border bg-surface"
+                className="flex aspect-[4/5] w-full items-center justify-center border border-border bg-surface"
               >
                 <span
                   aria-hidden="true"
@@ -70,7 +70,7 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
             disabled={isGenerating}
             onClick={() => setResultView(view.id)}
             className={cn(
-              "flex aspect-[3/4] w-full items-center justify-center overflow-hidden border bg-surface p-3",
+              "flex aspect-[4/5] w-full items-center justify-center overflow-hidden border bg-surface p-3",
               selected ? "border-foreground" : "border-border hover:bg-hover",
               isGenerating ? "cursor-not-allowed" : "cursor-pointer",
             )}
