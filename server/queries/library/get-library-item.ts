@@ -4,6 +4,7 @@ import { modelGenerationIdSchema } from "@/schemas/model-generation/model-genera
 import { getModelGenerationById } from "@/services/model-generations";
 import { getGenerationById } from "@/services/generations";
 import { getCampaignGenerationById } from "@/services/campaign-generations";
+import { getFlatLayGenerationById } from "@/services/flat-lay-generations";
 import { getImageReferenceGenerationById } from "@/services/image-reference-generations";
 import { getOnModelGenerationById } from "@/services/on-model-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
@@ -97,6 +98,22 @@ export async function getLibraryItemQuery(
       created_at: generation.created_at,
       output_url: generation.output_url,
       reference_image_url: generation.reference_image_url,
+      generation,
+    };
+  }
+
+  if (kind === "flat-lay") {
+    const generation = await getFlatLayGenerationById(parsedId, user.id);
+
+    if (!generation?.output_url) {
+      throw new Error("Flat Lay generation not found.");
+    }
+
+    return {
+      kind: "flat-lay",
+      id: generation.id,
+      created_at: generation.created_at,
+      output_url: generation.output_url,
       generation,
     };
   }

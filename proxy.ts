@@ -15,6 +15,7 @@ const isProtectedRoute = createRouteMatcher([
   "/campaign(.*)",
   "/image-reference(.*)",
   "/on-model(.*)",
+  "/flat-lay(.*)",
   "/outfit(.*)",
 ]);
 const isAuthRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);

@@ -1,9 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { useOpenFlatLay } from "@/hooks/flat-lay-generations/use-open-flat-lay";
 import { useOpenImageReference } from "@/hooks/image-reference-generations/use-open-image-reference";
 import { useOpenOnModel } from "@/hooks/on-model-generations/use-open-on-model";
+import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 
@@ -63,6 +66,24 @@ const onModelGeneration: OnModelGeneration = {
   completed_at: "2026-10-30T12:00:00.000Z",
 };
 
+const flatLayGeneration: FlatLayGeneration = {
+  id: "b23bc8cc-d878-43ec-8b1f-d7c137f9a856",
+  user_id: "user-1",
+  project_id: "923bc8cc-d878-43ec-8b1f-d7c137f9a856",
+  top_front_url: "https://cdn.example.com/top-front.jpg",
+  top_back_url: "https://cdn.example.com/top-back.jpg",
+  bottom_front_url: null,
+  bottom_back_url: null,
+  status: "completed",
+  stage: "saving",
+  output_url: "https://cdn.example.com/flat-lay.jpg",
+  error: null,
+  error_code: null,
+  created_at: "2026-10-30T12:00:00.000Z",
+  updated_at: "2026-10-30T12:00:00.000Z",
+  completed_at: "2026-10-30T12:00:00.000Z",
+};
+
 describe("open a saved studio", () => {
   beforeEach(() => {
     push.mockReset();
@@ -70,6 +91,7 @@ describe("open a saved studio", () => {
     getProjectNameQuery.mockResolvedValue("Studio look");
     useImageReferenceStore.getState().resetSession();
     useOnModelStore.getState().resetSession();
+    useFlatLayStore.getState().resetSession();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
@@ -124,5 +146,26 @@ describe("open a saved studio", () => {
     expect(studio.outputChoice).toBe("front_and_back");
     expect(studio.projectName).toBe("Studio look");
     expect(studio.activeGenerationId).toBe(onModelGeneration.id);
+  });
+
+  it("opens Flat Lay with the saved photos and result", async () => {
+    const { result } = renderHook(() => useOpenFlatLay());
+
+    await act(async () => {
+      await result.current.openFlatLay(flatLayGeneration);
+    });
+
+    const studio = useFlatLayStore.getState();
+
+    expect(push).toHaveBeenCalledWith("/flat-lay");
+    expect(studio.outputUrl).toBe("https://cdn.example.com/flat-lay.jpg");
+    expect(studio.generationStatus).toBe("completed");
+    expect(studio.top.front?.previewUrl).toBe("https://cdn.example.com/top-front.jpg");
+    expect(studio.top.front?.confirmed).toBe(true);
+    expect(studio.top.back?.previewUrl).toBe("https://cdn.example.com/top-back.jpg");
+    expect(studio.bottom.front).toBeNull();
+    expect(studio.projectName).toBe("Studio look");
+    expect(studio.activeGenerationId).toBe(flatLayGeneration.id);
+    expect(studio.hasGeneratedResult).toBe(true);
   });
 });

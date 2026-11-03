@@ -1,4 +1,8 @@
 import { APP_ROUTES } from "@/features/auth/constants";
+import {
+  FLAT_LAY_LAB_DESCRIPTION,
+  FLAT_LAY_LAB_LABEL,
+} from "@/features/flat-lay/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import {
   ON_MODEL_LAB_DESCRIPTION,
@@ -25,6 +29,20 @@ export type AppCatalogItem = {
 };
 
 export const APPS_CATALOG: AppCatalogItem[] = [
+  {
+    id: "flat-lay",
+    title: FLAT_LAY_LAB_LABEL,
+    description: FLAT_LAY_LAB_DESCRIPTION,
+    href: APP_ROUTES.flatLay,
+    status: "live",
+    category: "generation",
+    medium: "image",
+    featured: true,
+    isNew: true,
+    accentClassName: "from-stone-400 to-stone-700",
+    thumbnailSrc: "/models/Sade.png",
+    thumbnailAlt: "Garment ready for a product flat-lay photo",
+  },
   {
     id: "on-model",
     title: ON_MODEL_LAB_LABEL,

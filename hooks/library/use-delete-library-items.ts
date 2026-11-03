@@ -8,12 +8,14 @@ import {
 import { deleteCampaignGenerationAction } from "@/actions/campaign-generations/delete-campaign-generation";
 import { deleteGenerationAction } from "@/actions/generations/delete-generation";
 import { deleteModelGenerationAction } from "@/actions/model-generations/delete-model-generation";
+import { deleteFlatLayGenerationAction } from "@/actions/flat-lay-generations/delete-flat-lay-generation";
 import { deleteImageReferenceGenerationAction } from "@/actions/image-reference-generations/delete-image-reference-generation";
 import { deleteOnModelGenerationAction } from "@/actions/on-model-generations/delete-on-model-generation";
 import { deleteReferenceGenerationAction } from "@/actions/reference-generations/delete-reference-generation";
 import type { LibraryItem } from "@/features/library/types";
 import {
   campaignGenerationKeys,
+  flatLayGenerationKeys,
   generationKeys,
   libraryKeys,
   modelGenerationKeys,
@@ -34,7 +36,9 @@ async function deleteLibraryItem(item: LibraryItem) {
             ? await deleteCampaignGenerationAction(item.id)
             : item.kind === "image-reference"
               ? await deleteImageReferenceGenerationAction(item.id)
-              : await deleteOnModelGenerationAction(item.id);
+              : item.kind === "flat-lay"
+                ? await deleteFlatLayGenerationAction(item.id)
+                : await deleteOnModelGenerationAction(item.id);
 
   if (!result.success) {
     throw new Error(result.error.message);
@@ -77,6 +81,13 @@ function removeItemQueries(queryClient: QueryClient, item: LibraryItem) {
   if (item.kind === "image-reference") {
     queryClient.removeQueries({
       queryKey: imageReferenceGenerationKeys.detail(item.id),
+    });
+    return;
+  }
+
+  if (item.kind === "flat-lay") {
+    queryClient.removeQueries({
+      queryKey: flatLayGenerationKeys.detail(item.id),
     });
     return;
   }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { APP_ROUTES } from "@/features/auth/constants";
+import { FLAT_LAY_LAB_LABEL } from "@/features/flat-lay/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
 import { LibraryImage } from "@/features/library/components/library-image";
@@ -115,6 +116,21 @@ function getCardCopy(item: LibraryItem) {
       selectLabel: IMAGE_REFERENCE_LAB_LABEL,
       imageAlt: `Generated ${IMAGE_REFERENCE_LAB_LABEL}`,
       title: IMAGE_REFERENCE_LAB_LABEL,
+      subtitle: `${details}${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "flat-lay") {
+    const garments = getImageReferenceGarmentSummary(item.generation);
+    const details = [FLAT_LAY_LAB_LABEL, garments || null]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: `View ${FLAT_LAY_LAB_LABEL}`,
+      selectLabel: FLAT_LAY_LAB_LABEL,
+      imageAlt: `Generated ${FLAT_LAY_LAB_LABEL}`,
+      title: FLAT_LAY_LAB_LABEL,
       subtitle: `${details}${dateSuffix}`,
     };
   }

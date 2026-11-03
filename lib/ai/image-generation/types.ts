@@ -63,6 +63,11 @@ export type OnModelRequest = {
   prompt: string;
 };
 
+export type FlatLayRequest = {
+  images: ImageInput[];
+  prompt: string;
+};
+
 export type ImageGenerationResult = {
   imageBuffer: Buffer;
   contentType: string;
@@ -86,4 +91,5 @@ export interface ImageGenerationProvider {
     request: ImageReferenceRequest,
   ): Promise<ImageGenerationResult>;
   generateOnModel(request: OnModelRequest): Promise<ImageGenerationResult>;
+  generateFlatLay(request: FlatLayRequest): Promise<ImageGenerationResult>;
 }

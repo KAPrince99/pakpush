@@ -47,6 +47,12 @@ export const imageReferenceGenerationKeys = {
     [...imageReferenceGenerationKeys.all, "detail", generationId] as const,
 };
 
+export const flatLayGenerationKeys = {
+  all: ["flat-lay-generations"] as const,
+  detail: (generationId: string) =>
+    [...flatLayGenerationKeys.all, "detail", generationId] as const,
+};
+
 export const libraryKeys = {
   all: ["library"] as const,
   list: () => [...libraryKeys.all, "list"] as const,

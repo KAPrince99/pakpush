@@ -1,4 +1,5 @@
 import type { CampaignGeneration } from "@/types/campaign-generation";
+import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
@@ -11,7 +12,8 @@ export type LibraryItemKind =
   | "reference"
   | "campaign"
   | "image-reference"
-  | "on-model";
+  | "on-model"
+  | "flat-lay";
 
 export type LibraryTryOnItem = {
   kind: "try-on";
@@ -65,13 +67,22 @@ export type LibraryOnModelItem = {
   generation: OnModelGeneration;
 };
 
+export type LibraryFlatLayItem = {
+  kind: "flat-lay";
+  id: string;
+  created_at: string;
+  output_url: string;
+  generation: FlatLayGeneration;
+};
+
 export type LibraryItem =
   | LibraryTryOnItem
   | LibraryModelItem
   | LibraryReferenceItem
   | LibraryCampaignItem
   | LibraryImageReferenceItem
-  | LibraryOnModelItem;
+  | LibraryOnModelItem
+  | LibraryFlatLayItem;
 
 export type LibraryItemsPage = {
   items: LibraryItem[];

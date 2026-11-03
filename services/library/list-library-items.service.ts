@@ -9,10 +9,12 @@ import { logServerError } from "@/lib/errors";
 import { listCompletedGenerationsForUser } from "@/services/generations/generation.service";
 import { listCompletedModelGenerationsForUser } from "@/services/model-generations/model-generation.service";
 import { listCompletedCampaignGenerationsForUser } from "@/services/campaign-generations/campaign-generation.service";
+import { listCompletedFlatLayGenerationsForUser } from "@/services/flat-lay-generations/flat-lay-generation.service";
 import { listCompletedImageReferenceGenerationsForUser } from "@/services/image-reference-generations/image-reference-generation.service";
 import { listCompletedOnModelGenerationsForUser } from "@/services/on-model-generations/on-model-generation.service";
 import { listCompletedReferenceGenerationsForUser } from "@/services/reference-generations/reference-generation.service";
 import type { CampaignGeneration } from "@/types/campaign-generation";
+import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
@@ -110,6 +112,20 @@ function toImageReferenceItem(generation: ImageReferenceGeneration): LibraryItem
   };
 }
 
+function toFlatLayItem(generation: FlatLayGeneration): LibraryItem | null {
+  if (!generation.output_url) {
+    return null;
+  }
+
+  return {
+    kind: "flat-lay",
+    id: generation.id,
+    created_at: generation.created_at,
+    output_url: generation.output_url,
+    generation,
+  };
+}
+
 async function collectOffsetPages<T>(
   take: number,
   fetchPage: (limit: number, offset: number) => Promise<T[]>,
@@ -146,7 +162,7 @@ async function loadLibrarySource<T>(
 }
 
 /**
- * Merges try-on, model, reference, campaign, image reference, and on-model generations into one timeline.
+ * Merges try-on, model, reference, campaign, image reference, on-model, and flat-lay generations into one timeline.
  * Fetches the first (offset + limit + 1) from each table — any item in the
  * global top K must appear in the top K of its own table.
  *
@@ -167,6 +183,7 @@ export async function listLibraryItemsForUser(
     campaignRows,
     imageReferenceRows,
     onModelRows,
+    flatLayRows,
   ] = await Promise.all([
       loadLibrarySource("tryOn", () =>
         collectOffsetPages(take, async (pageLimit, pageOffset) => {
@@ -217,6 +234,14 @@ export async function listLibraryItemsForUser(
           }),
         ),
       ),
+      loadLibrarySource("flatLay", () =>
+        collectOffsetPages(take, (pageLimit, pageOffset) =>
+          listCompletedFlatLayGenerationsForUser(userId, {
+            limit: pageLimit,
+            offset: pageOffset,
+          }),
+        ),
+      ),
     ]);
 
   const merged = [
@@ -226,6 +251,7 @@ export async function listLibraryItemsForUser(
     ...campaignRows.map(toCampaignItem),
     ...imageReferenceRows.map(toImageReferenceItem),
     ...onModelRows.map(toOnModelItem),
+    ...flatLayRows.map(toFlatLayItem),
   ]
     .filter((item): item is LibraryItem => item !== null)
     .sort(

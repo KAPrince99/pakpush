@@ -22,7 +22,7 @@ describe("on-model app catalog", () => {
       status: "live",
       medium: "image",
     });
-    expect(GENERATION_APPS[0]?.id).toBe("on-model");
+    expect(GENERATION_APPS.some((item) => item.id === "on-model")).toBe(true);
   });
 
   it("shows an On-Model link on All Tools", () => {

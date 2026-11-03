@@ -7,6 +7,7 @@ import {
   useMockPostBufferPublishAgain,
   useMockQueueBufferPost,
 } from "@/tests/imageReference/helpers/bufferHook";
+import { useMockFlatLayStudioGenerate } from "@/tests/flatLay/helpers/generateHook";
 import { useMockImageReferenceStudioGenerate } from "@/tests/imageReference/helpers/generateHook";
 import { useMockOnModelStudioGenerate } from "@/tests/onModel/helpers/generateHook";
 import { useMockUpdateProjectName } from "@/tests/imageReference/helpers/renameHook";
@@ -16,6 +17,8 @@ declare global {
   var __useMockImageReferenceStudioGenerate: typeof useMockImageReferenceStudioGenerate;
   // eslint-disable-next-line no-var
   var __useMockOnModelStudioGenerate: typeof useMockOnModelStudioGenerate;
+  // eslint-disable-next-line no-var
+  var __useMockFlatLayStudioGenerate: typeof useMockFlatLayStudioGenerate;
   // eslint-disable-next-line no-var
   var __useMockUpdateProjectName: typeof useMockUpdateProjectName;
   // eslint-disable-next-line no-var
@@ -40,6 +43,12 @@ vi.mock("@/hooks/image-reference-generations/use-image-reference-studio-generate
 vi.mock("@/hooks/on-model-generations/use-on-model-studio-generate", () => ({
   useOnModelStudioGenerate() {
     return globalThis.__useMockOnModelStudioGenerate();
+  },
+}));
+
+vi.mock("@/hooks/flat-lay-generations/use-flat-lay-studio-generate", () => ({
+  useFlatLayStudioGenerate() {
+    return globalThis.__useMockFlatLayStudioGenerate();
   },
 }));
 
@@ -90,6 +99,7 @@ vi.mock("@/server/queries/library/get-latest-library-image", () => ({
 
 globalThis.__useMockImageReferenceStudioGenerate = useMockImageReferenceStudioGenerate;
 globalThis.__useMockOnModelStudioGenerate = useMockOnModelStudioGenerate;
+globalThis.__useMockFlatLayStudioGenerate = useMockFlatLayStudioGenerate;
 globalThis.__useMockUpdateProjectName = useMockUpdateProjectName;
 globalThis.__useMockBufferConnection = useMockBufferConnection;
 globalThis.__useMockBufferChannels = useMockBufferChannels;

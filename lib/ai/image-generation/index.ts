@@ -8,10 +8,12 @@ export function getImageGenerationProvider(): ImageGenerationProvider {
 }
 
 export type {
+  FlatLayRequest,
   ImageGenerationProvider,
   ImageGenerationResult,
   ImageInput,
   ImageReferenceRequest,
+  OnModelRequest,
   StudioPortraitRequest,
   TryOnRequest,
   TryOnResult,

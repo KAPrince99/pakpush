@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
+import { FLAT_LAY_LAB_LABEL } from "@/features/flat-lay/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
@@ -24,6 +25,8 @@ import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 import { useDeleteCampaignGeneration } from "@/hooks/campaign-generations/use-delete-campaign-generation";
 import { useDeleteGeneration } from "@/hooks/generations/use-delete-generation";
 import { useDeleteModelGeneration } from "@/hooks/model-generations/use-delete-model-generation";
+import { useDeleteFlatLayGeneration } from "@/hooks/flat-lay-generations/use-delete-flat-lay-generation";
+import { useOpenFlatLay } from "@/hooks/flat-lay-generations/use-open-flat-lay";
 import { useDeleteImageReferenceGeneration } from "@/hooks/image-reference-generations/use-delete-image-reference-generation";
 import { useOpenImageReference } from "@/hooks/image-reference-generations/use-open-image-reference";
 import { useOpenOnModel } from "@/hooks/on-model-generations/use-open-on-model";
@@ -41,6 +44,7 @@ import { USER_MODEL_NAME_MAX_LENGTH } from "@/schemas/user-models/user-model.sch
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { Generation } from "@/types/generation";
 import type { ModelGeneration } from "@/types/model-generation";
+import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
@@ -1122,6 +1126,152 @@ function OnModelDetailContent({
   );
 }
 
+function FlatLayDetailContent({
+  generation,
+}: {
+  generation: FlatLayGeneration;
+}) {
+  const router = useRouter();
+  const deleteFlatLayGeneration = useDeleteFlatLayGeneration();
+  const { openFlatLay, isPreparing, error } = useOpenFlatLay();
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const createdAt = formatGenerationDate(generation.created_at);
+  const outputUrl = generation.output_url;
+
+  function handleConfirmDelete() {
+    deleteFlatLayGeneration.mutate(generation.id, {
+      onSuccess: () => {
+        router.push(APP_ROUTES.library);
+      },
+    });
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-hover">
+        {outputUrl ? (
+          <LibraryImage
+            src={outputUrl}
+            alt="Generated flat-lay photo"
+            eager
+            className="object-contain"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
+            This generation has no output image.
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            {FLAT_LAY_LAB_LABEL}
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight">
+            {FLAT_LAY_LAB_LABEL}
+          </h1>
+          {createdAt ? (
+            <p className="mt-1 text-sm text-muted">Generated {createdAt}</p>
+          ) : null}
+        </div>
+
+        <div className="space-y-4">
+          {generation.top_front_url ? (
+            <LibraryAssetRow
+              src={generation.top_front_url}
+              label="Top"
+              name="Front"
+            />
+          ) : null}
+          {generation.top_back_url ? (
+            <LibraryAssetRow
+              src={generation.top_back_url}
+              label="Top"
+              name="Back"
+            />
+          ) : null}
+          {generation.bottom_front_url ? (
+            <LibraryAssetRow
+              src={generation.bottom_front_url}
+              label="Bottom"
+              name="Front"
+            />
+          ) : null}
+          {generation.bottom_back_url ? (
+            <LibraryAssetRow
+              src={generation.bottom_back_url}
+              label="Bottom"
+              name="Back"
+            />
+          ) : null}
+        </div>
+
+        <div className="mt-auto space-y-2">
+          <Button
+            className="w-full"
+            onClick={() => openFlatLay(generation)}
+            disabled={isPreparing}
+          >
+            {isPreparing ? "Opening..." : `Open ${FLAT_LAY_LAB_LABEL}`}
+          </Button>
+          {error ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          ) : null}
+          {outputUrl ? (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() =>
+                download(
+                  outputUrl,
+                  buildDownloadFilename("flat-lay", outputUrl),
+                )
+              }
+              disabled={isDownloading}
+            >
+              {isDownloading ? "Downloading..." : "Download image"}
+            </Button>
+          ) : null}
+          {downloadError ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {downloadError}
+            </p>
+          ) : null}
+          <Button
+            variant="ghost"
+            className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            Delete generation
+          </Button>
+        </div>
+      </aside>
+
+      {isConfirmingDelete ? (
+        <DeleteConfirmDialog
+          isDeleting={deleteFlatLayGeneration.isPending}
+          error={
+            deleteFlatLayGeneration.isError
+              ? "Unable to delete this generation. Please try again."
+              : null
+          }
+          onCancel={() => {
+            if (!deleteFlatLayGeneration.isPending) {
+              deleteFlatLayGeneration.reset();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
     return <ModelDetailContent generation={item.generation} />;
@@ -1141,6 +1291,10 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
 
   if (item.kind === "on-model") {
     return <OnModelDetailContent generation={item.generation} />;
+  }
+
+  if (item.kind === "flat-lay") {
+    return <FlatLayDetailContent generation={item.generation} />;
   }
 
   return <TryOnDetailContent generation={item.generation} />;

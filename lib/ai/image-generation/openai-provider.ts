@@ -13,6 +13,7 @@ import {
 } from "@/lib/ai/image-generation/on-model-retry";
 import type {
   CampaignProductShotRequest,
+  FlatLayRequest,
   ImageGenerationProvider,
   ImageGenerationResult,
   ImageInput,
@@ -200,6 +201,8 @@ async function runImageEdit(params: {
   model?: string;
   /** Override GENERATION_IMAGE_SIZE for this call. */
   size?: "1024x1024" | "1024x1536" | "1536x1024";
+  /** Override GENERATION_QUALITY for this call. */
+  quality?: "low" | "medium" | "high";
   /**
    * On-Model retries a rate limit or a dropped connection, and fails a
    * rejected prompt or blocked image on the first answer.
@@ -233,7 +236,7 @@ async function runImageEdit(params: {
         image: files.length === 1 ? files[0]! : files,
         prompt: params.prompt,
         size: params.size ?? serverEnv.GENERATION_IMAGE_SIZE,
-        quality: serverEnv.GENERATION_QUALITY,
+        quality: params.quality ?? serverEnv.GENERATION_QUALITY,
         output_format: OUTPUT_FORMAT,
         n: 1,
         ...(supportsInputFidelity(model)
@@ -456,8 +459,22 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateOnModel",
-        size: "1024x1024",
         retryPolicy: "on-model",
+      });
+    },
+
+    async generateFlatLay(
+      request: FlatLayRequest,
+    ): Promise<ImageGenerationResult> {
+      if (request.images.length === 0) {
+        throw AppError.validation("At least one image is required.");
+      }
+
+      return runImageEdit({
+        images: request.images,
+        prompt: request.prompt,
+        context: "openAIProvider.generateFlatLay",
+        quality: "low",
       });
     },
   };
