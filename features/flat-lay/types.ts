@@ -13,7 +13,7 @@ export type FlatLayGarmentViews = {
 
 export type FlatLayEditorPanel = "result" | "settings";
 
-export type FlatLaySettingsSection = "top" | "bottom";
+export type FlatLaySettingsSection = "product";
 
 export type FlatLayGenerationStatus =
   | "idle"

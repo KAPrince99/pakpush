@@ -1,6 +1,7 @@
 import "server-only";
 
 import { buildFlatLayRequestFromGeneration } from "@/features/flat-lay/prompt";
+import { detectFlatLayProduct } from "@/lib/ai/flat-lay/detect-product";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import type { ImageInput } from "@/lib/ai/image-generation/types";
 import { AppError, logServerError } from "@/lib/errors";
@@ -8,9 +9,11 @@ import { resolveImageInput } from "@/services/generations/image-resolver.service
 import {
   getFlatLayGenerationById,
   markFlatLayGenerationCompleted,
+  markFlatLayGenerationDetecting,
   markFlatLayGenerationFailed,
   markFlatLayGenerationGenerating,
   markFlatLayGenerationSaving,
+  saveFlatLayGenerationDetection,
 } from "@/services/flat-lay-generations/flat-lay-generation.service";
 import { uploadGenerationOutput } from "@/services/storage";
 import type {
@@ -104,20 +107,55 @@ async function failJob(
 export async function processLiveFlatLayGeneration(
   generationId: string,
 ): Promise<FlatLayGeneration> {
-  const generation = await getFlatLayGenerationById(generationId);
+  let generation = await getFlatLayGenerationById(generationId);
 
   if (!generation) {
     throw AppError.notFound("Generation not found.");
   }
 
   try {
-    await markFlatLayGenerationGenerating(generation.id);
+    generation = await markFlatLayGenerationDetecting(generation.id);
   } catch (error) {
     return failJob(
       generation.id,
       error,
       "validation",
-      "A top front is required.",
+      "A product image is required.",
+      "liveFlatLayGenerationService.markDetecting",
+    );
+  }
+
+  if (!generation.top_front_url) {
+    return failJob(
+      generation.id,
+      new Error("Missing product image."),
+      "validation",
+      "A product image is required.",
+      "liveFlatLayGenerationService.missingProductImage",
+    );
+  }
+
+  try {
+    const detection = await detectFlatLayProduct(generation.top_front_url);
+    generation = await saveFlatLayGenerationDetection(generation.id, detection);
+  } catch (error) {
+    return failJob(
+      generation.id,
+      error,
+      "detection",
+      "Unable to identify the product.",
+      "liveFlatLayGenerationService.detectProduct",
+    );
+  }
+
+  try {
+    generation = await markFlatLayGenerationGenerating(generation.id);
+  } catch (error) {
+    return failJob(
+      generation.id,
+      error,
+      "validation",
+      "A product image is required.",
       "liveFlatLayGenerationService.markGenerating",
     );
   }
@@ -131,7 +169,7 @@ export async function processLiveFlatLayGeneration(
       generation.id,
       error,
       "prompt",
-      "Unable to build the flat-lay prompt.",
+      "Unable to build the product photo prompt.",
       "liveFlatLayGenerationService.buildPrompt",
     );
   }

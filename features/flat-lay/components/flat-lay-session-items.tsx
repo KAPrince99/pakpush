@@ -15,9 +15,8 @@ function thumb(src: string, alt: string) {
 }
 
 export const FlatLaySessionItems = memo(function FlatLaySessionItems() {
-  const top = useFlatLayStore((state) => state.top);
+  const product = useFlatLayStore((state) => state.top.front);
   const clearGarmentFront = useFlatLayStore((state) => state.clearGarmentFront);
-  const clearGarmentBack = useFlatLayStore((state) => state.clearGarmentBack);
   const hasGeneratedResult = useFlatLayStore(
     (state) => state.hasGeneratedResult,
   );
@@ -28,46 +27,29 @@ export const FlatLaySessionItems = memo(function FlatLaySessionItems() {
     (state) => state.generationStatus === "processing",
   );
   const showEdit = hasGeneratedResult;
-  const editTop = useCallback(() => {
-    editSettingsSection("top");
+  const editProduct = useCallback(() => {
+    editSettingsSection("product");
   }, [editSettingsSection]);
-  const clearTopFront = useCallback(() => {
+  const clearProduct = useCallback(() => {
     clearGarmentFront("top");
   }, [clearGarmentFront]);
-  const clearTopBack = useCallback(() => {
-    clearGarmentBack("top");
-  }, [clearGarmentBack]);
-  const topFrontImage = useMemo(
-    () => (top.front ? thumb(top.front.previewUrl, top.front.fileName) : null),
-    [top.front],
-  );
-  const topBackImage = useMemo(
-    () => (top.back ? thumb(top.back.previewUrl, top.back.fileName) : null),
-    [top.back],
+  const productImage = useMemo(
+    () =>
+      product ? thumb(product.previewUrl, product.fileName) : null,
+    [product],
   );
 
   return (
     <StudioSessionList isGenerating={isGenerating}>
-      {top.front && topFrontImage ? (
+      {product && productImage ? (
         <StudioSelectionCard
-          label="Top front"
-          name={top.front.fileName}
-          detail={top.front.confirmed ? "Ready" : "Not confirmed"}
+          label="Product"
+          name={product.fileName}
+          detail={product.confirmed ? "Ready" : "Not confirmed"}
           action={showEdit ? "edit" : "clear"}
-          image={topFrontImage}
-          onEdit={editTop}
-          onClear={clearTopFront}
-        />
-      ) : null}
-      {top.back && topBackImage ? (
-        <StudioSelectionCard
-          label="Top back"
-          name={top.back.fileName}
-          detail="Optional"
-          action={showEdit ? "edit" : "clear"}
-          image={topBackImage}
-          onEdit={editTop}
-          onClear={clearTopBack}
+          image={productImage}
+          onEdit={editProduct}
+          onClear={clearProduct}
         />
       ) : null}
     </StudioSessionList>

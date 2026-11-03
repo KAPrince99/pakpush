@@ -2,10 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FlatLayWorkspace } from "@/features/flat-lay/components/flat-lay-workspace";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
-import {
-  createUploadedGarment,
-  createUploadedPhoto,
-} from "@/tests/imageReference/helpers/fixtures";
+import { createUploadedGarment } from "@/tests/imageReference/helpers/fixtures";
 
 describe("flat-lay studio shell", () => {
   beforeEach(() => {
@@ -40,7 +37,7 @@ describe("flat-lay studio shell", () => {
 
     render(<FlatLayWorkspace />);
 
-    expect(screen.getByAltText("Generated flat-lay product photo")).toHaveAttribute(
+    expect(screen.getByAltText("Generated product photo")).toHaveAttribute(
       "src",
       "https://example.com/flat-lay.jpg",
     );
@@ -52,25 +49,21 @@ describe("flat-lay studio shell", () => {
 
   it("keeps selected cards on Edit until New project", () => {
     const store = useFlatLayStore.getState();
-    store.setGarmentFront("top", createUploadedGarment("top.jpg"));
-    store.setGarmentBack("top", createUploadedPhoto("top-back.jpg"));
+    store.setGarmentFront("top", createUploadedGarment("bag.jpg"));
     useFlatLayStore.setState({ hasGeneratedResult: true });
 
     render(<FlatLayWorkspace />);
 
     expect(
-      screen.getByRole("button", { name: "Edit Top front" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Edit Top back" }),
+      screen.getByRole("button", { name: "Edit Product" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit Top front" }));
-    expect(useFlatLayStore.getState().settingsSection).toBe("top");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Product" }));
+    expect(useFlatLayStore.getState().settingsSection).toBe("product");
 
     fireEvent.click(screen.getByRole("button", { name: "New project" }));
 
-    expect(screen.queryByRole("button", { name: "Edit Top front" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Product" })).toBeNull();
     expect(useFlatLayStore.getState().hasGeneratedResult).toBe(false);
     expect(useFlatLayStore.getState().top.front).toBeNull();
   });
@@ -86,5 +79,33 @@ describe("flat-lay studio shell", () => {
 
     expect(screen.getByText("Unable to generate image.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("shows detected product at the top while generating, then hides it when ready", () => {
+    useFlatLayStore.setState({
+      generationStatus: "processing",
+      generationStage: "generating",
+      productCategory: "clothing",
+      productType: "dry jeans",
+      outputUrl: null,
+    });
+
+    const { rerender } = render(<FlatLayWorkspace />);
+
+    expect(screen.getByText("Detected")).toBeInTheDocument();
+    expect(screen.getByText("Clothing · dry jeans")).toBeInTheDocument();
+
+    useFlatLayStore.setState({
+      generationStatus: "completed",
+      outputUrl: "https://example.com/flat-lay.jpg",
+      hasGeneratedResult: true,
+      productCategory: "clothing",
+      productType: "dry jeans",
+    });
+    rerender(<FlatLayWorkspace />);
+
+    expect(screen.queryByText("Detected")).toBeNull();
+    expect(screen.queryByText("Clothing · dry jeans")).toBeNull();
+    expect(screen.getByAltText("Generated product photo")).toBeInTheDocument();
   });
 });

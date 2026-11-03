@@ -15,7 +15,7 @@ import {
   createFlatLayGeneration,
   getFlatLayGenerationById,
   markFlatLayGenerationFailed,
-  markFlatLayGenerationGenerating,
+  markFlatLayGenerationDetecting,
 } from "@/services/flat-lay-generations";
 import { processDummyFlatLayGeneration } from "@/services/flat-lay-generations/dummy-flat-lay-generation.service";
 import { processLiveFlatLayGeneration } from "@/services/flat-lay-generations/live-flat-lay-generation.service";
@@ -70,7 +70,7 @@ async function failJob(
     errorCode === "upload"
       ? "Unable to upload photos."
       : errorCode === "validation"
-        ? "A top front is required."
+        ? "A product image is required."
         : "Unable to save generation assets.";
   const message = error instanceof AppError ? error.message : fallback;
 
@@ -138,7 +138,7 @@ export async function createFlatLayGenerationAction(
     }
 
     try {
-      ready = await markFlatLayGenerationGenerating(ready.id);
+      ready = await markFlatLayGenerationDetecting(ready.id);
     } catch (error) {
       return failJob(generation.id, user.id, error, "validation");
     }

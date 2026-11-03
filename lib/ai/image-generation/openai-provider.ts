@@ -480,6 +480,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateFlatLay",
+        size: "1024x1280",
         quality: "low",
       });
     },

@@ -40,11 +40,10 @@ export const attachFlatLayGenerationAssetsSchema = z
     }
 
     if (value.bottomFrontUrl && !value.topFrontUrl) {
-      // v1 always requires top front; bottoms are forward-compat only.
       context.addIssue({
         code: "custom",
         path: ["topFrontUrl"],
-        message: "A top front is required.",
+        message: "A product image is required.",
       });
     }
   });

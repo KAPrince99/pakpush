@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { Button } from "@/components/ui/button";
+import { FlatLayDetectionBanner } from "@/features/flat-lay/components/flat-lay-detection-banner";
 import { FLAT_LAY_EMPTY_RESULT_LABEL } from "@/features/flat-lay/constants";
 import {
   selectResultUrl,
@@ -19,7 +20,7 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
 
   if (generationStatus === "failed" && !resultUrl) {
     return (
-      <div className="flex h-full w-full items-center justify-center px-6 text-center">
+      <div className="relative flex h-full w-full items-center justify-center px-6 text-center">
         <div className="flex flex-col items-center gap-4">
           <p className="text-base font-medium text-foreground">
             {generationError}
@@ -33,12 +34,29 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
   }
 
   return (
-    <StudioResultCanvas
-      outputUrl={resultUrl}
-      outputAlt="Generated flat-lay product photo"
-      isGenerating={isGenerating}
-      progressMessage={progressMessage}
-      emptyLabel={FLAT_LAY_EMPTY_RESULT_LABEL}
-    />
+    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col">
+      <FlatLayDetectionBanner />
+      <StudioResultCanvas
+        outputUrl={resultUrl}
+        outputAlt="Generated product photo"
+        isGenerating={isGenerating}
+        progressMessage={progressMessage}
+        emptyLabel={FLAT_LAY_EMPTY_RESULT_LABEL}
+        media={
+          resultUrl ? (
+            <div className="absolute inset-0 flex items-center justify-center p-4">
+              <div className="relative aspect-[4/5] h-full max-h-full w-auto max-w-full overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={resultUrl}
+                  alt="Generated product photo"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
+    </div>
   );
 });

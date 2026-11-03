@@ -1157,11 +1157,11 @@ function FlatLayDetailContent({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-hover">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-hover">
         {outputUrl ? (
           <LibraryImage
             src={outputUrl}
-            alt="Generated flat-lay photo"
+            alt="Generated product photo"
             eager
             className="object-contain"
           />

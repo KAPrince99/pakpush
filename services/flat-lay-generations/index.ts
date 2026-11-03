@@ -5,8 +5,10 @@ export {
   getFlatLayGenerationById,
   listCompletedFlatLayGenerationsForUser,
   markFlatLayGenerationCompleted,
+  markFlatLayGenerationDetecting,
   markFlatLayGenerationFailed,
   markFlatLayGenerationGenerating,
   markFlatLayGenerationSaving,
   retryFlatLayGeneration,
+  saveFlatLayGenerationDetection,
 } from "@/services/flat-lay-generations/flat-lay-generation.service";

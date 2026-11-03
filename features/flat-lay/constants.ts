@@ -1,7 +1,7 @@
 export const FLAT_LAY_LAB_LABEL = "Flat Lay";
 
 export const FLAT_LAY_LAB_DESCRIPTION =
-  "Upload a garment and generate a clean product flat-lay photo.";
+  "Turn your product photos into professional product images.";
 
 export const FLAT_LAY_SESSION_TITLE = "Project Name";
 
@@ -11,7 +11,8 @@ export const FLAT_LAY_DOWNLOAD_FILENAME = "pakpush-flat-lay.jpeg";
 
 export const FLAT_LAY_EMPTY_RESULT_LABEL = "No result yet";
 
-export const FLAT_LAY_SETUP_HELPER = "Add a top front to generate a flat lay.";
+export const FLAT_LAY_SETUP_HELPER =
+  "Upload a product photo to generate a studio shot.";
 
 export const FLAT_LAY_CHANGE_PROMPT_MAX_LENGTH = 500;
 
@@ -25,6 +26,7 @@ export const DUMMY_FLAT_LAY_GENERATION_OUTPUT_URL = "/dummy/front.jpeg";
 
 export const FLAT_LAY_GENERATION_STAGES = [
   "preparing",
+  "detecting",
   "generating",
   "saving",
 ] as const;
@@ -37,6 +39,7 @@ export const FLAT_LAY_GENERATION_ERROR_CODES = [
   "upload",
   "prompt",
   "provider",
+  "detection",
   "save",
   "network",
 ] as const;
@@ -44,11 +47,41 @@ export const FLAT_LAY_GENERATION_ERROR_CODES = [
 export type FlatLayGenerationErrorCode =
   (typeof FLAT_LAY_GENERATION_ERROR_CODES)[number];
 
+/** Controlled vision categories for Flat Lay V2 (model may not invent others). */
+export const FLAT_LAY_PRODUCT_CATEGORIES = [
+  "clothing",
+  "shoes",
+  "bags",
+  "jewelry",
+  "electronics",
+  "cosmetics",
+  "homeware",
+  "plants",
+  "accessories",
+  "other",
+] as const;
+
+export type FlatLayProductCategory =
+  (typeof FLAT_LAY_PRODUCT_CATEGORIES)[number];
+
+export const FLAT_LAY_CLOTHING_SUBTYPES = [
+  "tops",
+  "bottoms",
+  "dresses",
+  "other_clothing",
+] as const;
+
+export type FlatLayClothingSubtype =
+  (typeof FLAT_LAY_CLOTHING_SUBTYPES)[number];
+
+export const FLAT_LAY_DETECTION_CONFIDENCE_FLOOR = 0.5;
+
 export const FLAT_LAY_PROGRESS_MESSAGES = {
   preparing: "Getting things ready",
-  generating: "Creating your flat lay",
+  detecting: "Identifying your product",
+  generating: "Creating your product photo",
   saving: "Almost there",
-  completed: "Your flat lay is ready",
+  completed: "Your product photo is ready",
   failed: "Something went wrong. Please try again",
 } as const;
 
@@ -65,4 +98,32 @@ export function getFlatLayProgressMessage(
   }
 
   return FLAT_LAY_PROGRESS_MESSAGES[stage];
+}
+
+function titleCaseLabel(value: string) {
+  return value
+    .trim()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+/** Label shown while generating after detection lands (hidden once the result image appears). */
+export function formatFlatLayDetectedProductLabel(
+  category: string | null | undefined,
+  productType: string | null | undefined,
+): string | null {
+  const type = productType?.trim() ?? "";
+  const cat = category?.trim() ?? "";
+
+  if (!type && !cat) {
+    return null;
+  }
+
+  const categoryLabel = cat ? titleCaseLabel(cat) : "";
+
+  if (type && categoryLabel && cat !== "other") {
+    return `${categoryLabel} · ${type}`;
+  }
+
+  return type || categoryLabel;
 }

@@ -41,7 +41,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     isNew: true,
     accentClassName: "from-stone-400 to-stone-700",
     thumbnailSrc: "/models/Sade.png",
-    thumbnailAlt: "Garment ready for a product flat-lay photo",
+    thumbnailAlt: "Product ready for a studio product photo",
   },
   {
     id: "on-model",

@@ -20,23 +20,26 @@ describe("flat-lay editor", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps Generate off until a top front is ready", () => {
+  it("keeps Generate off until a product photo is ready", () => {
     render(<FlatLayControls />);
     const generate = () => screen.getByRole("button", { name: "Generate" });
 
     expect(generate()).toBeDisabled();
     expect(
-      screen.getByText("Add a top front to generate a flat lay."),
+      screen.getByText("Upload a product photo to generate a studio shot."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Add a top front to generate a flat lay. Back view is optional."),
+      screen.getByText(
+        "Turn your product photos into professional product images.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Bottom")).toBeNull();
+    expect(screen.queryByText("Top")).toBeNull();
 
     act(() => {
       useFlatLayStore
         .getState()
-        .setGarmentFront("top", createUploadedGarment("top.jpg"));
+        .setGarmentFront("top", createUploadedGarment("product.jpg"));
     });
 
     expect(generate()).toBeEnabled();
@@ -46,7 +49,7 @@ describe("flat-lay editor", () => {
     expect(useFlatLayStore.getState().generationStatus).toBe("idle");
   });
 
-  it("uploads a top front from the setup editor", () => {
+  it("uploads a product photo from the setup editor", () => {
     render(<FlatLaySetupEditor />);
 
     const input = document.querySelector(
@@ -55,10 +58,10 @@ describe("flat-lay editor", () => {
     expect(input).not.toBeNull();
 
     fireEvent.change(input!, {
-      target: { files: [createImageFile("shirt.jpg")] },
+      target: { files: [createImageFile("bag.jpg")] },
     });
 
-    expect(useFlatLayStore.getState().top.front?.fileName).toBe("shirt.jpg");
+    expect(useFlatLayStore.getState().top.front?.fileName).toBe("bag.jpg");
     expect(useFlatLayStore.getState().top.front?.confirmed).toBe(true);
   });
 

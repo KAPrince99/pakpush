@@ -1,12 +1,11 @@
 "use client";
 
 import { memo, useEffect } from "react";
-import { FlatLayGarmentSlot } from "@/features/flat-lay/components/flat-lay-garment-slot";
+import { FlatLayProductSlot } from "@/features/flat-lay/components/flat-lay-product-slot";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 
 const SECTION_ID = {
-  top: "flat-lay-editor-top",
-  bottom: "flat-lay-editor-bottom",
+  product: "flat-lay-editor-product",
 } as const;
 
 export const FlatLaySetupEditor = memo(function FlatLaySetupEditor() {
@@ -39,13 +38,13 @@ export const FlatLaySetupEditor = memo(function FlatLaySetupEditor() {
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm font-medium text-foreground">Garment</p>
+        <p className="text-sm font-medium text-foreground">Product photo</p>
         <p className="mt-1 text-xs text-muted">
-          Add a top front to generate a flat lay. Back view is optional.
+          Turn your product photos into professional product images.
         </p>
       </div>
-      <div id={SECTION_ID.top}>
-        <FlatLayGarmentSlot kind="top" />
+      <div id={SECTION_ID.product}>
+        <FlatLayProductSlot />
       </div>
     </div>
   );

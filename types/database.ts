@@ -614,6 +614,11 @@ export type Database = {
           output_url: string | null;
           error: string | null;
           error_code: Database["public"]["Enums"]["flat_lay_generation_error_code"] | null;
+          product_category: string | null;
+          product_type: string | null;
+          recommended_presentation: string | null;
+          detection_confidence: number | null;
+          detection_json: Record<string, unknown> | null;
           created_at: string;
           updated_at: string;
           completed_at: string | null;
@@ -631,6 +636,11 @@ export type Database = {
           output_url?: string | null;
           error?: string | null;
           error_code?: Database["public"]["Enums"]["flat_lay_generation_error_code"] | null;
+          product_category?: string | null;
+          product_type?: string | null;
+          recommended_presentation?: string | null;
+          detection_confidence?: number | null;
+          detection_json?: Record<string, unknown> | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -648,6 +658,11 @@ export type Database = {
           output_url?: string | null;
           error?: string | null;
           error_code?: Database["public"]["Enums"]["flat_lay_generation_error_code"] | null;
+          product_category?: string | null;
+          product_type?: string | null;
+          recommended_presentation?: string | null;
+          detection_confidence?: number | null;
+          detection_json?: Record<string, unknown> | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -803,12 +818,17 @@ export type Database = {
         | "provider"
         | "save"
         | "network";
-      flat_lay_generation_stage: "preparing" | "generating" | "saving";
+      flat_lay_generation_stage:
+        | "preparing"
+        | "detecting"
+        | "generating"
+        | "saving";
       flat_lay_generation_error_code:
         | "validation"
         | "upload"
         | "prompt"
         | "provider"
+        | "detection"
         | "save"
         | "network";
     };

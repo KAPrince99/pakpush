@@ -4,13 +4,24 @@ import {
   DUMMY_FLAT_LAY_GENERATION_DELAY_MS,
   DUMMY_FLAT_LAY_GENERATION_OUTPUT_URL,
 } from "@/features/flat-lay/constants";
+import type { FlatLayProductDetection } from "@/schemas/flat-lay/product-detection.schema";
 import {
   markFlatLayGenerationCompleted,
+  markFlatLayGenerationDetecting,
   markFlatLayGenerationFailed,
   markFlatLayGenerationGenerating,
   markFlatLayGenerationSaving,
+  saveFlatLayGenerationDetection,
 } from "@/services/flat-lay-generations/flat-lay-generation.service";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
+
+const DUMMY_DETECTION: FlatLayProductDetection = {
+  category: "clothing",
+  clothingSubtype: "tops",
+  productType: "sample garment",
+  recommendedPresentation: "neatly arranged flat lay",
+  confidence: 1,
+};
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -20,6 +31,9 @@ export async function processDummyFlatLayGeneration(
   generationId: string,
 ): Promise<FlatLayGeneration> {
   try {
+    await markFlatLayGenerationDetecting(generationId);
+    await wait(DUMMY_FLAT_LAY_GENERATION_DELAY_MS / 2);
+    await saveFlatLayGenerationDetection(generationId, DUMMY_DETECTION);
     await markFlatLayGenerationGenerating(generationId);
     await wait(DUMMY_FLAT_LAY_GENERATION_DELAY_MS);
     await markFlatLayGenerationSaving(generationId);

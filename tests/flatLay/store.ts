@@ -68,6 +68,26 @@ describe("flat-lay store", () => {
     expect(selectResultUrl(failed)).toBeNull();
   });
 
+  it("stores detection fields while processing and clears them on restart", () => {
+    const store = useFlatLayStore.getState();
+
+    store.applyRemoteGeneration({
+      status: "processing",
+      stage: "generating",
+      output_url: null,
+      product_category: "clothing",
+      product_type: "dry jeans",
+    });
+
+    expect(useFlatLayStore.getState().productCategory).toBe("clothing");
+    expect(useFlatLayStore.getState().productType).toBe("dry jeans");
+
+    store.markGenerationStarted();
+
+    expect(useFlatLayStore.getState().productCategory).toBeNull();
+    expect(useFlatLayStore.getState().productType).toBeNull();
+  });
+
   it("resets the session on New project", () => {
     const store = useFlatLayStore.getState();
 
@@ -92,11 +112,11 @@ describe("flat-lay store", () => {
   it("records the settings section without a studio view", () => {
     const store = useFlatLayStore.getState();
 
-    store.editSettingsSection("top");
+    store.editSettingsSection("product");
 
     const next = useFlatLayStore.getState();
     expect(next.editorPanel).toBe("settings");
-    expect(next.settingsSection).toBe("top");
+    expect(next.settingsSection).toBe("product");
     expect(next.settingsScrollId).toBe(1);
     expect("view" in next).toBe(false);
   });

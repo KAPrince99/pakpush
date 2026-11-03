@@ -1,93 +1,30 @@
 "use client";
 
-import { memo, useCallback, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
-import type {
-  FlatLayGarmentKind,
-  FlatLayGarmentPhoto,
-} from "@/features/flat-lay/types";
 import type { UploadedModel } from "@/features/models/types";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
 import { cn } from "@/lib/utils";
 
-const SLOT_LABEL: Record<FlatLayGarmentKind, string> = {
-  top: "Top",
-  bottom: "Bottom",
-};
-
-type FlatLayGarmentSlotProps = {
-  kind: FlatLayGarmentKind;
-};
-
-export const FlatLayGarmentSlot = memo(function FlatLayGarmentSlot({
-  kind,
-}: FlatLayGarmentSlotProps) {
-  const views = useFlatLayStore((state) => state[kind]);
+export const FlatLayProductSlot = memo(function FlatLayProductSlot() {
+  const product = useFlatLayStore((state) => state.top.front);
   const setGarmentFront = useFlatLayStore((state) => state.setGarmentFront);
-  const setGarmentBack = useFlatLayStore((state) => state.setGarmentBack);
   const clearGarmentFront = useFlatLayStore((state) => state.clearGarmentFront);
-  const clearGarmentBack = useFlatLayStore((state) => state.clearGarmentBack);
-  const onFrontFile = useCallback(
-    (file: UploadedModel) => {
-      setGarmentFront(kind, {
-        ...file,
-        confirmed: true,
-      });
-    },
-    [kind, setGarmentFront],
-  );
-  const onBackFile = useCallback(
-    (file: UploadedModel) => {
-      setGarmentBack(kind, file);
-    },
-    [kind, setGarmentBack],
-  );
-  const onFrontClear = useCallback(() => {
-    clearGarmentFront(kind);
-  }, [clearGarmentFront, kind]);
-  const onBackClear = useCallback(() => {
-    clearGarmentBack(kind);
-  }, [clearGarmentBack, kind]);
-
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-medium text-foreground">{SLOT_LABEL[kind]}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <GarmentAngleBox
-          label="Front"
-          photo={views.front}
-          onFile={onFrontFile}
-          onClear={onFrontClear}
-        />
-        <GarmentAngleBox
-          label="Back"
-          optional
-          photo={views.back}
-          onFile={onBackFile}
-          onClear={onBackClear}
-        />
-      </div>
-    </div>
-  );
-});
-
-const GarmentAngleBox = memo(function GarmentAngleBox({
-  label,
-  optional = false,
-  photo,
-  onFile,
-  onClear,
-}: {
-  label: string;
-  optional?: boolean;
-  photo: FlatLayGarmentPhoto | UploadedModel | null;
-  onFile: (file: UploadedModel) => void;
-  onClear: () => void;
-}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const onClear = useCallback(() => {
+    clearGarmentFront("top");
+  }, [clearGarmentFront]);
 
   function handleFile(file: File) {
     const result = modelUploadSchema.safeParse(file);
@@ -98,12 +35,16 @@ const GarmentAngleBox = memo(function GarmentAngleBox({
     }
 
     setError(null);
-    onFile({
+    const uploaded: UploadedModel = {
       file,
       previewUrl: URL.createObjectURL(file),
       fileName: file.name,
       fileSize: file.size,
       mimeType: file.type || "image/jpeg",
+    };
+    setGarmentFront("top", {
+      ...uploaded,
+      confirmed: true,
     });
   }
 
@@ -126,34 +67,28 @@ const GarmentAngleBox = memo(function GarmentAngleBox({
 
   return (
     <div className="min-w-0 space-y-2">
-      <p className="text-xs font-medium text-foreground">
-        {label}
-        {optional ? (
-          <span className="font-normal text-muted"> · Optional</span>
-        ) : null}
-      </p>
       <div
         onDragEnter={() => setIsDragging(true)}
         onDragLeave={() => setIsDragging(false)}
         onDragOver={(event) => event.preventDefault()}
         onDrop={onDrop}
         className={cn(
-          "flex min-h-36 flex-col rounded-xl border bg-white p-3 transition-colors",
-          photo ? "border-border" : "border-dashed border-border",
+          "flex min-h-44 flex-col rounded-xl border bg-white p-3 transition-colors",
+          product ? "border-border" : "border-dashed border-border",
           isDragging && "border-accent",
         )}
       >
-        {photo ? (
+        {product ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
-            <div className="relative h-24 w-full overflow-hidden rounded-lg bg-white">
+            <div className="relative mx-auto aspect-[4/5] h-40 w-full max-w-[12rem] overflow-hidden rounded-lg bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={photo.previewUrl}
-                alt={photo.fileName}
+                src={product.previewUrl}
+                alt={product.fileName}
                 className="h-full w-full object-contain"
               />
             </div>
-            <p className="truncate text-xs text-foreground">{photo.fileName}</p>
+            <p className="truncate text-xs text-foreground">{product.fileName}</p>
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
@@ -164,12 +99,10 @@ const GarmentAngleBox = memo(function GarmentAngleBox({
             >
               Upload
             </Button>
-            <p className="mt-2 text-xs text-muted">
-              {optional ? "Skip if you only have the front" : "JPG, PNG, or WebP"}
-            </p>
+            <p className="mt-2 text-xs text-muted">JPG, PNG, or WebP</p>
           </div>
         )}
-        {photo ? (
+        {product ? (
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               type="button"

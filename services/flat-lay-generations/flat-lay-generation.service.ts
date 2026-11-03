@@ -12,6 +12,7 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
+import type { FlatLayProductDetection } from "@/schemas/flat-lay/product-detection.schema";
 import type {
   FlatLayGeneration,
   FlatLayGenerationErrorCode,
@@ -19,7 +20,7 @@ import type {
 } from "@/types/flat-lay-generation";
 
 const FLAT_LAY_GENERATION_COLUMNS =
-  "id, user_id, project_id, top_front_url, top_back_url, bottom_front_url, bottom_back_url, status, stage, output_url, error, error_code, created_at, updated_at, completed_at";
+  "id, user_id, project_id, top_front_url, top_back_url, bottom_front_url, bottom_back_url, status, stage, output_url, error, error_code, product_category, product_type, recommended_presentation, detection_confidence, detection_json, created_at, updated_at, completed_at";
 
 function nowIso() {
   return new Date().toISOString();
@@ -157,6 +158,46 @@ export async function attachFlatLayGenerationAssets(
   return data;
 }
 
+export async function markFlatLayGenerationDetecting(
+  generationId: string,
+): Promise<FlatLayGeneration> {
+  const existing = await getFlatLayGenerationById(generationId);
+
+  if (!existing) {
+    throw AppError.notFound("Generation not found.");
+  }
+
+  if (!hasRequiredAssets(existing)) {
+    throw AppError.validation("A product image is required.");
+  }
+
+  return updateGeneration(generationId, {
+    status: "processing",
+    stage: "detecting",
+    error: null,
+    error_code: null,
+    completed_at: null,
+  });
+}
+
+export async function saveFlatLayGenerationDetection(
+  generationId: string,
+  detection: FlatLayProductDetection,
+): Promise<FlatLayGeneration> {
+  return updateGeneration(generationId, {
+    status: "processing",
+    stage: "detecting",
+    product_category: detection.category,
+    product_type: detection.productType,
+    recommended_presentation: detection.recommendedPresentation,
+    detection_confidence: detection.confidence,
+    detection_json: { ...detection },
+    error: null,
+    error_code: null,
+    completed_at: null,
+  });
+}
+
 export async function markFlatLayGenerationGenerating(
   generationId: string,
 ): Promise<FlatLayGeneration> {
@@ -167,7 +208,7 @@ export async function markFlatLayGenerationGenerating(
   }
 
   if (!hasRequiredAssets(existing)) {
-    throw AppError.validation("A top front is required.");
+    throw AppError.validation("A product image is required.");
   }
 
   return updateGeneration(generationId, {
@@ -239,18 +280,24 @@ export async function retryFlatLayGeneration(
   }
 
   if (existing.error_code === "upload") {
-    throw AppError.validation("Upload the photos again.");
+    throw AppError.validation("Upload the product photo again.");
   }
 
   if (existing.error_code === "save" && existing.output_url) {
     return markFlatLayGenerationCompleted(existing.id, existing.output_url);
   }
 
+  // Re-run detection from scratch so a prior wrong category cannot stick.
   return updateGeneration(generationId, {
     status: "processing",
-    stage: "generating",
+    stage: "detecting",
     error: null,
     error_code: null,
+    product_category: null,
+    product_type: null,
+    recommended_presentation: null,
+    detection_confidence: null,
+    detection_json: null,
     completed_at: null,
   });
 }
@@ -328,5 +375,10 @@ type FlatLayGenerationUpdatePayload = {
   output_url?: string | null;
   error?: string | null;
   error_code?: FlatLayGenerationErrorCode | null;
+  product_category?: string | null;
+  product_type?: string | null;
+  recommended_presentation?: string | null;
+  detection_confidence?: number | null;
+  detection_json?: Record<string, unknown> | null;
   completed_at?: string | null;
 };

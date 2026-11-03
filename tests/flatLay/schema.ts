@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  FLAT_LAY_GENERATION_ERROR_CODES,
+  FLAT_LAY_GENERATION_STAGES,
+  formatFlatLayDetectedProductLabel,
+} from "@/features/flat-lay/constants";
+import {
   attachFlatLayGenerationAssetsSchema,
   createFlatLayGenerationActionInputSchema,
+  setFlatLayGenerationStageSchema,
 } from "@/schemas/flat-lay/flat-lay-generation.schema";
 import { createImageFile } from "@/tests/imageReference/helpers/fixtures";
 
@@ -42,21 +48,54 @@ describe("attachFlatLayGenerationAssetsSchema", () => {
 });
 
 describe("createFlatLayGenerationActionInputSchema", () => {
-  it("requires a top front file", () => {
+  it("requires a product image file", () => {
     const missing = createFlatLayGenerationActionInputSchema.safeParse({});
 
     expect(missing.success).toBe(false);
   });
 
-  it("accepts a top front with an optional back", () => {
+  it("accepts a product image alone", () => {
     const result = createFlatLayGenerationActionInputSchema.safeParse({
-      topFrontFile: createImageFile("top.jpg"),
-      topBackFile: createImageFile("top-back.jpg"),
+      topFrontFile: createImageFile("product.jpg"),
     });
 
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.projectName).toBe("Project Name");
     }
+  });
+});
+
+describe("flat-lay V2 stages and errors", () => {
+  it("includes detecting in the stage list", () => {
+    expect(FLAT_LAY_GENERATION_STAGES).toEqual([
+      "preparing",
+      "detecting",
+      "generating",
+      "saving",
+    ]);
+    expect(
+      setFlatLayGenerationStageSchema.safeParse({
+        status: "processing",
+        stage: "detecting",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("includes detection in the error codes", () => {
+    expect(FLAT_LAY_GENERATION_ERROR_CODES).toContain("detection");
+  });
+
+  it("formats a detection banner label", () => {
+    expect(formatFlatLayDetectedProductLabel("clothing", "dry jeans")).toBe(
+      "Clothing · dry jeans",
+    );
+    expect(formatFlatLayDetectedProductLabel("shoes", "leather sneaker")).toBe(
+      "Shoes · leather sneaker",
+    );
+    expect(formatFlatLayDetectedProductLabel("other", "gift item")).toBe(
+      "gift item",
+    );
+    expect(formatFlatLayDetectedProductLabel(null, null)).toBeNull();
   });
 });

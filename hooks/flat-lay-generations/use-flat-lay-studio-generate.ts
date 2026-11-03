@@ -21,7 +21,6 @@ export function useFlatLayStudioGenerate() {
   const queryClient = useQueryClient();
   const canGenerate = useFlatLayStore(selectCanGenerate);
   const top = useFlatLayStore((state) => state.top);
-  const bottom = useFlatLayStore((state) => state.bottom);
   const projectName = useFlatLayStore((state) => state.projectName);
   const projectId = useFlatLayStore((state) => state.projectId);
   const activeGenerationId = useFlatLayStore(
@@ -84,13 +83,6 @@ export function useFlatLayStudioGenerate() {
 
     return {
       topFrontFile: top.front.file,
-      ...(top.back ? { topBackFile: top.back.file } : {}),
-      ...(bottom.front?.confirmed
-        ? { bottomFrontFile: bottom.front.file }
-        : {}),
-      ...(bottom.front?.confirmed && bottom.back
-        ? { bottomBackFile: bottom.back.file }
-        : {}),
       projectName: projectName.trim() || FLAT_LAY_SESSION_TITLE,
       ...(projectId ? { projectId } : {}),
     };
