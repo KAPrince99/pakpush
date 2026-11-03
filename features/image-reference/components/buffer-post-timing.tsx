@@ -1,4 +1,6 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { BufferFieldError } from "@/features/image-reference/components/buffer-field-error";
+import { isBufferScheduleInPast } from "@/schemas/buffer/buffer.schema";
 
 function formatScheduledAt(value: string) {
   const date = new Date(value);
@@ -28,6 +30,7 @@ export function BufferPostTiming({
 }) {
   const scheduledLabel =
     mode === "schedule" ? formatScheduledAt(scheduledAt) : null;
+  const scheduleIsPast = isBufferScheduleInPast(mode, scheduledAt);
 
   return (
     <fieldset className="space-y-2">
@@ -59,6 +62,13 @@ export function BufferPostTiming({
       {scheduledLabel ? (
         <p className="text-sm text-muted">Posts on {scheduledLabel}.</p>
       ) : null}
+      <BufferFieldError
+        message={
+          scheduleIsPast
+            ? "This time is in the past. Choose a new time."
+            : undefined
+        }
+      />
     </fieldset>
   );
 }

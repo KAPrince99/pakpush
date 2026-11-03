@@ -87,6 +87,29 @@ describe("Buffer OAuth", () => {
     expect(local.success).toBe(false);
   });
 
+  it("rejects a schedule time that is already past", () => {
+    const past = queueBufferPostInputSchema.safeParse({
+      caption: "Look 1",
+      channelId: "channel-1",
+      imageUrls: ["https://cdn.example.com/look.jpg"],
+      mode: "schedule",
+      scheduledAt: new Date(Date.now() - 60_000).toISOString(),
+    });
+    const future = queueBufferPostInputSchema.safeParse({
+      caption: "Look 1",
+      channelId: "channel-1",
+      imageUrls: ["https://cdn.example.com/look.jpg"],
+      mode: "schedule",
+      scheduledAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+
+    expect(past.success).toBe(false);
+    if (!past.success) {
+      expect(past.error.issues[0]?.message).toBe("Choose a future time.");
+    }
+    expect(future.success).toBe(true);
+  });
+
   it("compares oauth values without treating different lengths as equal", () => {
     expect(safeEqual("same-value", "same-value")).toBe(true);
     expect(safeEqual("short", "longer-value")).toBe(false);

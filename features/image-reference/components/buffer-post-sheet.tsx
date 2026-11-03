@@ -24,6 +24,7 @@ import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
 import { usePublishBufferPost } from "@/hooks/buffer/use-publish-buffer-post";
 import {
+  isBufferScheduleInPast,
   isPublicImageUrl,
   queueBufferPostInputSchema,
   type QueueBufferPostInput,
@@ -61,6 +62,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
   const [pickingTime, setPickingTime] = useState(false);
   const scheduledAt = form.watch("scheduledAt") ?? "";
+  const scheduleIsPast = isBufferScheduleInPast(mode, scheduledAt);
 
   const seenChannelIds = useRef(new Set<string>());
   const awaitingAddedChannels = useRef(false);
@@ -359,7 +361,11 @@ export const BufferPostSheet = memo(function BufferPostSheet({
               }
             />
             <BufferFieldError
-              message={form.formState.errors.scheduledAt?.message}
+              message={
+                scheduleIsPast
+                  ? undefined
+                  : form.formState.errors.scheduledAt?.message
+              }
             />
             <BufferFieldError message={form.formState.errors.root?.message} />
             <div className="mt-auto flex justify-end gap-2">
@@ -368,6 +374,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
                 disabled={
                   isSubmitting ||
                   !imageIsPublic ||
+                  scheduleIsPast ||
                   channels.isError ||
                   channelOptions.length === 0 ||
                   selectedIds.length === 0

@@ -7,7 +7,11 @@ import {
   toInstagramFeedImages,
 } from "@/lib/buffer/instagram-export";
 
-async function solidJpeg(width: number, height: number, color: sharp.Color) {
+async function solidJpeg(
+  width: number,
+  height: number,
+  color: { r: number; g: number; b: number },
+) {
   return sharp({
     create: {
       width,

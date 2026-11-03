@@ -121,7 +121,28 @@ function requireScheduleTime(
       path: ["scheduledAt"],
       message: "Choose a time.",
     });
+    return;
   }
+
+  if (Date.parse(value.scheduledAt) <= Date.now()) {
+    context.addIssue({
+      code: "custom",
+      path: ["scheduledAt"],
+      message: "Choose a future time.",
+    });
+  }
+}
+
+export function isBufferScheduleInPast(
+  mode: "queue" | "schedule",
+  scheduledAt: string,
+) {
+  if (mode !== "schedule" || !scheduledAt) {
+    return false;
+  }
+
+  const time = Date.parse(scheduledAt);
+  return !Number.isNaN(time) && time <= Date.now();
 }
 
 export const queueBufferPostInputSchema = z

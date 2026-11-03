@@ -48,6 +48,11 @@ export function BufferPostSchedule({
       return;
     }
 
+    if (Date.parse(value) <= Date.now()) {
+      setError("Choose a future time.");
+      return;
+    }
+
     onDone(value);
   }
 
