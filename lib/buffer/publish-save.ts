@@ -72,11 +72,19 @@ export function canPostBufferPublishAgain<
 export function operationToReuse<
   T extends { channels: readonly { status: BufferPublishChannelStatus }[] },
 >(operationsNewestFirst: readonly T[]) {
-  if (operationsNewestFirst.length === 0) {
+  const blocking = blockingBufferPublishOperation(operationsNewestFirst);
+
+  if (blocking) {
+    return blocking;
+  }
+
+  const latest = latestPublishOperation(operationsNewestFirst);
+
+  if (!latest || retryablePublishChannels(latest.channels).length === 0) {
     return null;
   }
 
-  return blockingBufferPublishOperation(operationsNewestFirst) ?? operationsNewestFirst[0];
+  return latest;
 }
 
 export function blockingBufferPublishOperation<

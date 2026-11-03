@@ -19,8 +19,12 @@ export function bufferKeptEveryImage(input: {
   return input.attached === input.sent;
 }
 
+export function isBufferInstagramService(service: string) {
+  return service.trim().toLowerCase() === "instagram";
+}
+
 export function bufferPostMetadata(service: string) {
-  if (service.trim().toLowerCase() !== "instagram") {
+  if (!isBufferInstagramService(service)) {
     return undefined;
   }
 

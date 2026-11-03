@@ -22,10 +22,7 @@ import { canPostBufferChannelsAgain } from "@/lib/buffer/publish-save";
 import { bufferPublishChannelLine, bufferPublishResult } from "@/lib/buffer/publish-result";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
-import {
-  usePostBufferPublishAgain,
-  usePublishBufferPost,
-} from "@/hooks/buffer/use-publish-buffer-post";
+import { usePublishBufferPost } from "@/hooks/buffer/use-publish-buffer-post";
 import {
   isPublicImageUrl,
   queueBufferPostInputSchema,
@@ -44,7 +41,6 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   const channels = useBufferChannels(true);
   const latestPublish = useLatestBufferPublish(imageUrls);
   const publishPost = usePublishBufferPost();
-  const postAgain = usePostBufferPublishAgain();
   const imageIsPublic = imageUrls.every(isPublicImageUrl);
   const form = useForm<QueueBufferPostInput>({
     resolver: zodResolver(queueBufferPostInputSchema),
@@ -73,8 +69,15 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   const canPostAgain = savedPublish
     ? canPostBufferChannelsAgain(savedPublish.channels)
     : false;
-  const isSubmitting =
-    form.formState.isSubmitting || publishPost.isPending || postAgain.isPending;
+  const isSubmitting = form.formState.isSubmitting || publishPost.isPending;
+  const submitLabel =
+    mode === "schedule"
+      ? canPostAgain
+        ? "Schedule again"
+        : "Schedule"
+      : canPostAgain
+        ? "Queue again"
+        : "Queue in Buffer";
   const savedChannelLines = useMemo(() => {
     if (!savedPublish) {
       return [];
@@ -279,17 +282,6 @@ export const BufferPostSheet = memo(function BufferPostSheet({
     await publishSelection(values, publishPost.mutateAsync);
   });
 
-  const onPostAgain = useCallback(async () => {
-    form.clearErrors("root");
-    const valid = await form.trigger();
-
-    if (!valid) {
-      return;
-    }
-
-    await publishSelection(form.getValues(), postAgain.mutateAsync);
-  }, [form, postAgain.mutateAsync, publishSelection]);
-
   if (postedMessage) {
     return <BufferConnectedNotice message={postedMessage} onDone={onClose} />;
   }
@@ -371,35 +363,9 @@ export const BufferPostSheet = memo(function BufferPostSheet({
             />
             <BufferFieldError message={form.formState.errors.root?.message} />
             <div className="mt-auto flex justify-end gap-2">
-              {savedPublish ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={
-                    !canPostAgain ||
-                    isSubmitting ||
-                    !imageIsPublic ||
-                    channels.isError ||
-                    channelOptions.length === 0 ||
-                    selectedIds.length === 0
-                  }
-                  onClick={() => {
-                    void onPostAgain();
-                  }}
-                  className="gap-2"
-                >
-                  {postAgain.isPending ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-4 shrink-0 animate-spin rounded-full border-2 border-foreground/30 border-t-foreground"
-                    />
-                  ) : null}
-                  Post again
-                </Button>
-              ) : null}
-                <Button
-                  type="submit"
-                  disabled={
+              <Button
+                type="submit"
+                disabled={
                   isSubmitting ||
                   !imageIsPublic ||
                   channels.isError ||
@@ -414,7 +380,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
                     className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
                   />
                 ) : null}
-                {mode === "schedule" ? "Schedule" : "Queue in Buffer"}
+                {submitLabel}
               </Button>
             </div>
           </>

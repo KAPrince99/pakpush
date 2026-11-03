@@ -6,7 +6,10 @@ import {
   bufferPublishChannelOutcome,
   BUFFER_PUBLISH_UNKNOWN_MESSAGE,
 } from "@/lib/buffer/publish-outcome";
-import { bufferPublishImageKey } from "@/lib/buffer/image-assets";
+import {
+  bufferPublishImageKey,
+  isBufferInstagramService,
+} from "@/lib/buffer/image-assets";
 import {
   canPostBufferPublishAgain,
   channelAfterRetry,
@@ -22,6 +25,7 @@ import {
   listBufferChannels,
   withFreshBufferToken,
 } from "@/services/buffer/buffer-post.service";
+import { ensureInstagramFeedImageUrls } from "@/services/buffer/instagram-feed-images.service";
 
 export type SavedBufferPublishChannel = {
   id: string;
@@ -364,10 +368,18 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
         }
 
         try {
+          const imageUrls = isBufferInstagramService(service)
+            ? await ensureInstagramFeedImageUrls({
+                userId,
+                operationId: operation.id,
+                imageUrls: operation.image_urls,
+              })
+            : operation.image_urls;
+
           const post = await createBufferPost(accessToken, {
             caption: operation.caption,
             channelId: channel.channelId,
-            imageUrls: operation.image_urls,
+            imageUrls,
             mode: operation.mode,
             scheduledAt: operation.scheduled_at ?? undefined,
             service,

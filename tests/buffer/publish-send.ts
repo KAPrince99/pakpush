@@ -193,6 +193,18 @@ vi.mock("@/services/buffer/buffer-post.service", () => ({
   withFreshBufferToken: publishTables.withFreshBufferToken,
 }));
 
+const ensureInstagramFeedImageUrls = vi.hoisted(() =>
+  vi.fn(async (input: { imageUrls: readonly string[] }) =>
+    input.imageUrls.map(
+      (_url, index) => `https://cdn.example.com/ig-feed-${index}.jpg`,
+    ),
+  ),
+);
+
+vi.mock("@/services/buffer/instagram-feed-images.service", () => ({
+  ensureInstagramFeedImageUrls,
+}));
+
 import {
   saveBufferPublish,
   saveBufferPublishAgain,
@@ -202,6 +214,11 @@ import {
 const imageUrls = [
   "https://cdn.example.com/front.jpg",
   "https://cdn.example.com/back.jpg",
+];
+
+const instagramFeedUrls = [
+  "https://cdn.example.com/ig-feed-0.jpg",
+  "https://cdn.example.com/ig-feed-1.jpg",
 ];
 
 const publishInput = {
@@ -217,6 +234,7 @@ describe("Buffer publish send", () => {
     publishTables.createBufferPost.mockReset();
     publishTables.listBufferChannels.mockReset();
     publishTables.withFreshBufferToken.mockReset();
+    ensureInstagramFeedImageUrls.mockClear();
     publishTables.listBufferChannels.mockResolvedValue([
       {
         id: "channel-instagram",
@@ -254,10 +272,27 @@ describe("Buffer publish send", () => {
     );
 
     expect(publishTables.createBufferPost).toHaveBeenCalledTimes(2);
-    expect(publishTables.createBufferPost.mock.calls.map((call) => call[1].channelId)).toEqual([
-      "channel-instagram",
-      "channel-twitter",
-    ]);
+    expect(
+      publishTables.createBufferPost.mock.calls
+        .map((call) => call[1].channelId)
+        .sort(),
+    ).toEqual(["channel-instagram", "channel-twitter"]);
+    expect(ensureInstagramFeedImageUrls).toHaveBeenCalledTimes(1);
+    expect(ensureInstagramFeedImageUrls).toHaveBeenCalledWith({
+      userId: "user-1",
+      operationId: saved.id,
+      imageUrls,
+    });
+    expect(
+      publishTables.createBufferPost.mock.calls.find(
+        (call) => call[1].channelId === "channel-instagram",
+      )?.[1].imageUrls,
+    ).toEqual(instagramFeedUrls);
+    expect(
+      publishTables.createBufferPost.mock.calls.find(
+        (call) => call[1].channelId === "channel-twitter",
+      )?.[1].imageUrls,
+    ).toEqual(imageUrls);
     expect(sent.id).toBe(saved.id);
     expect(sent.imageKey).toBe(bufferPublishImageKey(imageUrls));
     expect(channels).toEqual([
@@ -328,6 +363,58 @@ describe("Buffer publish send", () => {
         status: "succeeded",
         bufferPostId: "post-twitter",
         errorMessage: null,
+      }),
+    ]);
+  });
+
+  it("creates a new operation when the same images are queued again after success", async () => {
+    publishTables.createBufferPost.mockResolvedValue({ id: "post-1" });
+
+    const first = await saveBufferPublish("user-1", {
+      ...publishInput,
+      caption: "First caption",
+      channelIds: ["channel-instagram"],
+    });
+    await sendPendingBufferPublish("user-1", first.id);
+
+    publishTables.createBufferPost.mockClear();
+    publishTables.createBufferPost.mockResolvedValue({ id: "post-2" });
+    ensureInstagramFeedImageUrls.mockClear();
+
+    const second = await saveBufferPublish("user-1", {
+      ...publishInput,
+      caption: "Second caption",
+      channelIds: ["channel-instagram"],
+      mode: "schedule",
+      scheduledAt: "2026-11-04T18:00:00.000Z",
+    });
+    const sent = await sendPendingBufferPublish("user-1", second.id);
+
+    expect(second.reused).toBe(false);
+    expect(second.id).not.toBe(first.id);
+    expect(publishTables.operations).toHaveLength(2);
+    expect(publishTables.operations[1]).toEqual(
+      expect.objectContaining({
+        id: second.id,
+        caption: "Second caption",
+        mode: "schedule",
+        scheduled_at: "2026-11-04T18:00:00.000Z",
+      }),
+    );
+    expect(publishTables.createBufferPost).toHaveBeenCalledTimes(1);
+    expect(publishTables.createBufferPost.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        channelId: "channel-instagram",
+        caption: "Second caption",
+        mode: "schedule",
+        scheduledAt: "2026-11-04T18:00:00.000Z",
+      }),
+    );
+    expect(sent.channels).toEqual([
+      expect.objectContaining({
+        channelId: "channel-instagram",
+        status: "succeeded",
+        bufferPostId: "post-2",
       }),
     ]);
   });

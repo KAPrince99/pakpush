@@ -62,6 +62,15 @@ export function buildOutputPath(
   return `${userId}/${generationId}/${fileName}.${extension}`;
 }
 
+export function buildBufferInstagramExportPath(
+  userId: string,
+  operationId: string,
+  index: number,
+  extension = "jpg",
+) {
+  return `buffer/${userId}/${operationId}/ig/${index}.${extension}`;
+}
+
 export function getGenerationPublicUrl(path: string): string {
   const supabase = createAdminSupabaseClient();
 
@@ -149,6 +158,29 @@ export async function uploadGenerationOutput(
 ) {
   const extension = options.extension ?? extensionFromContentType(options.contentType);
   const path = buildOutputPath(userId, generationId, extension, options.fileName);
+
+  const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
+
+  return {
+    path,
+    publicUrl,
+  };
+}
+
+export async function uploadBufferInstagramExport(
+  userId: string,
+  operationId: string,
+  index: number,
+  body: UploadBody,
+  options: UploadOptions,
+) {
+  const extension = options.extension ?? extensionFromContentType(options.contentType);
+  const path = buildBufferInstagramExportPath(
+    userId,
+    operationId,
+    index,
+    extension,
+  );
 
   const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
 

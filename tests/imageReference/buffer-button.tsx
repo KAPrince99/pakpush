@@ -641,7 +641,8 @@ describe("Buffer button", () => {
       ),
     ).toBeInTheDocument();
     expect(bufferQueueCalls).toEqual([]);
-    expect(screen.getByRole("button", { name: "Post again" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Post again" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Queue in Buffer" })).toBeEnabled();
     expect(
       screen.queryByRole("dialog", { name: "Queued on Buffer Successfully" }),
     ).not.toBeInTheDocument();
@@ -654,7 +655,7 @@ describe("Buffer button", () => {
     expect(bufferPostAgainCalls).toEqual([]);
   });
 
-  it("posts the selected channels again only after every channel is confirmed", async () => {
+  it("uses the green Queue again button after a settled prior publish", async () => {
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [
       defaultBufferChannel,
@@ -696,14 +697,15 @@ describe("Buffer button", () => {
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
-    expect(screen.getByRole("button", { name: "Post again" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Post again" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Queue again" })).toBeEnabled();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Post again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Queue again" }));
     });
 
-    expect(bufferPostAgainCalls).toEqual(["channel-1", "channel-2"]);
-    expect(bufferQueueCalls).toEqual([]);
+    expect(bufferQueueCalls).toEqual(["channel-1", "channel-2"]);
+    expect(bufferPostAgainCalls).toEqual([]);
     expect(
       screen.getByRole("dialog", { name: "Queued on Buffer Successfully" }),
     ).toBeInTheDocument();

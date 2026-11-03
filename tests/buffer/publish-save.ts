@@ -77,6 +77,34 @@ describe("Buffer publish save", () => {
     ]);
   });
 
+  it("does not reuse a fully succeeded click", () => {
+    expect(
+      operationToReuse([
+        {
+          id: "done",
+          channels: [
+            { status: "succeeded" as const },
+            { status: "succeeded" as const },
+          ],
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("reuses the latest click when it only needs a failed-channel retry", () => {
+    expect(
+      operationToReuse([
+        {
+          id: "retry",
+          channels: [
+            { status: "succeeded" as const },
+            { status: "failed" as const },
+          ],
+        },
+      ])?.id,
+    ).toBe("retry");
+  });
+
   it("returns the newest click for these photos", () => {
     expect(latestPublishOperation([])).toBeNull();
     expect(
