@@ -459,6 +459,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateOnModel",
+        quality: "low",
         retryPolicy: "on-model",
       });
     },
