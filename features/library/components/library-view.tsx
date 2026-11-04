@@ -1,98 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { APP_ROUTES } from "@/features/auth/constants";
+import { useState } from "react";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
+import { LibraryEmptyState } from "@/features/library/components/library-empty-state";
+import { LibraryErrorState } from "@/features/library/components/library-error-state";
+import { LibraryLoadMoreSentinel } from "@/features/library/components/library-load-more-sentinel";
+import { LibrarySelectionToolbar } from "@/features/library/components/library-selection-toolbar";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
 import type { LibraryItem, LibraryItemsPage } from "@/features/library/types";
 import { getLibraryItemKey } from "@/features/library/utils";
 import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
-
-function LibraryEmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-hover px-6 py-16 text-center">
-      <h2 className="text-base font-semibold text-foreground">
-        No generations yet
-      </h2>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
-        Completed try-ons, portraits, and image references will appear here.
-        Open an app to create your first one.
-      </p>
-      <Link href={APP_ROUTES.apps} className="mt-6">
-        <Button>Go to Apps</Button>
-      </Link>
-    </div>
-  );
-}
-
-function LibraryLoadMoreSentinel({
-  hasNextPage,
-  isFetchingNextPage,
-  onLoadMore,
-}: {
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  onLoadMore: () => void;
-}) {
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const onLoadMoreRef = useRef(onLoadMore);
-  const isFetchingRef = useRef(isFetchingNextPage);
-
-  onLoadMoreRef.current = onLoadMore;
-  isFetchingRef.current = isFetchingNextPage;
-
-  useEffect(() => {
-    const node = sentinelRef.current;
-
-    if (!node || !hasNextPage) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-
-        if (entry?.isIntersecting && !isFetchingRef.current) {
-          onLoadMoreRef.current();
-        }
-      },
-      {
-        root: null,
-        rootMargin: "240px 0px",
-        threshold: 0,
-      },
-    );
-
-    observer.observe(node);
-
-    return () => {
-      observer.disconnect();
-    };
-    // Re-attach when a page finishes so a still-visible sentinel can load again.
-  }, [hasNextPage, isFetchingNextPage]);
-
-  if (!hasNextPage && !isFetchingNextPage) {
-    return null;
-  }
-
-  return (
-    <div
-      ref={sentinelRef}
-      className="mt-8 flex justify-center py-2"
-      aria-hidden={!isFetchingNextPage}
-    >
-      {isFetchingNextPage ? (
-        <p className="text-sm text-muted">Loading more…</p>
-      ) : (
-        <span className="sr-only">Scroll for more</span>
-      )}
-    </div>
-  );
-}
 
 export function LibraryView({
   initialPage,
@@ -180,99 +99,80 @@ export function LibraryView({
         : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
-          <p className="mt-1 text-sm text-muted">
-            {selectionActive
-              ? `${selectedItems.length} selected`
-              : "Your completed try-ons, portraits, and image references."}
-          </p>
-        </div>
-
-        {selectionActive ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={toggleSelectAll}>
-              {allVisibleSelected ? "Deselect all" : "Select all"}
-            </Button>
-            <Button variant="secondary" size="sm" onClick={clearSelection}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                deleteLibraryItems.reset();
-                setIsConfirmingDelete(true);
-              }}
-              className="bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
-            >
-              Delete
-            </Button>
-          </div>
-        ) : null}
-      </div>
-
-      {isLoading ? (
-        <LibrarySkeleton />
-      ) : isError ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-hover px-6 py-16 text-center">
-          <p className="text-sm text-muted">
-            We couldn&apos;t load your library.
-          </p>
-          <Button
-            variant="secondary"
-            className="mt-4"
-            onClick={() => refetch()}
-          >
-            Try again
-          </Button>
-        </div>
-      ) : items.length === 0 ? (
-        <LibraryEmptyState />
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {items.map((item, index) => {
-              const key = getLibraryItemKey(item);
-
-              return (
-                <LibraryCard
-                  key={key}
-                  item={item}
-                  eager={index === 0}
-                  selected={selectedKeys.has(key)}
-                  selectionActive={selectionActive}
-                  onToggleSelect={() => toggleSelect(item)}
-                />
-              );
-            })}
+    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain">
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
+            <p className="mt-1 text-sm text-muted">
+              {selectionActive
+                ? `${selectedItems.length} selected`
+                : "Your completed try-ons, portraits, and image references."}
+            </p>
           </div>
 
-          <LibraryLoadMoreSentinel
-            hasNextPage={Boolean(hasNextPage)}
-            isFetchingNextPage={isFetchingNextPage}
-            onLoadMore={() => {
-              void fetchNextPage();
+          <LibrarySelectionToolbar
+            selectedCount={selectedItems.length}
+            allVisibleSelected={allVisibleSelected}
+            onToggleSelectAll={toggleSelectAll}
+            onClear={clearSelection}
+            onDelete={() => {
+              deleteLibraryItems.reset();
+              setIsConfirmingDelete(true);
             }}
           />
-        </>
-      )}
+        </div>
 
-      {isConfirmingDelete ? (
-        <LibraryDeleteDialog
-          count={selectedItems.length}
-          isDeleting={deleteLibraryItems.isPending}
-          error={deleteError}
-          onCancel={() => {
-            if (!deleteLibraryItems.isPending) {
-              deleteLibraryItems.reset();
-              setIsConfirmingDelete(false);
-            }
-          }}
-          onConfirm={handleConfirmDelete}
-        />
-      ) : null}
+        {isLoading ? (
+          <LibrarySkeleton />
+        ) : isError ? (
+          <LibraryErrorState onRetry={() => refetch()} />
+        ) : items.length === 0 ? (
+          <LibraryEmptyState />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map((item, index) => {
+                const key = getLibraryItemKey(item);
+
+                return (
+                  <LibraryCard
+                    key={key}
+                    item={item}
+                    eager={index === 0}
+                    selected={selectedKeys.has(key)}
+                    selectionActive={selectionActive}
+                    onToggleSelect={() => toggleSelect(item)}
+                  />
+                );
+              })}
+            </div>
+
+            <LibraryLoadMoreSentinel
+              hasNextPage={Boolean(hasNextPage)}
+              isFetchingNextPage={isFetchingNextPage}
+              onLoadMore={() => {
+                void fetchNextPage();
+              }}
+            />
+          </>
+        )}
+
+        {isConfirmingDelete ? (
+          <LibraryDeleteDialog
+            count={selectedItems.length}
+            isDeleting={deleteLibraryItems.isPending}
+            error={deleteError}
+            onCancel={() => {
+              if (!deleteLibraryItems.isPending) {
+                deleteLibraryItems.reset();
+                setIsConfirmingDelete(false);
+              }
+            }}
+            onConfirm={handleConfirmDelete}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

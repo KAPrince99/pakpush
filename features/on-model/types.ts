@@ -1,19 +1,18 @@
 import type { UploadedModel } from "@/features/models/types";
+import type {
+  StudioGarmentKind,
+  StudioGarmentPhoto,
+  StudioGarmentViews,
+  StudioSettingsSection,
+} from "@/features/studio-shell/types";
+import type { StudioEditorPanel } from "@/features/studio-shell/constants";
 
-export type OnModelGarmentPhoto = UploadedModel & {
-  confirmed: boolean;
-};
-
-export type OnModelGarmentKind = "top" | "bottom";
-
-export type OnModelGarmentViews = {
-  front: OnModelGarmentPhoto | null;
-  back: UploadedModel | null;
-};
-
-export type OnModelEditorPanel = "result" | "settings";
-
-export type OnModelSettingsSection = "model" | "top" | "bottom";
+export type OnModelGarmentPhoto = StudioGarmentPhoto;
+export type OnModelGarmentKind = StudioGarmentKind;
+export type OnModelGarmentViews = StudioGarmentViews;
+export type OnModelEditorPanel = StudioEditorPanel;
+export type OnModelSettingsSection = StudioSettingsSection;
+export type { UploadedModel };
 
 export type OnModelOutputChoice = "front" | "front_and_back";
 

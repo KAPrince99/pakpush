@@ -7,10 +7,15 @@ import {
   createImageFile,
   createUploadedGarment,
 } from "@/tests/imageReference/helpers/fixtures";
+import {
+  resetMockFlatLayStudioGenerate,
+  setMockFlatLayStudioGenerate,
+} from "@/tests/flatLay/helpers/generateHook";
 
 describe("flat-lay editor", () => {
   beforeEach(() => {
     useFlatLayStore.getState().resetSession();
+    resetMockFlatLayStudioGenerate();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:flat-lay");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   });
@@ -46,7 +51,7 @@ describe("flat-lay editor", () => {
     expect(screen.getByText("Ready to generate")).toBeInTheDocument();
 
     fireEvent.click(generate());
-    expect(useFlatLayStore.getState().generationStatus).toBe("idle");
+    expect(useFlatLayStore.getState().activeGenerationId).toBeNull();
   });
 
   it("uploads a product photo from the setup editor", () => {
@@ -66,7 +71,8 @@ describe("flat-lay editor", () => {
   });
 
   it("shows the change box after a result", () => {
-    useFlatLayStore.setState({ hasGeneratedResult: true });
+    setMockFlatLayStudioGenerate({ hasGeneratedResult: true });
+    useFlatLayStore.setState({ activeGenerationId: "gen-1" });
     render(<FlatLayControls />);
 
     expect(screen.getByLabelText("What should change?")).toBeInTheDocument();

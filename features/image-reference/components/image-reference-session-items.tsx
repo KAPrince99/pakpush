@@ -1,20 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { memo, useCallback, useMemo } from "react";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { StudioSelectionCard } from "@/features/studio-shell/components/studio-selection-card";
 import { StudioSessionList } from "@/features/studio-shell/components/studio-session-list";
-
-const THUMB_CLASS = "h-full w-full object-contain p-1";
-
-function thumb(src: string, alt: string) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} className={THUMB_CLASS} />
-  );
-}
+import { StudioSessionThumb } from "@/features/studio-shell/components/studio-session-thumb";
+import { useImageReferenceStudioGenerate } from "@/hooks/image-reference-generations/use-image-reference-studio-generate";
 
 export const ImageReferenceSessionItems = memo(
   function ImageReferenceSessionItems() {
@@ -39,9 +32,6 @@ export const ImageReferenceSessionItems = memo(
     const clearGarmentBack = useImageReferenceStore(
       (state) => state.clearGarmentBack,
     );
-    const hasGeneratedResult = useImageReferenceStore(
-      (state) => state.hasGeneratedResult,
-    );
     const setView = useImageReferenceStore((state) => state.setView);
     const setEditorPanel = useImageReferenceStore(
       (state) => state.setEditorPanel,
@@ -49,9 +39,8 @@ export const ImageReferenceSessionItems = memo(
     const editSettingsSection = useImageReferenceStore(
       (state) => state.editSettingsSection,
     );
-    const isGenerating = useImageReferenceStore(
-      (state) => state.mockGenerationStatus === "processing",
-    );
+    const { hasGeneratedResult, isGenerating } =
+      useImageReferenceStudioGenerate();
     const showEdit = hasGeneratedResult;
     const editPhoto = useCallback(() => {
       setView("studio");
@@ -80,7 +69,12 @@ export const ImageReferenceSessionItems = memo(
     }, [clearGarmentBack]);
     const referenceImage = useMemo(
       () =>
-        reference ? thumb(reference.previewUrl, reference.fileName) : null,
+        reference ? (
+          <StudioSessionThumb
+            src={reference.previewUrl}
+            alt={reference.fileName}
+          />
+        ) : null,
       [reference],
     );
     const modelCard = useMemo(() => {
@@ -96,9 +90,9 @@ export const ImageReferenceSessionItems = memo(
           activeModel.source === "upload" ? "Custom upload" : "Preset model",
         image:
           activeModel.source === "upload" ? (
-            thumb(activeModel.imageUrl, activeModel.name)
+            <StudioSessionThumb src={activeModel.imageUrl} alt={activeModel.name} />
           ) : (
-            <Image
+            <StudioImage
               src={activeModel.imageUrl}
               alt={activeModel.name}
               fill
@@ -110,25 +104,39 @@ export const ImageReferenceSessionItems = memo(
     }, [selectedModelId, uploadedModel]);
     const topFrontImage = useMemo(
       () =>
-        top.front ? thumb(top.front.previewUrl, top.front.fileName) : null,
+        top.front ? (
+          <StudioSessionThumb
+            src={top.front.previewUrl}
+            alt={top.front.fileName}
+          />
+        ) : null,
       [top.front],
     );
     const topBackImage = useMemo(
-      () => (top.back ? thumb(top.back.previewUrl, top.back.fileName) : null),
+      () =>
+        top.back ? (
+          <StudioSessionThumb src={top.back.previewUrl} alt={top.back.fileName} />
+        ) : null,
       [top.back],
     );
     const bottomFrontImage = useMemo(
       () =>
-        bottom.front
-          ? thumb(bottom.front.previewUrl, bottom.front.fileName)
-          : null,
+        bottom.front ? (
+          <StudioSessionThumb
+            src={bottom.front.previewUrl}
+            alt={bottom.front.fileName}
+          />
+        ) : null,
       [bottom.front],
     );
     const bottomBackImage = useMemo(
       () =>
-        bottom.back
-          ? thumb(bottom.back.previewUrl, bottom.back.fileName)
-          : null,
+        bottom.back ? (
+          <StudioSessionThumb
+            src={bottom.back.previewUrl}
+            alt={bottom.back.fileName}
+          />
+        ) : null,
       [bottom.back],
     );
 

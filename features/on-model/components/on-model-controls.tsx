@@ -11,11 +11,9 @@ import { StudioEditor } from "@/features/studio-shell/components/studio-editor";
 export const OnModelControls = memo(function OnModelControls() {
   const editorPanel = useOnModelStore((state) => state.editorPanel);
   const setEditorPanel = useOnModelStore((state) => state.setEditorPanel);
-  const hasGeneratedResult = useOnModelStore(
-    (state) => state.hasGeneratedResult,
-  );
   const {
     canStart,
+    hasGeneratedResult,
     isGenerating,
     startGeneration,
   } = useOnModelStudioGenerate();

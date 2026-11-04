@@ -5,7 +5,7 @@ import {
   buildImageReferenceRequestFromGeneration,
   listImageReferenceImages,
   toImageReferencePromptInput,
-} from "@/features/image-reference/prompt";
+} from "@/lib/ai/image-reference/prompts";
 
 const REFERENCE_URL = "https://example.com/reference.jpg";
 const MODEL_URL = "https://example.com/model.jpg";

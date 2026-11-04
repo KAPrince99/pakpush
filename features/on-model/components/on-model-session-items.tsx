@@ -1,20 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { memo, useCallback, useMemo } from "react";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { StudioSelectionCard } from "@/features/studio-shell/components/studio-selection-card";
 import { StudioSessionList } from "@/features/studio-shell/components/studio-session-list";
-
-const THUMB_CLASS = "h-full w-full object-contain p-1";
-
-function thumb(src: string, alt: string) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} className={THUMB_CLASS} />
-  );
-}
+import { StudioSessionThumb } from "@/features/studio-shell/components/studio-session-thumb";
+import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
 
 export const OnModelSessionItems = memo(function OnModelSessionItems() {
   const selectedModelId = useOnModelStore((state) => state.selectedModelId);
@@ -26,15 +19,10 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
   const bottom = useOnModelStore((state) => state.bottom);
   const clearGarmentFront = useOnModelStore((state) => state.clearGarmentFront);
   const clearGarmentBack = useOnModelStore((state) => state.clearGarmentBack);
-  const hasGeneratedResult = useOnModelStore(
-    (state) => state.hasGeneratedResult,
-  );
   const editSettingsSection = useOnModelStore(
     (state) => state.editSettingsSection,
   );
-  const isGenerating = useOnModelStore(
-    (state) => state.generationStatus === "processing",
-  );
+  const { hasGeneratedResult, isGenerating } = useOnModelStudioGenerate();
   const showEdit = hasGeneratedResult;
   const editModel = useCallback(() => {
     editSettingsSection("model");
@@ -69,9 +57,9 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
       detail: activeModel.source === "upload" ? "Custom upload" : "Preset model",
       image:
         activeModel.source === "upload" ? (
-          thumb(activeModel.imageUrl, activeModel.name)
+          <StudioSessionThumb src={activeModel.imageUrl} alt={activeModel.name} />
         ) : (
-          <Image
+          <StudioImage
             src={activeModel.imageUrl}
             alt={activeModel.name}
             fill
@@ -82,25 +70,37 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
     };
   }, [selectedModelId, uploadedModel]);
   const topFrontImage = useMemo(
-    () => (top.front ? thumb(top.front.previewUrl, top.front.fileName) : null),
+    () =>
+      top.front ? (
+        <StudioSessionThumb src={top.front.previewUrl} alt={top.front.fileName} />
+      ) : null,
     [top.front],
   );
   const topBackImage = useMemo(
-    () => (top.back ? thumb(top.back.previewUrl, top.back.fileName) : null),
+    () =>
+      top.back ? (
+        <StudioSessionThumb src={top.back.previewUrl} alt={top.back.fileName} />
+      ) : null,
     [top.back],
   );
   const bottomFrontImage = useMemo(
     () =>
-      bottom.front
-        ? thumb(bottom.front.previewUrl, bottom.front.fileName)
-        : null,
+      bottom.front ? (
+        <StudioSessionThumb
+          src={bottom.front.previewUrl}
+          alt={bottom.front.fileName}
+        />
+      ) : null,
     [bottom.front],
   );
   const bottomBackImage = useMemo(
     () =>
-      bottom.back
-        ? thumb(bottom.back.previewUrl, bottom.back.fileName)
-        : null,
+      bottom.back ? (
+        <StudioSessionThumb
+          src={bottom.back.previewUrl}
+          alt={bottom.back.fileName}
+        />
+      ) : null,
     [bottom.back],
   );
 

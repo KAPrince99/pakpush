@@ -1,14 +1,11 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo } from "react";
 import { MODEL_CATALOG } from "@/features/models/catalog";
 import { IMAGE_REFERENCE_MODEL_IDS } from "@/features/image-reference/constants";
-import { OnModelModelCard } from "@/features/on-model/components/on-model-model-card";
 import { OnModelModelUploadZone } from "@/features/on-model/components/on-model-model-upload-zone";
-import {
-  ModelViewTabs,
-  type ModelView,
-} from "@/features/studio/components/model-view-tabs";
+import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { StudioModelPanel } from "@/features/studio-shell/components/studio-model-panel";
 
 const onModelModels = IMAGE_REFERENCE_MODEL_IDS.flatMap((id) => {
   const model = MODEL_CATALOG.find((entry) => entry.id === id);
@@ -16,21 +13,20 @@ const onModelModels = IMAGE_REFERENCE_MODEL_IDS.flatMap((id) => {
 });
 
 export const OnModelModelPanel = memo(function OnModelModelPanel() {
-  const [view, setView] = useState<ModelView>("models");
+  const selectedModelId = useOnModelStore((state) => state.selectedModelId);
+  const uploadedModel = useOnModelStore((state) => state.uploadedModel);
+  const setSelectedModelId = useOnModelStore(
+    (state) => state.setSelectedModelId,
+  );
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted">Required. This person wears the clothes.</p>
-      <ModelViewTabs value={view} onChange={setView} />
-      {view === "models" ? (
-        <div className="grid grid-cols-2 gap-2">
-          {onModelModels.map((model) => (
-            <OnModelModelCard key={model.id} model={model} />
-          ))}
-        </div>
-      ) : (
-        <OnModelModelUploadZone />
-      )}
-    </div>
+    <StudioModelPanel
+      helperText="Required. This person wears the clothes."
+      models={onModelModels}
+      selectedModelId={selectedModelId}
+      hasUpload={Boolean(uploadedModel)}
+      onSelect={setSelectedModelId}
+      uploadZone={<OnModelModelUploadZone />}
+    />
   );
 });

@@ -4,7 +4,7 @@ import {
   onModelQueueFailureAction,
   onModelQueueMessageSchema,
   onModelQueueRetryDelaySeconds,
-} from "@/features/on-model/queue";
+} from "@/services/on-model-generations/queue";
 import { OnModelProviderBusyError } from "@/lib/ai/image-generation/on-model-retry";
 import { AppError, logServerError } from "@/lib/errors";
 import { markOnModelGenerationFailed } from "@/services/on-model-generations";

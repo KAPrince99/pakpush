@@ -108,6 +108,7 @@ describe("ImageReferenceResultsCanvas", () => {
     const cases = [
       {
         generation: createImageReferenceGeneration({
+          id: "11111111-1111-1111-1111-111111111111",
           status: "pending",
           stage: "preparing",
         }),
@@ -115,6 +116,7 @@ describe("ImageReferenceResultsCanvas", () => {
       },
       {
         generation: createImageReferenceGeneration({
+          id: "22222222-2222-2222-2222-222222222222",
           status: "processing",
           stage: "generating",
         }),
@@ -122,6 +124,7 @@ describe("ImageReferenceResultsCanvas", () => {
       },
       {
         generation: createImageReferenceGeneration({
+          id: "33333333-3333-3333-3333-333333333333",
           status: "processing",
           stage: "saving",
         }),
@@ -129,20 +132,13 @@ describe("ImageReferenceResultsCanvas", () => {
       },
       {
         generation: createImageReferenceGeneration({
-          status: "completed",
-          stage: "saving",
-          output_url: "https://example.com/out.webp",
-        }),
-        copy: "Your images are ready",
-      },
-      {
-        generation: createImageReferenceGeneration({
+          id: "44444444-4444-4444-4444-444444444444",
           status: "failed",
           stage: "generating",
           error: "Unable to generate image.",
           error_code: "provider",
         }),
-        copy: "Something went wrong. Please try again",
+        copy: "Unable to generate image.",
       },
     ] as const;
 
@@ -180,6 +176,7 @@ describe("ImageReferenceResultsCanvas", () => {
 describe("ImageReferenceSessionItems", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
+    setMockActiveGeneration(null);
   });
 
   afterEach(() => {
@@ -230,8 +227,14 @@ describe("ImageReferenceSessionItems", () => {
     store.setGarmentBack("top", createUploadedPhoto("shirt-back.jpg"));
     store.setGarmentFront("bottom", createUploadedGarment("pants.jpg", true));
     store.setGarmentBack("bottom", createUploadedPhoto("pants-back.jpg"));
+    setMockActiveGeneration(
+      createImageReferenceGeneration({
+        status: "completed",
+        stage: "saving",
+        output_url: "https://example.com/out.webp",
+      }),
+    );
     useImageReferenceStore.setState({
-      hasGeneratedResult: true,
       editorPanel: "result",
     });
 

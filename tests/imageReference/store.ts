@@ -50,9 +50,6 @@ describe("image reference store", () => {
     store.setGarmentBack("top", createUploadedPhoto("top-back.jpg"));
     expect(canGenerate()).toBe(false);
 
-    store.confirmGarment("top");
-    expect(canGenerate()).toBe(false);
-
     store.setGarmentFront("top", createUploadedGarment("top-front.jpg"));
     expect(canGenerate()).toBe(true);
     expect(useImageReferenceStore.getState().top.back?.fileName).toBe(
@@ -108,7 +105,6 @@ describe("image reference store", () => {
     store.setGarmentBack("top", createUploadedPhoto("top-back.jpg"));
     store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg", true));
     store.setActiveGenerationId("11111111-1111-1111-1111-111111111111");
-    store.setOutputUrl("https://example.com/out.webp");
     store.setChangePrompt("keep the lighting");
     store.setProjectName("Look 1");
     store.setProjectId("823bc8cc-d878-43ec-8b1f-d7c137f9a856");
@@ -123,9 +119,9 @@ describe("image reference store", () => {
     expect(next.top).toEqual({ front: null, back: null });
     expect(next.bottom).toEqual({ front: null, back: null });
     expect(next.activeGenerationId).toBeNull();
-    expect(next.outputUrl).toBeNull();
     expect(next.changePrompt).toBe("");
-    expect(next.hasGeneratedResult).toBe(false);
+    expect("outputUrl" in next).toBe(false);
+    expect("hasGeneratedResult" in next).toBe(false);
     expect(next.editorPanel).toBe("result");
     expect(next.settingsSection).toBeNull();
     expect(next.projectName).toBe("Project Name");
@@ -159,17 +155,6 @@ describe("image reference store", () => {
       false,
     );
     expect(useImageReferenceStore.getState().top.back).toBeNull();
-  });
-
-  it("uses the latest public library image as the mock result", () => {
-    const store = useImageReferenceStore.getState();
-    const latest =
-      "https://cdn.example.com/generations/latest/output.webp";
-
-    store.setMockOutputUrl(latest);
-    store.completeMockGeneration();
-
-    expect(useImageReferenceStore.getState().outputUrl).toBe(latest);
   });
 
   it("allows a reference photo with both top and bottom replacements", () => {

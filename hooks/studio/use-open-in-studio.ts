@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { useStudioStore } from "@/features/studio/store/studio-store";
-import type { Generation } from "@/types/generation";
+import type { GenerationView } from "@/types/generation";
 
 function fileNameFromUrl(url: string): string {
   const withoutQuery = url.split("?")[0];
@@ -50,43 +50,43 @@ export function useOpenInStudio() {
     (state) => state.setActiveGenerationId,
   );
 
-  async function openInStudio(generation: Generation) {
+  async function openInStudio(generation: GenerationView) {
     setError(null);
     setIsPreparing(true);
 
     try {
-      if (generation.model_source === "upload") {
-        const file = await urlToFile(generation.model_image_url);
+      if (generation.modelSource === "upload") {
+        const file = await urlToFile(generation.modelImageUrl);
 
         setUploadedModel({
           file,
-          previewUrl: generation.model_image_url,
+          previewUrl: generation.modelImageUrl,
           fileName: file.name,
           fileSize: file.size,
           mimeType: file.type,
         });
       } else {
-        setSelectedModelId(generation.model_ref);
+        setSelectedModelId(generation.modelRef);
       }
 
-      if (generation.product_image_url) {
-        const productFile = await urlToFile(generation.product_image_url);
+      if (generation.productImageUrl) {
+        const productFile = await urlToFile(generation.productImageUrl);
         setUploadedProduct({
           file: productFile,
-          previewUrl: generation.product_image_url,
+          previewUrl: generation.productImageUrl,
           fileName: productFile.name,
           fileSize: productFile.size,
           mimeType: productFile.type,
         });
       } else {
-        setSelectedProductId(generation.product_ref);
+        setSelectedProductId(generation.productRef);
       }
 
-      if (generation.clothing_image_url) {
-        const clothingFile = await urlToFile(generation.clothing_image_url);
+      if (generation.clothingImageUrl) {
+        const clothingFile = await urlToFile(generation.clothingImageUrl);
         setUploadedClothing({
           file: clothingFile,
-          previewUrl: generation.clothing_image_url,
+          previewUrl: generation.clothingImageUrl,
           fileName: clothingFile.name,
           fileSize: clothingFile.size,
           mimeType: clothingFile.type,

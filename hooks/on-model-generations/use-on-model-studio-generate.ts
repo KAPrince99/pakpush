@@ -1,21 +1,31 @@
 "use client";
 
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCreateOnModelGeneration } from "@/hooks/on-model-generations/use-create-on-model-generation";
-import { useOnModelGeneration } from "@/hooks/on-model-generations/use-on-model-generation";
-import { useRetryOnModelGeneration } from "@/hooks/on-model-generations/use-retry-on-model-generation";
+import { useIsMutating } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
 import { getOnModelProgressMessage } from "@/features/on-model/constants";
 import { buildOnModelGenerationInput } from "@/features/on-model/generation-input";
 import {
+  getOnModelBackIsGenerating,
+  getOnModelResultUrl,
+  getOnModelShowGeneratedViews,
+} from "@/features/on-model/result-url";
+import {
   selectCanGenerate,
   useOnModelStore,
 } from "@/features/on-model/store/on-model-store";
-import { libraryKeys } from "@/lib/query/keys";
+import {
+  ON_MODEL_CREATE_MUTATION_KEY,
+  useCreateOnModelGeneration,
+} from "@/hooks/on-model-generations/use-create-on-model-generation";
+import { useOnModelGeneration } from "@/hooks/on-model-generations/use-on-model-generation";
+import {
+  ON_MODEL_RETRY_MUTATION_KEY,
+  useRetryOnModelGeneration,
+} from "@/hooks/on-model-generations/use-retry-on-model-generation";
+import { toSafeError } from "@/lib/errors";
 
 export function useOnModelStudioGenerate() {
-  const queryClient = useQueryClient();
   const canGenerate = useOnModelStore(selectCanGenerate);
   const selectedModelId = useOnModelStore((state) => state.selectedModelId);
   const uploadedModel = useOnModelStore((state) => state.uploadedModel);
@@ -24,58 +34,72 @@ export function useOnModelStudioGenerate() {
   const projectName = useOnModelStore((state) => state.projectName);
   const projectId = useOnModelStore((state) => state.projectId);
   const outputChoice = useOnModelStore((state) => state.outputChoice);
+  const resultView = useOnModelStore((state) => state.resultView);
   const activeGenerationId = useOnModelStore(
     (state) => state.activeGenerationId,
-  );
-  const generationStatus = useOnModelStore((state) => state.generationStatus);
-  const generationStage = useOnModelStore((state) => state.generationStage);
-  const generationStartedAt = useOnModelStore(
-    (state) => state.generationStartedAt,
   );
   const setActiveGenerationId = useOnModelStore(
     (state) => state.setActiveGenerationId,
   );
   const setProjectId = useOnModelStore((state) => state.setProjectId);
-  const markGenerationStarted = useOnModelStore(
-    (state) => state.markGenerationStarted,
-  );
-  const applyRemoteGeneration = useOnModelStore(
-    (state) => state.applyRemoteGeneration,
-  );
-  const failGeneration = useOnModelStore((state) => state.failGeneration);
+  const setEditorPanel = useOnModelStore((state) => state.setEditorPanel);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
 
   const createGeneration = useCreateOnModelGeneration();
   const retryGeneration = useRetryOnModelGeneration();
   const { data: activeGeneration } = useOnModelGeneration(activeGenerationId);
+  const creating =
+    useIsMutating({ mutationKey: ON_MODEL_CREATE_MUTATION_KEY }) > 0;
+  const retrying =
+    useIsMutating({ mutationKey: ON_MODEL_RETRY_MUTATION_KEY }) > 0;
 
+  const status = activeGeneration?.status;
+  const stage = activeGeneration?.stage ?? "preparing";
   const isGenerating =
-    createGeneration.isPending ||
-    retryGeneration.isPending ||
-    generationStatus === "processing" ||
-    (activeGeneration ? isGenerationActive(activeGeneration.status) : false);
-
-  const failedUpload = activeGeneration?.error_code === "upload";
+    creating || retrying || (status ? isGenerationActive(status) : false);
+  const outputUrl = activeGeneration?.outputUrl ?? null;
+  const outputBackUrl = activeGeneration?.outputBackUrl ?? null;
+  const activeOutputChoice = activeGeneration?.outputChoice ?? outputChoice;
+  const resultState = {
+    status,
+    isGenerating,
+    resultView,
+    outputUrl,
+    outputBackUrl,
+    outputChoice: activeOutputChoice,
+  };
+  const hasGeneratedResult = status === "completed" && Boolean(outputUrl);
+  const resultUrl = getOnModelResultUrl(resultState);
+  const backIsGenerating = getOnModelBackIsGenerating(resultState);
+  const showGeneratedViews = getOnModelShowGeneratedViews(resultState);
+  const failedUpload = activeGeneration?.errorCode === "upload";
   const canRetryFailedJob =
-    activeGeneration?.status === "failed" &&
-    !isGenerating &&
-    (failedUpload ? canGenerate : true);
+    status === "failed" && !isGenerating && (failedUpload ? canGenerate : true);
   const canStart = isGenerating
     ? false
-    : activeGeneration?.status === "failed"
+    : status === "failed"
       ? canRetryFailedJob
       : canGenerate;
+  const generationError =
+    status === "failed"
+      ? (activeGeneration?.error ??
+        toSafeError(createGeneration.error ?? retryGeneration.error).message)
+      : null;
+  const postImageUrls = useMemo(
+    () =>
+      outputUrl && outputBackUrl ? [outputUrl, outputBackUrl] : undefined,
+    [outputBackUrl, outputUrl],
+  );
 
-  useEffect(() => {
-    if (!activeGeneration) {
-      return;
+  function rememberGeneration(generation: {
+    id: string;
+    projectId: string | null;
+  }) {
+    setActiveGenerationId(generation.id);
+    if (generation.projectId) {
+      setProjectId(generation.projectId);
     }
-
-    applyRemoteGeneration(activeGeneration);
-
-    if (activeGeneration.status === "completed") {
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
-    }
-  }, [activeGeneration, applyRemoteGeneration, queryClient]);
+  }
 
   function startGeneration() {
     if (!canStart) {
@@ -96,18 +120,10 @@ export function useOnModelStudioGenerate() {
       return;
     }
 
-    markGenerationStarted();
+    setStartedAt(Date.now());
+    setEditorPanel("result");
     createGeneration.mutate(input, {
-      onSuccess: (generation) => {
-        setActiveGenerationId(generation.id);
-        if (generation.project_id) {
-          setProjectId(generation.project_id);
-        }
-        applyRemoteGeneration(generation);
-      },
-      onError: (error) => {
-        failGeneration(error.message);
-      },
+      onSuccess: rememberGeneration,
     });
   }
 
@@ -116,46 +132,47 @@ export function useOnModelStudioGenerate() {
       return;
     }
 
-    const failedJob =
-      activeGeneration?.status === "failed" ? activeGeneration : null;
-
-    // A dropped request never saves a job, so Try again starts a new one.
-    if (!failedJob || failedJob.error_code === "upload") {
+    if (
+      !activeGeneration ||
+      activeGeneration.status !== "failed" ||
+      failedUpload
+    ) {
       startGeneration();
       return;
     }
 
-    markGenerationStarted();
-    retryGeneration.mutate(failedJob.id, {
-      onSuccess: (generation) => {
-        setActiveGenerationId(generation.id);
-        if (generation.project_id) {
-          setProjectId(generation.project_id);
-        }
-        applyRemoteGeneration(generation);
-      },
-      onError: (error) => {
-        failGeneration(error.message);
-      },
+    setStartedAt(Date.now());
+    setEditorPanel("result");
+    retryGeneration.mutate(activeGeneration.id, {
+      onSuccess: rememberGeneration,
     });
   }
 
   const progressStatus =
-    generationStatus === "idle" || generationStatus === "processing"
+    !status || status === "pending" || status === "processing"
       ? "processing"
-      : generationStatus;
+      : status;
 
   return {
     activeGeneration,
+    backIsGenerating,
     canStart,
     error: createGeneration.error ?? retryGeneration.error,
+    generationError,
+    hasGeneratedResult,
     isGenerating,
+    outputBackUrl,
+    outputUrl,
+    postImageUrls,
     progressMessage: isGenerating
-      ? getOnModelProgressMessage(progressStatus, generationStage)
+      ? getOnModelProgressMessage(progressStatus, stage)
       : "",
+    resultUrl,
     retryActiveGeneration,
-    stage: generationStage,
+    showGeneratedViews,
+    stage,
     startGeneration,
-    startedAt: generationStartedAt,
+    startedAt,
+    status,
   };
 }

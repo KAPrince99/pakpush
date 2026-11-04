@@ -1,0 +1,98 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
+import { useDownloadImage } from "@/hooks/use-download-image";
+
+const DELETE_ERROR = "Unable to delete this generation. Please try again.";
+
+type LibraryDetailOpenAction = {
+  label: string;
+  onOpen: () => void;
+  isPreparing: boolean;
+  error: string | null;
+};
+
+type LibraryDetailActionsProps = {
+  open?: LibraryDetailOpenAction;
+  openSlot?: ReactNode;
+  downloadUrl: string | null;
+  downloadFilename: string;
+  isDeleting: boolean;
+  isDeleteError: boolean;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+};
+
+export function LibraryDetailActions({
+  open,
+  openSlot,
+  downloadUrl,
+  downloadFilename,
+  isDeleting,
+  isDeleteError,
+  onCancelDelete,
+  onConfirmDelete,
+}: LibraryDetailActionsProps) {
+  const { download, isDownloading, error: downloadError } = useDownloadImage();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+  return (
+    <div className="mt-auto space-y-2">
+      {openSlot}
+      {open ? (
+        <>
+          <Button
+            className="w-full"
+            onClick={open.onOpen}
+            disabled={open.isPreparing}
+          >
+            {open.isPreparing ? "Opening..." : open.label}
+          </Button>
+          {open.error ? (
+            <p className="text-center text-xs text-red-600 dark:text-red-400">
+              {open.error}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      {downloadUrl ? (
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={() => download(downloadUrl, downloadFilename)}
+          disabled={isDownloading}
+        >
+          {isDownloading ? "Downloading..." : "Download image"}
+        </Button>
+      ) : null}
+      {downloadError ? (
+        <p className="text-center text-xs text-red-600 dark:text-red-400">
+          {downloadError}
+        </p>
+      ) : null}
+      <Button
+        variant="ghost"
+        className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+        onClick={() => setIsConfirmingDelete(true)}
+      >
+        Delete generation
+      </Button>
+      {isConfirmingDelete ? (
+        <LibraryDeleteDialog
+          count={1}
+          isDeleting={isDeleting}
+          error={isDeleteError ? DELETE_ERROR : null}
+          onCancel={() => {
+            if (!isDeleting) {
+              onCancelDelete();
+              setIsConfirmingDelete(false);
+            }
+          }}
+          onConfirm={onConfirmDelete}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -1,13 +1,8 @@
 import { create } from "zustand";
 import type { UploadedModel } from "@/features/models/types";
-import { hasActiveModel } from "@/features/models/get-active-model";
 import {
   DEFAULT_IMAGE_REFERENCE_VIEW,
-  DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL,
-  IMAGE_REFERENCE_MOCK_GENERATION_MS,
-  IMAGE_REFERENCE_MOCK_STAGE_MS,
   IMAGE_REFERENCE_SESSION_TITLE,
-  type ImageReferenceGenerationStage,
   type ImageReferenceView,
 } from "@/features/image-reference/constants";
 import type {
@@ -27,15 +22,9 @@ type ImageReferenceStore = {
   top: GarmentViews;
   bottom: GarmentViews;
   activeGenerationId: string | null;
-  outputUrl: string | null;
   changePrompt: string;
   projectName: string;
   projectId: string | null;
-  mockGenerationStatus: "idle" | "processing" | "completed";
-  mockGenerationStage: ImageReferenceGenerationStage;
-  mockGenerationStartedAt: number | null;
-  hasGeneratedResult: boolean;
-  mockOutputUrl: string | null;
   editorPanel: ImageReferenceEditorPanel;
   settingsSection: ImageReferenceSettingsSection | null;
   settingsScrollId: number;
@@ -49,11 +38,9 @@ type ImageReferenceStore = {
   clearSelectedModel: () => void;
   setGarmentFront: (kind: GarmentKind, garment: UploadedGarment) => void;
   setGarmentBack: (kind: GarmentKind, photo: UploadedModel) => void;
-  confirmGarment: (kind: GarmentKind) => void;
   clearGarmentFront: (kind: GarmentKind) => void;
   clearGarmentBack: (kind: GarmentKind) => void;
   setActiveGenerationId: (generationId: string | null) => void;
-  setOutputUrl: (outputUrl: string | null) => void;
   setChangePrompt: (prompt: string) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
@@ -63,16 +50,10 @@ type ImageReferenceStore = {
     uploadedModel: UploadedModel | null;
     top: GarmentViews;
     bottom: GarmentViews;
-    outputUrl: string | null;
     projectId: string | null;
     projectName: string;
     generationId: string;
   }) => void;
-  setMockOutputUrl: (outputUrl: string | null) => void;
-  startMockGeneration: () => void;
-  setMockGenerationStage: (stage: ImageReferenceGenerationStage) => void;
-  completeMockGeneration: () => void;
-  cancelMockGeneration: () => void;
   resetSession: () => void;
 };
 
@@ -82,26 +63,8 @@ function revokeBlobPreview(url: string | undefined) {
   }
 }
 
-function hasConfirmedGarment(state: ImageReferenceStore) {
-  return Boolean(state.top.front?.confirmed || state.bottom.front?.confirmed);
-}
-
 function emptyGarmentViews(): GarmentViews {
   return { front: null, back: null };
-}
-
-let mockGenerationTimerIds: ReturnType<typeof setTimeout>[] = [];
-
-function clearMockGenerationTimers() {
-  for (const timerId of mockGenerationTimerIds) {
-    clearTimeout(timerId);
-  }
-
-  mockGenerationTimerIds = [];
-}
-
-function mockResultUrl(mockOutputUrl: string | null) {
-  return mockOutputUrl ?? DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL;
 }
 
 function createEmptySession() {
@@ -113,14 +76,9 @@ function createEmptySession() {
     top: emptyGarmentViews(),
     bottom: emptyGarmentViews(),
     activeGenerationId: null,
-    outputUrl: null,
     changePrompt: "",
     projectName: IMAGE_REFERENCE_SESSION_TITLE,
     projectId: null,
-    mockGenerationStatus: "idle" as const,
-    mockGenerationStage: "preparing" as const,
-    mockGenerationStartedAt: null,
-    hasGeneratedResult: false,
     editorPanel: "result" as const,
     settingsSection: null,
     settingsScrollId: 0,
@@ -130,14 +88,7 @@ function createEmptySession() {
 export const useImageReferenceStore = create<ImageReferenceStore>(
   (set, get) => ({
     ...createEmptySession(),
-    mockOutputUrl: null,
-    setView: (view) => {
-      if (get().mockGenerationStatus === "processing") {
-        return;
-      }
-
-      set({ view });
-    },
+    setView: (view) => set({ view }),
     setEditorPanel: (panel) =>
       set(
         panel === "settings"
@@ -149,9 +100,7 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
         editorPanel: "settings",
         settingsSection: section,
         settingsScrollId: get().settingsScrollId + 1,
-        ...(get().mockGenerationStatus === "processing"
-          ? {}
-          : { view: "results" as const }),
+        view: "results",
       }),
     setReference: (reference) => {
       revokeBlobPreview(get().reference?.previewUrl);
@@ -210,18 +159,6 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       }
       set({ [kind]: { ...current, back: photo } });
     },
-    confirmGarment: (kind) => {
-      const current = get()[kind];
-      if (!current.front || current.front.confirmed) {
-        return;
-      }
-      set({
-        [kind]: {
-          ...current,
-          front: { ...current.front, confirmed: true },
-        },
-      });
-    },
     clearGarmentFront: (kind) => {
       const current = get()[kind];
       revokeBlobPreview(current.front?.previewUrl);
@@ -234,12 +171,10 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
     },
     setActiveGenerationId: (generationId) =>
       set({ activeGenerationId: generationId }),
-    setOutputUrl: (outputUrl) => set({ outputUrl }),
     setChangePrompt: (prompt) => set({ changePrompt: prompt }),
     setProjectName: (projectName) => set({ projectName }),
     setProjectId: (projectId) => set({ projectId }),
     restoreSavedSession: (session) => {
-      clearMockGenerationTimers();
       const current = get();
       revokeBlobPreview(current.reference?.previewUrl);
       revokeBlobPreview(current.uploadedModel?.previewUrl);
@@ -249,74 +184,19 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       revokeBlobPreview(current.bottom.back?.previewUrl);
       set({
         ...createEmptySession(),
-        mockOutputUrl: current.mockOutputUrl,
-        view: session.outputUrl ? "results" : "studio",
+        view: "results",
         reference: session.reference,
         selectedModelId: session.selectedModelId,
         uploadedModel: session.uploadedModel,
         top: session.top,
         bottom: session.bottom,
         activeGenerationId: session.generationId,
-        outputUrl: session.outputUrl,
         projectId: session.projectId,
         projectName: session.projectName,
-        mockGenerationStatus: session.outputUrl ? "completed" : "idle",
-        mockGenerationStage: session.outputUrl ? "saving" : "preparing",
-        hasGeneratedResult: Boolean(session.outputUrl),
         editorPanel: "result",
-      });
-    },
-    setMockOutputUrl: (mockOutputUrl) => set({ mockOutputUrl }),
-    startMockGeneration: () => {
-      clearMockGenerationTimers();
-      set({
-        view: "results",
-        editorPanel: "result",
-        settingsSection: null,
-        mockGenerationStatus: "processing",
-        mockGenerationStage: "preparing",
-        mockGenerationStartedAt: Date.now(),
-        outputUrl: null,
-      });
-
-      mockGenerationTimerIds = [
-        setTimeout(() => {
-          get().setMockGenerationStage("generating");
-        }, IMAGE_REFERENCE_MOCK_STAGE_MS.preparing),
-        setTimeout(() => {
-          get().setMockGenerationStage("saving");
-        }, IMAGE_REFERENCE_MOCK_STAGE_MS.preparing + IMAGE_REFERENCE_MOCK_STAGE_MS.generating),
-        setTimeout(() => {
-          get().completeMockGeneration();
-        }, IMAGE_REFERENCE_MOCK_GENERATION_MS),
-      ];
-    },
-    setMockGenerationStage: (stage) => set({ mockGenerationStage: stage }),
-    completeMockGeneration: () => {
-      clearMockGenerationTimers();
-      set({
-        mockGenerationStatus: "completed",
-        mockGenerationStage: "saving",
-        outputUrl: mockResultUrl(get().mockOutputUrl),
-        hasGeneratedResult: true,
-      });
-    },
-    cancelMockGeneration: () => {
-      if (get().mockGenerationStatus !== "processing") {
-        return;
-      }
-
-      clearMockGenerationTimers();
-      const hadResult = get().hasGeneratedResult;
-      set({
-        mockGenerationStatus: hadResult ? "completed" : "idle",
-        mockGenerationStage: hadResult ? "saving" : "preparing",
-        mockGenerationStartedAt: null,
-        outputUrl: hadResult ? mockResultUrl(get().mockOutputUrl) : null,
       });
     },
     resetSession: () => {
-      clearMockGenerationTimers();
       const current = get();
       revokeBlobPreview(current.reference?.previewUrl);
       revokeBlobPreview(current.uploadedModel?.previewUrl);
@@ -324,19 +204,13 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       revokeBlobPreview(current.top.back?.previewUrl);
       revokeBlobPreview(current.bottom.front?.previewUrl);
       revokeBlobPreview(current.bottom.back?.previewUrl);
-      set({
-        ...createEmptySession(),
-        mockOutputUrl: current.mockOutputUrl,
-      });
+      set(createEmptySession());
     },
   }),
 );
 
-export const selectHasReference = (state: ImageReferenceStore) =>
-  state.reference !== null;
-
-export const selectHasActiveModel = (state: ImageReferenceStore) =>
-  hasActiveModel(state);
-
-export const selectCanGenerate = (state: ImageReferenceStore) =>
-  state.reference !== null && hasConfirmedGarment(state);
+export {
+  selectCanGenerate,
+  selectHasActiveModel,
+  selectHasReference,
+} from "@/features/image-reference/store/image-reference-selectors";

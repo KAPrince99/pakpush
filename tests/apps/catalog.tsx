@@ -6,6 +6,7 @@ import { APP_ROUTES } from "@/features/auth/constants";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/apps",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 describe("on-model app catalog", () => {
@@ -27,6 +28,11 @@ describe("on-model app catalog", () => {
 
   it("shows an On-Model link on All Tools", () => {
     render(<AppsPage />);
+
+    expect(screen.getByRole("tab", { name: "All Tools" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("searchbox", { name: /search tools/i }),
+    ).not.toBeInTheDocument();
 
     const links = screen.getAllByRole("link", { name: /on-model/i });
 

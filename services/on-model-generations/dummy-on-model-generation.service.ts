@@ -5,13 +5,14 @@ import {
   DUMMY_ON_MODEL_GENERATION_DELAY_MS,
   DUMMY_ON_MODEL_GENERATION_OUTPUT_URL,
 } from "@/features/on-model/constants";
+import { logServerError } from "@/lib/errors";
+import { getOnModelGenerationById } from "@/services/on-model-generations/on-model-generation-read.service";
 import {
-  getOnModelGenerationById,
   markOnModelGenerationCompleted,
   markOnModelGenerationFailed,
   markOnModelGenerationGenerating,
   markOnModelGenerationSaving,
-} from "@/services/on-model-generations/on-model-generation.service";
+} from "@/services/on-model-generations/on-model-generation-write.service";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 
 function wait(ms: number) {
@@ -36,6 +37,7 @@ export async function processDummyOnModelGeneration(
         : undefined,
     );
   } catch (error) {
+    logServerError(error, "dummyOnModelGenerationService.process");
     const message =
       error instanceof Error
         ? error.message

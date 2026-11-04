@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bufferStudioStatus } from "@/features/image-reference/lib/buffer-studio-status";
+import { bufferStudioStatus } from "@/features/buffer/lib/buffer-studio-status";
 
 const known = {
   connectionPending: false,

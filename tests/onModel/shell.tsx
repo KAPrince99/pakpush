@@ -6,10 +6,15 @@ import {
   createUploadedGarment,
   createUploadedPhoto,
 } from "@/tests/imageReference/helpers/fixtures";
+import {
+  resetMockOnModelStudioGenerate,
+  setMockOnModelStudioGenerate,
+} from "@/tests/onModel/helpers/generateHook";
 
 describe("on-model studio shell", () => {
   beforeEach(() => {
     useOnModelStore.getState().resetSession();
+    resetMockOnModelStudioGenerate();
   });
 
   afterEach(() => {
@@ -32,11 +37,12 @@ describe("on-model studio shell", () => {
   });
 
   it("shows a completed full-body photo in the center", () => {
-    useOnModelStore.setState({
+    setMockOnModelStudioGenerate({
       outputUrl: "https://example.com/look.jpg",
-      generationStatus: "completed",
+      status: "completed",
       hasGeneratedResult: true,
     });
+    useOnModelStore.setState({ activeGenerationId: "gen-1" });
 
     render(<OnModelWorkspace />);
 
@@ -56,7 +62,8 @@ describe("on-model studio shell", () => {
     store.setGarmentFront("top", createUploadedGarment("top.jpg"));
     store.setGarmentBack("top", createUploadedPhoto("top-back.jpg"));
     store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
-    useOnModelStore.setState({ hasGeneratedResult: true });
+    setMockOnModelStudioGenerate({ hasGeneratedResult: true });
+    useOnModelStore.setState({ activeGenerationId: "gen-1" });
 
     render(<OnModelWorkspace />);
 
@@ -74,17 +81,21 @@ describe("on-model studio shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "New project" }));
 
     expect(screen.queryByRole("button", { name: "Edit Model" })).toBeNull();
-    expect(useOnModelStore.getState().hasGeneratedResult).toBe(false);
+    expect(useOnModelStore.getState().activeGenerationId).toBeNull();
     expect(useOnModelStore.getState().selectedModelId).toBeNull();
   });
 
   it("shows a spinner in the back slot while that photo is still generating", () => {
-    useOnModelStore.setState({
-      outputChoice: "front_and_back",
+    setMockOnModelStudioGenerate({
       outputUrl: "https://example.com/front.jpg",
       outputBackUrl: null,
-      generationStatus: "processing",
+      isGenerating: true,
+      status: "processing",
+    });
+    useOnModelStore.setState({
+      outputChoice: "front_and_back",
       resultView: "front",
+      activeGenerationId: "gen-1",
     });
 
     render(<OnModelWorkspace />);
@@ -98,12 +109,15 @@ describe("on-model studio shell", () => {
   });
 
   it("shows the generated front and back and switches the center photo", () => {
-    useOnModelStore.setState({
+    setMockOnModelStudioGenerate({
       outputUrl: "https://example.com/front.jpg",
       outputBackUrl: "https://example.com/back.jpg",
-      generationStatus: "completed",
+      status: "completed",
       hasGeneratedResult: true,
+    });
+    useOnModelStore.setState({
       resultView: "front",
+      activeGenerationId: "gen-1",
     });
 
     render(<OnModelWorkspace />);

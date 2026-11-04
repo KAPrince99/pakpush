@@ -8,6 +8,7 @@ import {
 } from "@/features/image-reference/constants";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import { StudioProjectHeading } from "@/features/studio-shell/components/studio-project-heading";
+import { useImageReferenceStudioGenerate } from "@/hooks/image-reference-generations/use-image-reference-studio-generate";
 
 export const ImageReferenceProjectHeading = memo(
   function ImageReferenceProjectHeading() {
@@ -16,9 +17,7 @@ export const ImageReferenceProjectHeading = memo(
     const setProjectName = useImageReferenceStore(
       (state) => state.setProjectName,
     );
-    const isGenerating = useImageReferenceStore(
-      (state) => state.mockGenerationStatus === "processing",
-    );
+    const { isGenerating } = useImageReferenceStudioGenerate();
 
     return (
       <StudioProjectHeading

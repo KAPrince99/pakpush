@@ -1,3 +1,14 @@
+import {
+  Camera,
+  FileUser,
+  Frame,
+  Glasses,
+  ImagePlus,
+  PersonStanding,
+  ScanFace,
+  Shirt,
+  type LucideIcon,
+} from "lucide-react";
 import { APP_ROUTES } from "@/features/auth/constants";
 import {
   FLAT_LAY_LAB_DESCRIPTION,
@@ -21,8 +32,7 @@ export type AppCatalogItem = {
   status: AppStatus;
   category: AppCategory;
   medium?: ToolMedium;
-  featured?: boolean;
-  isNew?: boolean;
+  icon: LucideIcon;
   accentClassName: string;
   thumbnailSrc?: string;
   thumbnailAlt?: string;
@@ -37,8 +47,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
-    featured: true,
-    isNew: true,
+    icon: Shirt,
     accentClassName: "from-stone-400 to-stone-700",
     thumbnailSrc: "/models/Sade.png",
     thumbnailAlt: "Product ready for a studio product photo",
@@ -51,8 +60,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
-    featured: true,
-    isNew: true,
+    icon: PersonStanding,
     accentClassName: "from-stone-600 to-stone-900",
     thumbnailSrc: "/models/Sade.png",
     thumbnailAlt: "Model ready for an on-model photo",
@@ -66,8 +74,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
-    featured: true,
-    isNew: true,
+    icon: ImagePlus,
     accentClassName: "from-stone-500 to-stone-800",
     thumbnailSrc: "/models/Zola.png",
     thumbnailAlt: "Model in a white turtleneck ready for image reference",
@@ -81,7 +88,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
-    featured: true,
+    icon: Glasses,
     accentClassName: "from-orange-500/90 to-amber-600/80",
     thumbnailSrc: "/landing/hero.png",
     thumbnailAlt: "Campaign try-on with mirrored orange sports glasses",
@@ -95,7 +102,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
-    featured: true,
+    icon: Frame,
     accentClassName: "from-stone-600 to-stone-800",
     thumbnailSrc: "/landing/proof-2.png",
     thumbnailAlt: "Reference-guided fashion image",
@@ -109,6 +116,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
+    icon: ScanFace,
     accentClassName: "from-zinc-700 to-zinc-900",
     thumbnailSrc: "/models/Amani.png",
     thumbnailAlt: "Studio model portrait",
@@ -122,7 +130,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     status: "live",
     category: "generation",
     medium: "image",
-    featured: true,
+    icon: Camera,
     accentClassName: "from-amber-700/90 to-stone-800",
     thumbnailSrc: "/landing/proof-2.png",
     thumbnailAlt: "Glasses product campaign still life",
@@ -135,15 +143,26 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.applyAi,
     status: "live",
     category: "career",
+    icon: FileUser,
     accentClassName: "from-slate-700 to-zinc-900",
   },
 ];
 
-export const FEATURED_APPS = APPS_CATALOG.filter((app) => app.featured);
-export const TOOL_APPS = APPS_CATALOG;
 export const GENERATION_APPS = APPS_CATALOG.filter(
   (app) => app.category === "generation",
 );
 export const CAREER_APPS = APPS_CATALOG.filter(
   (app) => app.category === "career",
 );
+
+export const TOOL_TABS = [
+  { id: "all", label: "All Tools" },
+  { id: "image", label: "Image Tools" },
+  { id: "video", label: "Video Tools" },
+] as const;
+
+export type ToolTab = (typeof TOOL_TABS)[number]["id"];
+
+export const TOOL_TAB_SWITCH_MS = 300;
+
+export const TOOL_SEARCH_PARAM = "q";

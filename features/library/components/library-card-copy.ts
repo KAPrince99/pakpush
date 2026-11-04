@@ -1,0 +1,118 @@
+import { FLAT_LAY_LAB_LABEL } from "@/features/flat-lay/constants";
+import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
+import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
+import {
+  formatGenerationDate,
+  getCampaignProductName,
+  getGenerationModelName,
+  getGenerationProductName,
+  getImageReferenceGarmentSummary,
+  getOptionalGenerationModelName,
+} from "@/features/library/utils";
+import type { LibraryItem } from "@/features/library/types";
+
+export type LibraryCardCopy = {
+  ariaLabel: string;
+  selectLabel: string;
+  imageAlt: string;
+  title: string;
+  subtitle: string;
+};
+
+export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
+  const createdAt = formatGenerationDate(item.createdAt);
+  const dateSuffix = createdAt ? ` \u00b7 ${createdAt}` : "";
+
+  if (item.kind === "model") {
+    return {
+      ariaLabel: "View studio model portrait",
+      selectLabel: "studio model portrait",
+      imageAlt: "Studio model portrait",
+      title: "Studio portrait",
+      subtitle: `Model Generation${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "reference") {
+    const productName = getGenerationProductName(item.generation);
+    const modelName = getGenerationModelName(item.generation);
+
+    return {
+      ariaLabel: `View ${productName} reference shot`,
+      selectLabel: `${productName} reference shot`,
+      imageAlt: `${productName} reference shot`,
+      title: productName,
+      subtitle: `Reference \u00b7 ${modelName}${item.generation.clothingImageUrl ? " \u00b7 Top" : ""}${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "campaign") {
+    const productName = getCampaignProductName(item.generation);
+
+    return {
+      ariaLabel: `View ${productName} campaign shot`,
+      selectLabel: `${productName} campaign shot`,
+      imageAlt: `${productName} campaign shot`,
+      title: productName,
+      subtitle: `Glasses Campaign${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "on-model") {
+    const modelName = getOptionalGenerationModelName(item.generation);
+    const garments = getImageReferenceGarmentSummary(item.generation);
+    const details = [ON_MODEL_LAB_LABEL, modelName, garments || null]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: `View ${ON_MODEL_LAB_LABEL}`,
+      selectLabel: ON_MODEL_LAB_LABEL,
+      imageAlt: `Generated ${ON_MODEL_LAB_LABEL}`,
+      title: ON_MODEL_LAB_LABEL,
+      subtitle: `${details}${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "image-reference") {
+    const modelName = getOptionalGenerationModelName(item.generation);
+    const garments = getImageReferenceGarmentSummary(item.generation);
+    const details = [IMAGE_REFERENCE_LAB_LABEL, modelName, garments || null]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: `View ${IMAGE_REFERENCE_LAB_LABEL}`,
+      selectLabel: IMAGE_REFERENCE_LAB_LABEL,
+      imageAlt: `Generated ${IMAGE_REFERENCE_LAB_LABEL}`,
+      title: IMAGE_REFERENCE_LAB_LABEL,
+      subtitle: `${details}${dateSuffix}`,
+    };
+  }
+
+  if (item.kind === "flat-lay") {
+    const garments = getImageReferenceGarmentSummary(item.generation);
+    const details = [FLAT_LAY_LAB_LABEL, garments || null]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: `View ${FLAT_LAY_LAB_LABEL}`,
+      selectLabel: FLAT_LAY_LAB_LABEL,
+      imageAlt: `Generated ${FLAT_LAY_LAB_LABEL}`,
+      title: FLAT_LAY_LAB_LABEL,
+      subtitle: `${details}${dateSuffix}`,
+    };
+  }
+
+  const productName = getGenerationProductName(item.generation);
+  const modelName = getGenerationModelName(item.generation);
+
+  return {
+    ariaLabel: `View ${productName} try-on`,
+    selectLabel: `${productName} try-on`,
+    imageAlt: `${productName} try-on`,
+    title: productName,
+    subtitle: `${modelName}${item.generation.clothingImageUrl ? " \u00b7 Top" : ""}${dateSuffix}`,
+  };
+}

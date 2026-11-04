@@ -1,78 +1,72 @@
-import type { CampaignGeneration } from "@/types/campaign-generation";
-import type { FlatLayGeneration } from "@/types/flat-lay-generation";
-import type { Generation } from "@/types/generation";
-import type { ModelGeneration } from "@/types/model-generation";
-import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
-import type { OnModelGeneration } from "@/types/on-model-generation";
-import type { ReferenceGeneration } from "@/types/reference-generation";
+import type { CampaignGenerationView } from "@/types/campaign-generation";
+import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
+import type { GenerationView } from "@/types/generation";
+import type { ImageReferenceGenerationView } from "@/types/image-reference-generation";
+import type { ModelGenerationView } from "@/types/model-generation";
+import type { OnModelGenerationView } from "@/types/on-model-generation";
+import type { ReferenceGenerationView } from "@/types/reference-generation";
+import type { LIBRARY_ITEM_KINDS } from "@/features/library/constants";
 
-export type LibraryItemKind =
-  | "try-on"
-  | "model"
-  | "reference"
-  | "campaign"
-  | "image-reference"
-  | "on-model"
-  | "flat-lay";
+export type LibraryItemKind = (typeof LIBRARY_ITEM_KINDS)[number];
 
 export type LibraryTryOnItem = {
   kind: "try-on";
   id: string;
-  created_at: string;
-  output_url: string;
-  generation: Generation;
+  createdAt: string;
+  outputUrl: string;
+  generation: GenerationView;
 };
 
 export type LibraryModelItem = {
   kind: "model";
   id: string;
-  created_at: string;
-  output_url: string;
-  source_image_url: string;
-  generation: ModelGeneration;
+  createdAt: string;
+  outputUrl: string;
+  sourceImageUrl: string;
+  generation: ModelGenerationView;
 };
 
 export type LibraryReferenceItem = {
   kind: "reference";
   id: string;
-  created_at: string;
-  output_url: string;
-  reference_image_url: string;
-  generation: ReferenceGeneration;
+  createdAt: string;
+  outputUrl: string;
+  referenceImageUrl: string;
+  generation: ReferenceGenerationView;
 };
 
 export type LibraryCampaignItem = {
   kind: "campaign";
   id: string;
-  created_at: string;
-  output_url: string;
-  reference_image_url: string;
-  generation: CampaignGeneration;
+  createdAt: string;
+  outputUrl: string;
+  referenceImageUrl: string;
+  generation: CampaignGenerationView;
 };
 
 export type LibraryImageReferenceItem = {
   kind: "image-reference";
   id: string;
-  created_at: string;
-  output_url: string;
-  reference_image_url: string;
-  generation: ImageReferenceGeneration;
+  createdAt: string;
+  outputUrl: string;
+  referenceImageUrl: string;
+  generation: ImageReferenceGenerationView;
 };
 
 export type LibraryOnModelItem = {
   kind: "on-model";
   id: string;
-  created_at: string;
-  output_url: string;
-  generation: OnModelGeneration;
+  createdAt: string;
+  outputUrl: string;
+  generation: OnModelGenerationView;
 };
 
 export type LibraryFlatLayItem = {
   kind: "flat-lay";
   id: string;
-  created_at: string;
-  output_url: string;
-  generation: FlatLayGeneration;
+  createdAt: string;
+  outputUrl: string;
+  generation: FlatLayGenerationView;
 };
 
 export type LibraryItem =

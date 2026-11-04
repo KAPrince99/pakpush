@@ -4,6 +4,7 @@ import {
   DUMMY_FLAT_LAY_GENERATION_DELAY_MS,
   DUMMY_FLAT_LAY_GENERATION_OUTPUT_URL,
 } from "@/features/flat-lay/constants";
+import { logServerError } from "@/lib/errors";
 import type { FlatLayProductDetection } from "@/schemas/flat-lay/product-detection.schema";
 import {
   markFlatLayGenerationCompleted,
@@ -12,7 +13,7 @@ import {
   markFlatLayGenerationGenerating,
   markFlatLayGenerationSaving,
   saveFlatLayGenerationDetection,
-} from "@/services/flat-lay-generations/flat-lay-generation.service";
+} from "@/services/flat-lay-generations/flat-lay-generation-write.service";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 
 const DUMMY_DETECTION: FlatLayProductDetection = {
@@ -44,6 +45,7 @@ export async function processDummyFlatLayGeneration(
       DUMMY_FLAT_LAY_GENERATION_OUTPUT_URL,
     );
   } catch (error) {
+    logServerError(error, "dummyFlatLayGenerationService.process");
     const message =
       error instanceof Error
         ? error.message

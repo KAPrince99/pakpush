@@ -2,12 +2,18 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { retryImageReferenceGenerationAction } from "@/actions/image-reference-generations/retry-image-reference-generation";
-import { imageReferenceGenerationKeys } from "@/lib/query/keys";
+import { imageReferenceGenerationKeys, libraryKeys } from "@/lib/query/keys";
+
+export const IMAGE_REFERENCE_RETRY_MUTATION_KEY = [
+  "image-reference-generations",
+  "retry",
+] as const;
 
 export function useRetryImageReferenceGeneration() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: IMAGE_REFERENCE_RETRY_MUTATION_KEY,
     mutationFn: async (generationId: string) => {
       const result = await retryImageReferenceGenerationAction(generationId);
 
@@ -22,6 +28,7 @@ export function useRetryImageReferenceGeneration() {
         imageReferenceGenerationKeys.detail(generation.id),
         generation,
       );
+      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
     },
   });
 }

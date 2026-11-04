@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { BufferIcon } from "@/features/image-reference/components/buffer-icon";
+import { BufferIcon } from "@/features/buffer/components/buffer-icon";
 import {
-  IMAGE_REFERENCE_BUFFER_ACTION_LABEL,
-  IMAGE_REFERENCE_BUFFER_HOVER_LABEL,
-} from "@/features/image-reference/constants";
-import type { BufferStudioStatus } from "@/features/image-reference/lib/buffer-studio-status";
+  BUFFER_ACTION_LABEL,
+  BUFFER_HOVER_LABEL,
+} from "@/features/buffer/constants";
+import type { BufferStudioStatus } from "@/features/buffer/lib/buffer-studio-status";
 import { cn } from "@/lib/utils";
 
 type PostToSocialsButtonProps = Omit<
@@ -25,11 +25,11 @@ export function PostToSocialsButton({
   type = "button",
   ...props
 }: PostToSocialsButtonProps) {
-  const label = IMAGE_REFERENCE_BUFFER_ACTION_LABEL;
+  const label = BUFFER_ACTION_LABEL;
   const spacer =
-    label.length >= IMAGE_REFERENCE_BUFFER_HOVER_LABEL.length
+    label.length >= BUFFER_HOVER_LABEL.length
       ? label
-      : IMAGE_REFERENCE_BUFFER_HOVER_LABEL;
+      : BUFFER_HOVER_LABEL;
   const hasBufferTokens =
     status === "ready" || status === "connected_no_channels";
   const muted = checking || (hasBufferTokens && !hasResult);
@@ -57,7 +57,7 @@ export function PostToSocialsButton({
           {label}
         </span>
         <span className="col-start-1 row-start-1 translate-y-1.5 whitespace-nowrap opacity-0 transition duration-300 ease-out group-hover/share:translate-y-0 group-hover/share:opacity-100">
-          {IMAGE_REFERENCE_BUFFER_HOVER_LABEL}
+          {BUFFER_HOVER_LABEL}
         </span>
       </span>
     </Button>

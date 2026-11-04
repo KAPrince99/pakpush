@@ -5,4 +5,4 @@ export {
   buildImageReferenceRequestFromGeneration,
   listImageReferenceImages,
   toImageReferencePromptInput,
-} from "@/features/image-reference/prompt";
+} from "@/lib/ai/image-reference/prompts";

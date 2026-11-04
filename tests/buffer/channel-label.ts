@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bufferChannelAddedMessage,
   bufferChannelLabel,
-} from "@/features/image-reference/lib/buffer-channel-label";
+} from "@/features/buffer/lib/buffer-channel-label";
 
 describe("Buffer channel label", () => {
   it("shows Instagram and Twitter by network instead of the username", () => {

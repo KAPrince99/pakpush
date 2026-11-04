@@ -1,91 +1,83 @@
 "use client";
 
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  FLAT_LAY_SESSION_TITLE,
-  getFlatLayProgressMessage,
-} from "@/features/flat-lay/constants";
+import { useIsMutating } from "@tanstack/react-query";
+import { useState } from "react";
+import { getFlatLayProgressMessage } from "@/features/flat-lay/constants";
+import { buildFlatLayGenerationInput } from "@/features/flat-lay/generation-input";
+import { getFlatLayResultUrl } from "@/features/flat-lay/result-url";
 import {
   selectCanGenerate,
   useFlatLayStore,
 } from "@/features/flat-lay/store/flat-lay-store";
 import { isGenerationActive } from "@/features/generations/utils";
-import { useCreateFlatLayGeneration } from "@/hooks/flat-lay-generations/use-create-flat-lay-generation";
+import {
+  FLAT_LAY_CREATE_MUTATION_KEY,
+  useCreateFlatLayGeneration,
+} from "@/hooks/flat-lay-generations/use-create-flat-lay-generation";
 import { useFlatLayGeneration } from "@/hooks/flat-lay-generations/use-flat-lay-generation";
-import { useRetryFlatLayGeneration } from "@/hooks/flat-lay-generations/use-retry-flat-lay-generation";
-import { libraryKeys } from "@/lib/query/keys";
-import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
+import {
+  FLAT_LAY_RETRY_MUTATION_KEY,
+  useRetryFlatLayGeneration,
+} from "@/hooks/flat-lay-generations/use-retry-flat-lay-generation";
+import { toSafeError } from "@/lib/errors";
 
 export function useFlatLayStudioGenerate() {
-  const queryClient = useQueryClient();
   const canGenerate = useFlatLayStore(selectCanGenerate);
   const top = useFlatLayStore((state) => state.top);
+  const bottom = useFlatLayStore((state) => state.bottom);
   const projectName = useFlatLayStore((state) => state.projectName);
   const projectId = useFlatLayStore((state) => state.projectId);
   const activeGenerationId = useFlatLayStore(
     (state) => state.activeGenerationId,
   );
-  const generationStatus = useFlatLayStore((state) => state.generationStatus);
-  const generationStage = useFlatLayStore((state) => state.generationStage);
-  const generationStartedAt = useFlatLayStore(
-    (state) => state.generationStartedAt,
-  );
   const setActiveGenerationId = useFlatLayStore(
     (state) => state.setActiveGenerationId,
   );
   const setProjectId = useFlatLayStore((state) => state.setProjectId);
-  const markGenerationStarted = useFlatLayStore(
-    (state) => state.markGenerationStarted,
-  );
-  const applyRemoteGeneration = useFlatLayStore(
-    (state) => state.applyRemoteGeneration,
-  );
-  const failGeneration = useFlatLayStore((state) => state.failGeneration);
+  const setEditorPanel = useFlatLayStore((state) => state.setEditorPanel);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
 
   const createGeneration = useCreateFlatLayGeneration();
   const retryGeneration = useRetryFlatLayGeneration();
   const { data: activeGeneration } = useFlatLayGeneration(activeGenerationId);
+  const creating =
+    useIsMutating({ mutationKey: FLAT_LAY_CREATE_MUTATION_KEY }) > 0;
+  const retrying =
+    useIsMutating({ mutationKey: FLAT_LAY_RETRY_MUTATION_KEY }) > 0;
 
+  const status = activeGeneration?.status;
+  const stage = activeGeneration?.stage ?? "preparing";
   const isGenerating =
-    createGeneration.isPending ||
-    retryGeneration.isPending ||
-    generationStatus === "processing" ||
-    (activeGeneration ? isGenerationActive(activeGeneration.status) : false);
-
-  const failedUpload = activeGeneration?.error_code === "upload";
+    creating || retrying || (status ? isGenerationActive(status) : false);
+  const outputUrl = activeGeneration?.outputUrl ?? null;
+  const hasGeneratedResult = status === "completed" && Boolean(outputUrl);
+  const resultUrl = getFlatLayResultUrl({
+    status,
+    isGenerating,
+    outputUrl,
+  });
+  const failedUpload = activeGeneration?.errorCode === "upload";
   const canRetryFailedJob =
-    activeGeneration?.status === "failed" &&
-    !isGenerating &&
-    (failedUpload ? canGenerate : true);
+    status === "failed" && !isGenerating && (failedUpload ? canGenerate : true);
   const canStart = isGenerating
     ? false
-    : activeGeneration?.status === "failed"
+    : status === "failed"
       ? canRetryFailedJob
       : canGenerate;
+  const generationError =
+    status === "failed"
+      ? (activeGeneration?.error ??
+        toSafeError(createGeneration.error ?? retryGeneration.error).message)
+      : null;
 
-  useEffect(() => {
-    if (!activeGeneration) {
-      return;
+  function rememberGeneration(generation: {
+    id: string;
+    projectId: string | null;
+  }) {
+    setActiveGenerationId(generation.id);
+    if (generation.projectId) {
+      setProjectId(generation.projectId);
     }
-
-    applyRemoteGeneration(activeGeneration);
-
-    if (activeGeneration.status === "completed") {
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
-    }
-  }, [activeGeneration, applyRemoteGeneration, queryClient]);
-
-  function packInput(): CreateFlatLayGenerationActionInput | null {
-    if (!top.front?.confirmed) {
-      return null;
-    }
-
-    return {
-      topFrontFile: top.front.file,
-      projectName: projectName.trim() || FLAT_LAY_SESSION_TITLE,
-      ...(projectId ? { projectId } : {}),
-    };
   }
 
   function startGeneration() {
@@ -93,24 +85,21 @@ export function useFlatLayStudioGenerate() {
       return;
     }
 
-    const input = packInput();
+    const input = buildFlatLayGenerationInput({
+      top,
+      bottom,
+      projectName,
+      projectId,
+    });
 
     if (!input) {
       return;
     }
 
-    markGenerationStarted();
+    setStartedAt(Date.now());
+    setEditorPanel("result");
     createGeneration.mutate(input, {
-      onSuccess: (generation) => {
-        setActiveGenerationId(generation.id);
-        if (generation.project_id) {
-          setProjectId(generation.project_id);
-        }
-        applyRemoteGeneration(generation);
-      },
-      onError: (error) => {
-        failGeneration(error.message);
-      },
+      onSuccess: rememberGeneration,
     });
   }
 
@@ -119,45 +108,45 @@ export function useFlatLayStudioGenerate() {
       return;
     }
 
-    const failedJob =
-      activeGeneration?.status === "failed" ? activeGeneration : null;
-
-    if (!failedJob || failedJob.error_code === "upload") {
+    if (
+      !activeGeneration ||
+      activeGeneration.status !== "failed" ||
+      failedUpload
+    ) {
       startGeneration();
       return;
     }
 
-    markGenerationStarted();
-    retryGeneration.mutate(failedJob.id, {
-      onSuccess: (generation) => {
-        setActiveGenerationId(generation.id);
-        if (generation.project_id) {
-          setProjectId(generation.project_id);
-        }
-        applyRemoteGeneration(generation);
-      },
-      onError: (error) => {
-        failGeneration(error.message);
-      },
+    setStartedAt(Date.now());
+    setEditorPanel("result");
+    retryGeneration.mutate(activeGeneration.id, {
+      onSuccess: rememberGeneration,
     });
   }
 
   const progressStatus =
-    generationStatus === "idle" || generationStatus === "processing"
+    !status || status === "pending" || status === "processing"
       ? "processing"
-      : generationStatus;
+      : status;
 
   return {
     activeGeneration,
     canStart,
     error: createGeneration.error ?? retryGeneration.error,
+    generationError,
+    hasGeneratedResult,
     isGenerating,
+    outputUrl,
+    productCategory: activeGeneration?.productCategory ?? null,
+    productType: activeGeneration?.productType ?? null,
     progressMessage: isGenerating
-      ? getFlatLayProgressMessage(progressStatus, generationStage)
+      ? getFlatLayProgressMessage(progressStatus, stage)
       : "",
+    resultUrl,
     retryActiveGeneration,
-    stage: generationStage,
+    stage,
     startGeneration,
-    startedAt: generationStartedAt,
+    startedAt,
+    status,
   };
 }

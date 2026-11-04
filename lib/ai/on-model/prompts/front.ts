@@ -1,0 +1,112 @@
+import { IMAGE_ORDINALS } from "@/lib/ai/on-model/prompts/shared";
+import type { OnModelGeneration } from "@/types/on-model-generation";
+
+export type OnModelPromptImageRole = "model" | "topFront" | "bottomFront";
+
+export type OnModelPromptImage = {
+  role: OnModelPromptImageRole;
+  url: string;
+  filename: string;
+  position: (typeof IMAGE_ORDINALS)[number];
+};
+
+export type OnModelPromptInput = {
+  modelImageUrl: string;
+  topFrontUrl: string;
+  bottomFrontUrl: string;
+};
+
+export type OnModelPromptRequest = {
+  images: OnModelPromptImage[];
+  prompt: string;
+};
+
+const IMAGE_FILES: Record<OnModelPromptImageRole, string> = {
+  model: "model.jpg",
+  topFront: "top-front.jpg",
+  bottomFront: "bottom-front.jpg",
+};
+
+export function toOnModelPromptInput(
+  generation: Pick<
+    OnModelGeneration,
+    "model_image_url" | "top_front_url" | "bottom_front_url"
+  >,
+): OnModelPromptInput {
+  if (!generation.model_image_url) {
+    throw new Error("A model photo is required.");
+  }
+
+  if (!generation.top_front_url || !generation.bottom_front_url) {
+    throw new Error("A top front and a bottom front are required.");
+  }
+
+  return {
+    modelImageUrl: generation.model_image_url,
+    topFrontUrl: generation.top_front_url,
+    bottomFrontUrl: generation.bottom_front_url,
+  };
+}
+
+export function listOnModelImages(input: OnModelPromptInput): OnModelPromptImage[] {
+  const roles: Array<[OnModelPromptImageRole, string]> = [
+    ["model", input.modelImageUrl],
+    ["topFront", input.topFrontUrl],
+    ["bottomFront", input.bottomFrontUrl],
+  ];
+
+  return roles.map(([role, url], index) => {
+    const position = IMAGE_ORDINALS[index];
+
+    if (!position) {
+      throw new Error("Too many images for the prompt.");
+    }
+
+    return {
+      role,
+      url,
+      filename: IMAGE_FILES[role],
+      position,
+    };
+  });
+}
+
+export function buildOnModelPrompt(input: OnModelPromptInput): string {
+  const images = listOnModelImages(input);
+  const model = images.find((image) => image.role === "model")?.position;
+  const top = images.find((image) => image.role === "topFront")?.position;
+  const bottom = images.find((image) => image.role === "bottomFront")?.position;
+
+  return [
+    "Generate exactly one new, photorealistic, full-body studio photograph using the provided reference images. Create a new scene rather than editing or reproducing an existing image.",
+    `IDENTITY: Use the ${model} image as the sole reference for the person's identity and natural physical appearance. Preserve their recognizable facial features, face shape, hairstyle, hair texture, skin tone, and natural body proportions as closely as possible. The result must depict the same person, not a similar-looking person or a newly invented model.`,
+    `TOP: Use the ${top} image as the exact clothing reference for the top. Reproduce its original color, pattern, fabric, texture, neckline, sleeves, seams, cut, fit, and distinctive construction details as accurately as possible. Preserve all visible details. Do not redesign, recolor, simplify, embellish, or replace the garment.`,
+    `BOTTOM: Use the ${bottom} image as the exact clothing reference for the bottom. Preserve its original color, pattern, fabric, texture, waistband, rise, seams, silhouette, length, fit, and cut as accurately as possible. Reproduce all visible details faithfully. Do not redesign, recolor, simplify, embellish, or replace the garment.`,
+    "REFERENCE RULES: Each reference image has a specific purpose. Use the model image only for the person's identity and natural physical appearance. Use the top image only for the top and the bottom image only for the bottom. Do not copy the model reference's clothing, pose, framing, lighting, or background. If a clothing reference includes a person, mannequin, hanger, or background, use only the garment's appearance. Do not invent logos, pockets, buttons, patterns, accessories, or other garment details that are not supported by the references.",
+    "POSE AND POSITION: The person must stand straight and completely still in a neutral, front-facing standing position, like a model in a clothing catalogue. Keep the torso upright, back straight, shoulders level and relaxed, and head straight, with the face directed toward the camera. Both legs should be naturally straight, with the feet flat on the floor and positioned comfortably apart. Both arms must hang naturally down at the sides, with relaxed hands and fingers. Keep the stance balanced, symmetrical, and natural. The person must not perform a fashion pose. No leaning, twisting, walking, sitting, crossed legs, bent knees, hands in pockets, hands on hips, exaggerated gestures, or dramatic body angles.",
+    "IMAGE DIMENSIONS AND COMPOSITION: Generate a portrait image with a 4:5 aspect ratio (1024×1280). Fit the entire person within the canvas, from the top of the head to the soles of both feet, with both arms and the complete outfit inside the frame. Center the person in the frame. Pull the camera back so the person occupies about 70 percent of the frame height, not edge to edge. Leave clear breathing room above the head, beneath the feet, and on both sides of the body. Fill the frame naturally without excessive empty space, but do not let the person stand near the top or bottom edges. Never crop the head, hair, hands, legs, or feet. Never stretch or distort the body to fit the frame. Maintain natural body proportions and a straight-on camera perspective. Keep the clothing clearly visible and easy to examine. Use a full-body fashion photography composition.",
+    "BACKGROUND AND LIGHTING: Place the person in a clean, seamless, warm ivory-cream studio cyclorama. The wall and floor must be the same uniform warm ivory-cream color, creating one continuous background without a visible corner or horizon line. Keep the background solid and consistent, without gradients, patterns, decorations, furniture, or other objects. Use soft, natural-looking studio daylight with even illumination across the person's face and clothing. Add only a subtle, realistic contact shadow beneath the feet to ground the person naturally. Avoid harsh shadows, dramatic lighting, colored lighting, or strong color casts that alter the appearance of the garments or skin.",
+    "SKIN AND PHOTOGRAPHIC REALISM: The result must look like a genuine professional studio photograph, not an illustration, painting, or 3D render. Preserve natural skin texture, realistic facial details, and the person's original complexion. Keep the skin tone consistent across the face, neck, arms, and hands. Maintain realistic anatomy, including correctly formed hands, fingers, legs, and feet. Render the garments with believable fabric texture, natural folds, accurate seams, and a physically plausible fit. Avoid plastic-looking skin, excessive retouching, artificial textures, distorted anatomy, malformed hands, and unnatural garment edges.",
+    "FINAL REQUIREMENTS: Output exactly one finished, photorealistic, 4:5 (1024×1280) studio photograph of the same person wearing the specified top and bottom. The person must stand straight, still, and directly facing the camera in a neutral catalogue stance, with both arms relaxed at their sides. The entire body, including both feet, must remain visible, centered, and at about 70 percent of the frame height with breathing room on all sides. The background must be a seamless, uniform warm ivory-cream color across the wall and floor. Prioritize identity preservation, garment accuracy, natural proportions, full-body framing with margins, and a consistent studio appearance over creative interpretation.",
+  ].join(" ");
+}
+
+export function buildOnModelRequest(input: OnModelPromptInput): OnModelPromptRequest {
+  return {
+    images: listOnModelImages(input),
+    prompt: buildOnModelPrompt(input),
+  };
+}
+
+export function buildOnModelRequestFromGeneration(
+  generation: Pick<
+    OnModelGeneration,
+    | "model_image_url"
+    | "top_front_url"
+    | "top_back_url"
+    | "bottom_front_url"
+    | "bottom_back_url"
+  >,
+): OnModelPromptRequest {
+  return buildOnModelRequest(toOnModelPromptInput(generation));
+}

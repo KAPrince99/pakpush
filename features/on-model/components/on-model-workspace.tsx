@@ -1,5 +1,3 @@
-"use client";
-
 import { OnModelControls } from "@/features/on-model/components/on-model-controls";
 import { OnModelResultsCanvas } from "@/features/on-model/components/on-model-results-canvas";
 import { OnModelStudioColumn } from "@/features/on-model/components/on-model-studio-column";

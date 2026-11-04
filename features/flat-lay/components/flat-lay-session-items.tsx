@@ -4,28 +4,16 @@ import { memo, useCallback, useMemo } from "react";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import { StudioSelectionCard } from "@/features/studio-shell/components/studio-selection-card";
 import { StudioSessionList } from "@/features/studio-shell/components/studio-session-list";
-
-const THUMB_CLASS = "h-full w-full object-contain p-1";
-
-function thumb(src: string, alt: string) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} className={THUMB_CLASS} />
-  );
-}
+import { StudioSessionThumb } from "@/features/studio-shell/components/studio-session-thumb";
+import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
 
 export const FlatLaySessionItems = memo(function FlatLaySessionItems() {
   const product = useFlatLayStore((state) => state.top.front);
   const clearGarmentFront = useFlatLayStore((state) => state.clearGarmentFront);
-  const hasGeneratedResult = useFlatLayStore(
-    (state) => state.hasGeneratedResult,
-  );
   const editSettingsSection = useFlatLayStore(
     (state) => state.editSettingsSection,
   );
-  const isGenerating = useFlatLayStore(
-    (state) => state.generationStatus === "processing",
-  );
+  const { hasGeneratedResult, isGenerating } = useFlatLayStudioGenerate();
   const showEdit = hasGeneratedResult;
   const editProduct = useCallback(() => {
     editSettingsSection("product");
@@ -35,7 +23,9 @@ export const FlatLaySessionItems = memo(function FlatLaySessionItems() {
   }, [clearGarmentFront]);
   const productImage = useMemo(
     () =>
-      product ? thumb(product.previewUrl, product.fileName) : null,
+      product ? (
+        <StudioSessionThumb src={product.previewUrl} alt={product.fileName} />
+      ) : null,
     [product],
   );
 

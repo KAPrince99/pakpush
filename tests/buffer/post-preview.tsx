@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { BufferPostPreview } from "@/features/image-reference/components/buffer-post-preview";
+import { BufferPostPreview } from "@/features/buffer/components/buffer-post-preview";
 import {
   bufferImageAssets,
   bufferKeptEveryImage,

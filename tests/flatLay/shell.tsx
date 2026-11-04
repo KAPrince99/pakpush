@@ -3,10 +3,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FlatLayWorkspace } from "@/features/flat-lay/components/flat-lay-workspace";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import { createUploadedGarment } from "@/tests/imageReference/helpers/fixtures";
+import {
+  resetMockFlatLayStudioGenerate,
+  setMockFlatLayStudioGenerate,
+} from "@/tests/flatLay/helpers/generateHook";
 
 describe("flat-lay studio shell", () => {
   beforeEach(() => {
     useFlatLayStore.getState().resetSession();
+    resetMockFlatLayStudioGenerate();
   });
 
   afterEach(() => {
@@ -29,11 +34,12 @@ describe("flat-lay studio shell", () => {
   });
 
   it("shows a completed flat-lay photo in the center", () => {
-    useFlatLayStore.setState({
+    setMockFlatLayStudioGenerate({
       outputUrl: "https://example.com/flat-lay.jpg",
-      generationStatus: "completed",
+      status: "completed",
       hasGeneratedResult: true,
     });
+    useFlatLayStore.setState({ activeGenerationId: "gen-1" });
 
     render(<FlatLayWorkspace />);
 
@@ -50,7 +56,8 @@ describe("flat-lay studio shell", () => {
   it("keeps selected cards on Edit until New project", () => {
     const store = useFlatLayStore.getState();
     store.setGarmentFront("top", createUploadedGarment("bag.jpg"));
-    useFlatLayStore.setState({ hasGeneratedResult: true });
+    setMockFlatLayStudioGenerate({ hasGeneratedResult: true });
+    useFlatLayStore.setState({ activeGenerationId: "gen-1" });
 
     render(<FlatLayWorkspace />);
 
@@ -64,16 +71,17 @@ describe("flat-lay studio shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "New project" }));
 
     expect(screen.queryByRole("button", { name: "Edit Product" })).toBeNull();
-    expect(useFlatLayStore.getState().hasGeneratedResult).toBe(false);
+    expect(useFlatLayStore.getState().activeGenerationId).toBeNull();
     expect(useFlatLayStore.getState().top.front).toBeNull();
   });
 
   it("shows Try again when generation fails", () => {
-    useFlatLayStore.setState({
-      generationStatus: "failed",
+    setMockFlatLayStudioGenerate({
+      status: "failed",
       generationError: "Unable to generate image.",
       outputUrl: null,
     });
+    useFlatLayStore.setState({ activeGenerationId: "gen-1" });
 
     render(<FlatLayWorkspace />);
 
@@ -82,26 +90,29 @@ describe("flat-lay studio shell", () => {
   });
 
   it("shows detected product at the top while generating, then hides it when ready", () => {
-    useFlatLayStore.setState({
-      generationStatus: "processing",
-      generationStage: "generating",
+    setMockFlatLayStudioGenerate({
+      isGenerating: true,
+      status: "processing",
+      stage: "generating",
       productCategory: "clothing",
       productType: "dry jeans",
       outputUrl: null,
     });
+    useFlatLayStore.setState({ activeGenerationId: "gen-1" });
 
     const { rerender } = render(<FlatLayWorkspace />);
 
     expect(screen.getByText("Detected")).toBeInTheDocument();
     expect(screen.getByText("Clothing · dry jeans")).toBeInTheDocument();
 
-    useFlatLayStore.setState({
-      generationStatus: "completed",
+    setMockFlatLayStudioGenerate({
+      status: "completed",
       outputUrl: "https://example.com/flat-lay.jpg",
       hasGeneratedResult: true,
       productCategory: "clothing",
       productType: "dry jeans",
     });
+    useFlatLayStore.setState({ activeGenerationId: "gen-ready" });
     rerender(<FlatLayWorkspace />);
 
     expect(screen.queryByText("Detected")).toBeNull();

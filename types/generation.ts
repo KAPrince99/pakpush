@@ -8,3 +8,16 @@ export type GenerationUpdate =
 export type GenerationStatus =
   Database["public"]["Enums"]["generation_status"];
 export type ModelSource = Database["public"]["Enums"]["model_source"];
+
+export type GenerationView = {
+  id: string;
+  status: GenerationStatus;
+  outputUrl: string | null;
+  error: string | null;
+  productRef: string;
+  productImageUrl: string | null;
+  modelSource: ModelSource;
+  modelRef: string;
+  modelImageUrl: string;
+  clothingImageUrl: string | null;
+};

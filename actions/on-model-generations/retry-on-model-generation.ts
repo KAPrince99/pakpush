@@ -2,7 +2,7 @@
 
 import { runAction } from "@/lib/actions/run-action";
 import { AppError } from "@/lib/errors";
-import { ON_MODEL_ACTIVE_GENERATION_MESSAGE } from "@/features/on-model/limits";
+import { ON_MODEL_ACTIVE_GENERATION_MESSAGE } from "@/services/on-model-generations/limits";
 import { getGenerationMode } from "@/lib/generations/mode";
 import { onModelGenerationIdSchema } from "@/schemas/on-model/on-model-generation.schema";
 import {
@@ -15,21 +15,24 @@ import { processDummyOnModelGeneration } from "@/services/on-model-generations/d
 import { enqueueOnModelGeneration } from "@/services/on-model-generations/enqueue-on-model-generation";
 import { syncCurrentUser } from "@/services/users/user.service";
 import type { ActionResult } from "@/lib/actions/result";
-import type { OnModelGeneration } from "@/types/on-model-generation";
+import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
+import type { OnModelGeneration, OnModelGenerationView } from "@/types/on-model-generation";
 
 export async function retryOnModelGenerationAction(
   generationId: string,
-): Promise<ActionResult<OnModelGeneration>> {
+): Promise<ActionResult<OnModelGenerationView>> {
   return runAction(async () => {
     const user = await syncCurrentUser();
     const inProgress = await getProcessingOnModelGeneration(user.id);
 
     if (inProgress) {
       if (getGenerationMode() === "dummy") {
-        return processDummyOnModelGeneration(inProgress.id);
+        return toOnModelGenerationView(
+          await processDummyOnModelGeneration(inProgress.id),
+        );
       }
 
-      return inProgress;
+      return toOnModelGenerationView(inProgress);
     }
 
     const parsedId = onModelGenerationIdSchema.parse(generationId);
@@ -46,10 +49,12 @@ export async function retryOnModelGenerationAction(
 
         if (active) {
           if (getGenerationMode() === "dummy") {
-            return processDummyOnModelGeneration(active.id);
+            return toOnModelGenerationView(
+              await processDummyOnModelGeneration(active.id),
+            );
           }
 
-          return active;
+          return toOnModelGenerationView(active);
         }
       }
 
@@ -57,11 +62,13 @@ export async function retryOnModelGenerationAction(
     }
 
     if (generation.status === "completed") {
-      return generation;
+      return toOnModelGenerationView(generation);
     }
 
     if (getGenerationMode() === "dummy") {
-      return processDummyOnModelGeneration(generation.id);
+      return toOnModelGenerationView(
+        await processDummyOnModelGeneration(generation.id),
+      );
     }
 
     try {
@@ -78,9 +85,9 @@ export async function retryOnModelGenerationAction(
         throw error;
       }
 
-      return failed;
+      return toOnModelGenerationView(failed);
     }
 
-    return generation;
+    return toOnModelGenerationView(generation);
   }, "retryOnModelGenerationAction");
 }

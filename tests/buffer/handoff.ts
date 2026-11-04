@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bufferHandoffIsCurrent, bufferHandoffOutcome } from "@/features/image-reference/lib/buffer-handoff";
+import { bufferHandoffIsCurrent, bufferHandoffOutcome } from "@/features/buffer/lib/buffer-handoff";
 
 describe("Buffer handoff", () => {
   it("keeps the post form closed until a social account is confirmed", () => {

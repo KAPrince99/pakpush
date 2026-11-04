@@ -5,7 +5,7 @@ import {
   detectionFromGeneration,
   listFlatLayImages,
   toFlatLayPromptInput,
-} from "@/features/flat-lay/prompt";
+} from "@/lib/ai/flat-lay/prompts";
 import type { FlatLayProductDetection } from "@/schemas/flat-lay/product-detection.schema";
 
 const TOP_FRONT_URL = "https://example.com/top-front.jpg";

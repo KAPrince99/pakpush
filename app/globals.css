@@ -16,6 +16,7 @@
   --link: #e85d04;
   --link-hover: #d45303;
   --link-soft: #ffe0c2;
+  --warning: #c2a24a;
   color-scheme: light;
 }
 
@@ -33,6 +34,7 @@
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
   --color-link-soft: var(--link-soft);
+  --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-syne);
@@ -52,7 +54,14 @@
   --link: #e85d04;
   --link-hover: #ff8a3d;
   --link-soft: #ffe0c2;
+  --warning: #c2a24a;
   color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
 }
 
 body {

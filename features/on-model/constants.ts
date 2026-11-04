@@ -1,3 +1,5 @@
+import type { OnModelGenerationStage } from "@/types/on-model-generation";
+
 export const ON_MODEL_LAB_LABEL = "On-Model";
 
 export const ON_MODEL_LAB_DESCRIPTION =
@@ -32,9 +34,6 @@ export const ON_MODEL_GENERATION_STAGES = [
   "saving",
 ] as const;
 
-export type OnModelGenerationStage =
-  (typeof ON_MODEL_GENERATION_STAGES)[number];
-
 export const ON_MODEL_GENERATION_ERROR_CODES = [
   "validation",
   "upload",
@@ -43,9 +42,6 @@ export const ON_MODEL_GENERATION_ERROR_CODES = [
   "save",
   "network",
 ] as const;
-
-export type OnModelGenerationErrorCode =
-  (typeof ON_MODEL_GENERATION_ERROR_CODES)[number];
 
 export const ON_MODEL_PROGRESS_MESSAGES = {
   preparing: "Getting things ready",

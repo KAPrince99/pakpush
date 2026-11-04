@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isOnModelGenerationReady,
   planOnModelViews,
-} from "@/features/on-model/generation-plan";
+} from "@/services/on-model-generations/generation-plan";
 
 const empty = {
   output_url: null,

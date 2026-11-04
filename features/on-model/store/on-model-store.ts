@@ -1,17 +1,11 @@
 import { create } from "zustand";
-import { hasActiveModel } from "@/features/models/get-active-model";
 import type { UploadedModel } from "@/features/models/types";
-import {
-  ON_MODEL_PROGRESS_MESSAGES,
-  ON_MODEL_SESSION_TITLE,
-  type OnModelGenerationStage,
-} from "@/features/on-model/constants";
+import { ON_MODEL_SESSION_TITLE } from "@/features/on-model/constants";
 import type {
   OnModelEditorPanel,
   OnModelGarmentKind,
   OnModelGarmentPhoto,
   OnModelGarmentViews,
-  OnModelGenerationStatus,
   OnModelOutputChoice,
   OnModelResultView,
   OnModelSettingsSection,
@@ -22,15 +16,8 @@ type OnModelStore = {
   uploadedModel: UploadedModel | null;
   top: OnModelGarmentViews;
   bottom: OnModelGarmentViews;
-  outputUrl: string | null;
-  outputBackUrl: string | null;
   resultView: OnModelResultView;
-  generationStatus: OnModelGenerationStatus;
-  generationStage: OnModelGenerationStage;
-  generationStartedAt: number | null;
-  generationError: string | null;
   activeGenerationId: string | null;
-  hasGeneratedResult: boolean;
   projectName: string;
   projectId: string | null;
   editorPanel: OnModelEditorPanel;
@@ -48,19 +35,8 @@ type OnModelStore = {
   setGarmentBack: (kind: OnModelGarmentKind, photo: UploadedModel) => void;
   clearGarmentFront: (kind: OnModelGarmentKind) => void;
   clearGarmentBack: (kind: OnModelGarmentKind) => void;
-  setOutputUrl: (outputUrl: string | null) => void;
   setResultView: (resultView: OnModelResultView) => void;
-  setGenerationStatus: (generationStatus: OnModelGenerationStatus) => void;
   setActiveGenerationId: (generationId: string | null) => void;
-  markGenerationStarted: () => void;
-  failGeneration: (message: string) => void;
-  applyRemoteGeneration: (generation: {
-    status: "pending" | "processing" | "completed" | "failed";
-    stage: OnModelGenerationStage;
-    output_url: string | null;
-    output_back_url?: string | null;
-    error?: string | null;
-  }) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
   restoreSavedSession: (session: {
@@ -68,8 +44,6 @@ type OnModelStore = {
     uploadedModel: UploadedModel | null;
     top: OnModelGarmentViews;
     bottom: OnModelGarmentViews;
-    outputUrl: string | null;
-    outputBackUrl: string | null;
     outputChoice: OnModelOutputChoice;
     projectId: string | null;
     projectName: string;
@@ -98,15 +72,8 @@ function createEmptySession() {
     uploadedModel: null,
     top: emptyGarmentViews(),
     bottom: emptyGarmentViews(),
-    outputUrl: null,
-    outputBackUrl: null,
     resultView: "front" as const,
-    generationStatus: "idle" as const,
-    generationStage: "preparing" as const,
-    generationStartedAt: null,
-    generationError: null,
     activeGenerationId: null,
-    hasGeneratedResult: false,
     projectName: ON_MODEL_SESSION_TITLE,
     projectId: null,
     editorPanel: "result" as const,
@@ -182,70 +149,8 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
     revokeBlobPreview(current.back?.previewUrl);
     set({ [kind]: { ...current, back: null } });
   },
-  setOutputUrl: (outputUrl) => set({ outputUrl }),
-  setResultView: (resultView) => {
-    if (resultView === "back" && !get().outputBackUrl) {
-      return;
-    }
-
-    set({ resultView });
-  },
-  setGenerationStatus: (generationStatus) => set({ generationStatus }),
+  setResultView: (resultView) => set({ resultView }),
   setActiveGenerationId: (activeGenerationId) => set({ activeGenerationId }),
-  markGenerationStarted: () =>
-    set({
-      generationStatus: "processing",
-      generationStage: "preparing",
-      generationStartedAt: Date.now(),
-      outputUrl: null,
-      outputBackUrl: null,
-      resultView: "front",
-      generationError: null,
-    }),
-  failGeneration: (message) =>
-    set({
-      generationStatus: "failed",
-      generationError: message || ON_MODEL_PROGRESS_MESSAGES.failed,
-    }),
-  applyRemoteGeneration: (generation) => {
-    if (generation.status === "completed" && generation.output_url) {
-      const outputBackUrl = generation.output_back_url ?? null;
-
-      set({
-        outputUrl: generation.output_url,
-        outputBackUrl,
-        resultView: outputBackUrl ? get().resultView : "front",
-        generationStatus: "completed",
-        generationStage: generation.stage,
-        hasGeneratedResult: true,
-        editorPanel: "result",
-        generationError: null,
-      });
-      return;
-    }
-
-    if (
-      generation.status === "failed" ||
-      (generation.status === "completed" && !generation.output_url)
-    ) {
-      set({
-        generationStatus: "failed",
-        generationStage: generation.stage,
-        generationError:
-          generation.error || ON_MODEL_PROGRESS_MESSAGES.failed,
-      });
-      return;
-    }
-
-    set({
-      generationStatus: "processing",
-      generationStage: generation.stage,
-      outputUrl: generation.output_url,
-      outputBackUrl: generation.output_back_url ?? null,
-      resultView: generation.output_back_url ? get().resultView : "front",
-      generationError: null,
-    });
-  },
   setProjectName: (projectName) => set({ projectName }),
   setProjectId: (projectId) => set({ projectId }),
   restoreSavedSession: (session) => {
@@ -261,13 +166,9 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
       uploadedModel: session.uploadedModel,
       top: session.top,
       bottom: session.bottom,
-      outputUrl: session.outputUrl,
-      outputBackUrl: session.outputBackUrl,
       outputChoice: session.outputChoice,
       resultView: "front",
-      generationStatus: session.outputUrl ? "completed" : "idle",
       activeGenerationId: session.generationId,
-      hasGeneratedResult: Boolean(session.outputUrl),
       projectId: session.projectId,
       projectName: session.projectName,
       editorPanel: "result",
@@ -298,25 +199,7 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
   },
 }));
 
-export const selectHasActiveModel = (state: OnModelStore) =>
-  hasActiveModel(state);
-
-export const selectCanGenerate = (state: OnModelStore) =>
-  hasActiveModel(state) &&
-  Boolean(state.top.front?.confirmed && state.bottom.front?.confirmed);
-
-export const selectResultUrl = (state: OnModelStore) => {
-  const frontIsVisible =
-    state.generationStatus === "completed" ||
-    (state.generationStatus === "processing" && Boolean(state.outputUrl));
-
-  if (!frontIsVisible) {
-    return null;
-  }
-
-  if (state.resultView === "back" && state.outputBackUrl) {
-    return state.outputBackUrl;
-  }
-
-  return state.outputUrl;
-};
+export {
+  selectCanGenerate,
+  selectHasActiveModel,
+} from "@/features/on-model/store/on-model-selectors";

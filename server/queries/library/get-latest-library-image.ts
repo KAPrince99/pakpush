@@ -12,9 +12,9 @@ export async function getLatestLibraryImageQuery(): Promise<string | null> {
       limit: 12,
       offset: 0,
     });
-    const latest = page.items.find((item) => isPublicImageUrl(item.output_url));
+    const latest = page.items.find((item) => isPublicImageUrl(item.outputUrl));
 
-    return latest?.output_url ?? null;
+    return latest?.outputUrl ?? null;
   } catch (error) {
     logServerError(error, "getLatestLibraryImageQuery");
     return null;

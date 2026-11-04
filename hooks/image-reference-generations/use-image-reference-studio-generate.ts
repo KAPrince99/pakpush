@@ -1,30 +1,27 @@
 "use client";
 
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCreateImageReferenceGeneration } from "@/hooks/image-reference-generations/use-create-image-reference-generation";
-import { useImageReferenceGeneration } from "@/hooks/image-reference-generations/use-image-reference-generation";
-import { useRetryImageReferenceGeneration } from "@/hooks/image-reference-generations/use-retry-image-reference-generation";
+import { useIsMutating } from "@tanstack/react-query";
+import { useState } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
-import {
-  IMAGE_REFERENCE_MODEL_IDS,
-  IMAGE_REFERENCE_SESSION_TITLE,
-} from "@/features/image-reference/constants";
+import { getImageReferenceProgressMessage } from "@/features/image-reference/constants";
+import { buildImageReferenceGenerationInput } from "@/features/image-reference/generation-input";
+import { getImageReferenceResultUrl } from "@/features/image-reference/result-url";
 import {
   selectCanGenerate,
   useImageReferenceStore,
 } from "@/features/image-reference/store/image-reference-store";
-import { libraryKeys } from "@/lib/query/keys";
-import type { CreateImageReferenceGenerationActionInput } from "@/schemas/image-reference/image-reference-generation.schema";
-
-function isImageReferenceModelId(
-  id: string,
-): id is NonNullable<CreateImageReferenceGenerationActionInput["modelRef"]> {
-  return (IMAGE_REFERENCE_MODEL_IDS as readonly string[]).includes(id);
-}
+import {
+  IMAGE_REFERENCE_CREATE_MUTATION_KEY,
+  useCreateImageReferenceGeneration,
+} from "@/hooks/image-reference-generations/use-create-image-reference-generation";
+import { useImageReferenceGeneration } from "@/hooks/image-reference-generations/use-image-reference-generation";
+import {
+  IMAGE_REFERENCE_RETRY_MUTATION_KEY,
+  useRetryImageReferenceGeneration,
+} from "@/hooks/image-reference-generations/use-retry-image-reference-generation";
+import { toSafeError } from "@/lib/errors";
 
 export function useImageReferenceStudioGenerate() {
-  const queryClient = useQueryClient();
   const canGenerate = useImageReferenceStore(selectCanGenerate);
   const reference = useImageReferenceStore((state) => state.reference);
   const selectedModelId = useImageReferenceStore(
@@ -43,80 +40,52 @@ export function useImageReferenceStudioGenerate() {
   const projectId = useImageReferenceStore((state) => state.projectId);
   const setProjectId = useImageReferenceStore((state) => state.setProjectId);
   const setView = useImageReferenceStore((state) => state.setView);
+  const setEditorPanel = useImageReferenceStore((state) => state.setEditorPanel);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
 
   const createGeneration = useCreateImageReferenceGeneration();
   const retryGeneration = useRetryImageReferenceGeneration();
-  const { data: activeGeneration } = useImageReferenceGeneration(activeGenerationId);
+  const { data: activeGeneration } = useImageReferenceGeneration(
+    activeGenerationId,
+  );
+  const creating =
+    useIsMutating({ mutationKey: IMAGE_REFERENCE_CREATE_MUTATION_KEY }) > 0;
+  const retrying =
+    useIsMutating({ mutationKey: IMAGE_REFERENCE_RETRY_MUTATION_KEY }) > 0;
 
+  const status = activeGeneration?.status;
+  const stage = activeGeneration?.stage ?? "preparing";
   const isGenerating =
-    createGeneration.isPending ||
-    retryGeneration.isPending ||
-    (activeGeneration ? isGenerationActive(activeGeneration.status) : false);
-
-  const failedUpload = activeGeneration?.error_code === "upload";
+    creating || retrying || (status ? isGenerationActive(status) : false);
+  const outputUrl = activeGeneration?.outputUrl ?? null;
+  const hasGeneratedResult = status === "completed" && Boolean(outputUrl);
+  const resultUrl = getImageReferenceResultUrl({
+    status,
+    isGenerating,
+    outputUrl,
+  });
+  const failedUpload = activeGeneration?.errorCode === "upload";
   const canRetryFailedJob =
-    activeGeneration?.status === "failed" &&
-    !isGenerating &&
-    (failedUpload ? canGenerate : true);
-
+    status === "failed" && !isGenerating && (failedUpload ? canGenerate : true);
   const canStart = isGenerating
     ? false
-    : activeGeneration?.status === "failed"
+    : status === "failed"
       ? canRetryFailedJob
       : canGenerate;
+  const generationError =
+    status === "failed"
+      ? (activeGeneration?.error ??
+        toSafeError(createGeneration.error ?? retryGeneration.error).message)
+      : null;
 
-  useEffect(() => {
-    if (activeGeneration?.status === "completed") {
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+  function rememberGeneration(generation: {
+    id: string;
+    projectId: string | null;
+  }) {
+    setActiveGenerationId(generation.id);
+    if (generation.projectId) {
+      setProjectId(generation.projectId);
     }
-  }, [activeGeneration?.status, queryClient]);
-
-  function packInput(): CreateImageReferenceGenerationActionInput | null {
-    if (!reference) {
-      return null;
-    }
-
-    const garmentFiles = {
-      ...(top.front?.confirmed ? { topFrontFile: top.front.file } : {}),
-      ...(top.front?.confirmed && top.back ? { topBackFile: top.back.file } : {}),
-      ...(bottom.front?.confirmed
-        ? { bottomFrontFile: bottom.front.file }
-        : {}),
-      ...(bottom.front?.confirmed && bottom.back
-        ? { bottomBackFile: bottom.back.file }
-        : {}),
-    };
-    const project = {
-      projectName: projectName.trim() || IMAGE_REFERENCE_SESSION_TITLE,
-      ...(projectId ? { projectId } : {}),
-    };
-
-    if (uploadedModel) {
-      return {
-        referenceFile: reference.file,
-        modelSource: "upload",
-        modelFile: uploadedModel.file,
-        ...garmentFiles,
-        ...project,
-      };
-    }
-
-    if (selectedModelId && isImageReferenceModelId(selectedModelId)) {
-      return {
-        referenceFile: reference.file,
-        modelSource: "preset",
-        modelRef: selectedModelId,
-        ...garmentFiles,
-        ...project,
-      };
-    }
-
-    return {
-      referenceFile: reference.file,
-      modelSource: "none",
-      ...garmentFiles,
-      ...project,
-    };
   }
 
   function startGeneration() {
@@ -124,46 +93,74 @@ export function useImageReferenceStudioGenerate() {
       return;
     }
 
-    const input = packInput();
+    const input = buildImageReferenceGenerationInput({
+      reference,
+      selectedModelId,
+      uploadedModel,
+      top,
+      bottom,
+      projectName,
+      projectId,
+    });
 
     if (!input) {
       return;
     }
 
+    setStartedAt(Date.now());
     setView("results");
+    setEditorPanel("result");
     createGeneration.mutate(input, {
-      onSuccess: (generation) => {
-        setActiveGenerationId(generation.id);
-        if (generation.project_id) {
-          setProjectId(generation.project_id);
-        }
-      },
+      onSuccess: rememberGeneration,
     });
   }
 
   function retryActiveGeneration() {
-    if (!canStart || !activeGeneration || activeGeneration.status !== "failed") {
+    if (isGenerating) {
       return;
     }
 
-    setView("results");
-
-    if (activeGeneration.error_code === "upload") {
+    if (
+      !activeGeneration ||
+      activeGeneration.status !== "failed" ||
+      failedUpload
+    ) {
       startGeneration();
       return;
     }
 
-    retryGeneration.mutate(activeGeneration.id);
+    setStartedAt(Date.now());
+    setView("results");
+    setEditorPanel("result");
+    retryGeneration.mutate(activeGeneration.id, {
+      onSuccess: rememberGeneration,
+    });
   }
+
+  const progressStatus =
+    !status || status === "pending" || status === "processing"
+      ? "processing"
+      : status;
 
   return {
     activeGeneration,
     activeGenerationId,
+    canGenerate,
     canStart,
     error: createGeneration.error ?? retryGeneration.error,
+    generationError,
+    hasGeneratedResult,
     isGenerating,
-    isStarting: createGeneration.isPending || retryGeneration.isPending,
+    isStarting: creating || retrying,
+    outputUrl,
+    progressMessage: isGenerating
+      ? getImageReferenceProgressMessage(progressStatus, stage)
+      : "",
+    resultUrl,
     retryActiveGeneration,
+    stage,
     startGeneration,
+    startedAt,
+    status,
   };
 }

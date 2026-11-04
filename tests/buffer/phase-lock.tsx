@@ -17,7 +17,10 @@ import {
   defaultBufferChannel,
   notifyBufferMocks,
 } from "@/tests/imageReference/helpers/bufferHook";
-import { setMockActiveGeneration } from "@/tests/imageReference/helpers/generateHook";
+import {
+  setCompletedImageReferenceLook,
+  setMockActiveGeneration,
+} from "@/tests/imageReference/helpers/generateHook";
 
 const { completeBufferConnection, requireCurrentUser } = vi.hoisted(() => ({
   completeBufferConnection: vi.fn(),
@@ -63,10 +66,7 @@ function callbackRequest(search: string, cookies?: Record<string, string>) {
 }
 
 function finishedLook() {
-  useImageReferenceStore.setState({
-    mockGenerationStatus: "completed",
-    outputUrl: "https://cdn.example.com/look.jpg",
-  });
+  setCompletedImageReferenceLook();
 }
 
 describe("Buffer phase lock", () => {
@@ -271,10 +271,7 @@ describe("Buffer phase lock", () => {
 
   it("keeps a local preview out of the queue", () => {
     bufferConnectionState.connected = true;
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "/dummy/front.jpeg",
-    });
+    setCompletedImageReferenceLook("/dummy/front.jpeg");
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));

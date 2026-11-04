@@ -8,14 +8,13 @@ import {
 } from "@/features/on-model/constants";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import { StudioProjectHeading } from "@/features/studio-shell/components/studio-project-heading";
+import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
 
 export const OnModelProjectHeading = memo(function OnModelProjectHeading() {
   const projectName = useOnModelStore((state) => state.projectName);
   const projectId = useOnModelStore((state) => state.projectId);
   const setProjectName = useOnModelStore((state) => state.setProjectName);
-  const isGenerating = useOnModelStore(
-    (state) => state.generationStatus === "processing",
-  );
+  const { isGenerating } = useOnModelStudioGenerate();
 
   return (
     <StudioProjectHeading

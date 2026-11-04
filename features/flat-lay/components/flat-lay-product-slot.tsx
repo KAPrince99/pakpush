@@ -1,17 +1,10 @@
 "use client";
 
-import {
-  memo,
-  useCallback,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-} from "react";
+import { memo, useCallback, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
-import type { UploadedModel } from "@/features/models/types";
-import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
+import { parseStudioUpload } from "@/features/studio-shell/parse-upload";
 import { cn } from "@/lib/utils";
 
 export const FlatLayProductSlot = memo(function FlatLayProductSlot() {
@@ -27,23 +20,16 @@ export const FlatLayProductSlot = memo(function FlatLayProductSlot() {
   }, [clearGarmentFront]);
 
   function handleFile(file: File) {
-    const result = modelUploadSchema.safeParse(file);
+    const parsed = parseStudioUpload(file);
 
-    if (!result.success) {
-      setError(result.error.issues[0]?.message ?? "Invalid image file.");
+    if (!parsed.ok) {
+      setError(parsed.error);
       return;
     }
 
     setError(null);
-    const uploaded: UploadedModel = {
-      file,
-      previewUrl: URL.createObjectURL(file),
-      fileName: file.name,
-      fileSize: file.size,
-      mimeType: file.type || "image/jpeg",
-    };
     setGarmentFront("top", {
-      ...uploaded,
+      ...parsed.value,
       confirmed: true,
     });
   }
@@ -81,8 +67,7 @@ export const FlatLayProductSlot = memo(function FlatLayProductSlot() {
         {product ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
             <div className="relative mx-auto aspect-[4/5] h-40 w-full max-w-[12rem] overflow-hidden rounded-lg bg-white">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <StudioImage
                 src={product.previewUrl}
                 alt={product.fileName}
                 className="h-full w-full object-contain"

@@ -4,12 +4,13 @@ import {
   DUMMY_IMAGE_REFERENCE_GENERATION_DELAY_MS,
   DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL,
 } from "@/features/image-reference/constants";
+import { logServerError } from "@/lib/errors";
 import {
   markImageReferenceGenerationCompleted,
   markImageReferenceGenerationFailed,
   markImageReferenceGenerationGenerating,
   markImageReferenceGenerationSaving,
-} from "@/services/image-reference-generations/image-reference-generation.service";
+} from "@/services/image-reference-generations/image-reference-generation-write.service";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 
 function wait(ms: number) {
@@ -30,6 +31,7 @@ export async function processDummyImageReferenceGeneration(
       DUMMY_IMAGE_REFERENCE_GENERATION_OUTPUT_URL,
     );
   } catch (error) {
+    logServerError(error, "dummyImageReferenceGenerationService.process");
     const message =
       error instanceof Error
         ? error.message

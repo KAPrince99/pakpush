@@ -2,12 +2,18 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { retryOnModelGenerationAction } from "@/actions/on-model-generations/retry-on-model-generation";
-import { onModelGenerationKeys } from "@/lib/query/keys";
+import { libraryKeys, onModelGenerationKeys } from "@/lib/query/keys";
+
+export const ON_MODEL_RETRY_MUTATION_KEY = [
+  "on-model-generations",
+  "retry",
+] as const;
 
 export function useRetryOnModelGeneration() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: ON_MODEL_RETRY_MUTATION_KEY,
     mutationFn: async (generationId: string) => {
       const result = await retryOnModelGenerationAction(generationId);
 
@@ -22,6 +28,7 @@ export function useRetryOnModelGeneration() {
         onModelGenerationKeys.detail(generation.id),
         generation,
       );
+      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
     },
   });
 }

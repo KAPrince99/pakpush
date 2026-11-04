@@ -16,6 +16,7 @@ import {
   getGenerationProductImage,
   getGenerationProductName,
 } from "@/features/library/utils";
+import { toGenerationView } from "@/services/generations/generation-view";
 import { StudioGenerateButton } from "@/features/studio/components/studio-generate-button";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 import { useStudioGenerate } from "@/hooks/generations/use-studio-generate";
@@ -32,8 +33,11 @@ export function StudioGenerationOutputsPanel() {
   const { activeGeneration } = useStudioGenerate();
 
   const outputs = getGenerationOutputs(activeGeneration);
+  const generationView = activeGeneration
+    ? toGenerationView(activeGeneration)
+    : null;
 
-  if (!activeGeneration || outputs.length === 0) {
+  if (!activeGeneration || !generationView || outputs.length === 0) {
     return null;
   }
 
@@ -88,18 +92,18 @@ export function StudioGenerationOutputsPanel() {
             Used in this take
           </p>
           <LibraryAssetRow
-            src={getGenerationModelImage(activeGeneration)}
+            src={getGenerationModelImage(generationView)}
             label="Model"
-            name={getGenerationModelName(activeGeneration)}
+            name={getGenerationModelName(generationView)}
           />
           <LibraryAssetRow
-            src={getGenerationProductImage(activeGeneration)}
+            src={getGenerationProductImage(generationView)}
             label="Product"
-            name={getGenerationProductName(activeGeneration)}
+            name={getGenerationProductName(generationView)}
           />
-          {activeGeneration.clothing_image_url ? (
+          {generationView.clothingImageUrl ? (
             <LibraryAssetRow
-              src={activeGeneration.clothing_image_url}
+              src={generationView.clothingImageUrl}
               label="Top"
               name="Uploaded top"
             />

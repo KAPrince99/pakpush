@@ -1,11 +1,11 @@
+import type { FlatLayGenerationStage } from "@/types/flat-lay-generation";
+
 export const FLAT_LAY_LAB_LABEL = "Flat Lay";
 
 export const FLAT_LAY_LAB_DESCRIPTION =
   "Turn your product photos into professional product images.";
 
 export const FLAT_LAY_SESSION_TITLE = "Project Name";
-
-export const FLAT_LAY_SESSION_NEW_LABEL = "New project";
 
 export const FLAT_LAY_DOWNLOAD_FILENAME = "pakpush-flat-lay.jpeg";
 
@@ -14,11 +14,7 @@ export const FLAT_LAY_EMPTY_RESULT_LABEL = "No result yet";
 export const FLAT_LAY_SETUP_HELPER =
   "Upload a product photo to generate a studio shot.";
 
-export const FLAT_LAY_CHANGE_PROMPT_MAX_LENGTH = 500;
-
 export const FLAT_LAY_POLL_INTERVAL_MS = 1000;
-
-export const FLAT_LAY_GENERATION_ESTIMATE_MS = 45_000;
 
 export const DUMMY_FLAT_LAY_GENERATION_DELAY_MS = 800;
 
@@ -31,9 +27,6 @@ export const FLAT_LAY_GENERATION_STAGES = [
   "saving",
 ] as const;
 
-export type FlatLayGenerationStage =
-  (typeof FLAT_LAY_GENERATION_STAGES)[number];
-
 export const FLAT_LAY_GENERATION_ERROR_CODES = [
   "validation",
   "upload",
@@ -43,9 +36,6 @@ export const FLAT_LAY_GENERATION_ERROR_CODES = [
   "save",
   "network",
 ] as const;
-
-export type FlatLayGenerationErrorCode =
-  (typeof FLAT_LAY_GENERATION_ERROR_CODES)[number];
 
 /** Controlled vision categories for Flat Lay V2 (model may not invent others). */
 export const FLAT_LAY_PRODUCT_CATEGORIES = [

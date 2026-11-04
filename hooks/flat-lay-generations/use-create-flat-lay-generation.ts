@@ -5,10 +5,16 @@ import { createFlatLayGenerationAction } from "@/actions/flat-lay-generations/cr
 import { flatLayGenerationKeys, libraryKeys } from "@/lib/query/keys";
 import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
 
+export const FLAT_LAY_CREATE_MUTATION_KEY = [
+  "flat-lay-generations",
+  "create",
+] as const;
+
 export function useCreateFlatLayGeneration() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: FLAT_LAY_CREATE_MUTATION_KEY,
     mutationFn: async (input: CreateFlatLayGenerationActionInput) => {
       const result = await createFlatLayGenerationAction(input);
 

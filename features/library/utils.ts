@@ -12,37 +12,37 @@ export function getLibraryItemKey(item: Pick<LibraryItem, "kind" | "id">) {
 }
 
 type ProductRefLike = {
-  product_ref: string;
-  product_image_url?: string | null;
+  productRef: string;
+  productImageUrl?: string | null;
 };
 
 type ModelRefLike = {
-  model_source: ModelSource;
-  model_ref: string;
-  model_image_url: string;
+  modelSource: ModelSource;
+  modelRef: string;
+  modelImageUrl: string;
 };
 
 export function getGenerationProductName(generation: ProductRefLike): string {
-  if (generation.product_ref === CUSTOM_PRODUCT_REF) {
+  if (generation.productRef === CUSTOM_PRODUCT_REF) {
     return CUSTOM_PRODUCT_NAME;
   }
 
-  return getProductById(generation.product_ref)?.name ?? "Product";
+  return getProductById(generation.productRef)?.name ?? "Product";
 }
 
 type CampaignProductLike = ProductRefLike & {
-  product_name: string | null;
-  product_image_url: string;
+  productName: string | null;
+  productImageUrl: string;
 };
 
 export function getCampaignProductName(generation: CampaignProductLike): string {
-  if (generation.product_ref === CUSTOM_PRODUCT_REF) {
-    return generation.product_name ?? CUSTOM_PRODUCT_NAME;
+  if (generation.productRef === CUSTOM_PRODUCT_REF) {
+    return generation.productName ?? CUSTOM_PRODUCT_NAME;
   }
 
   return (
-    generation.product_name ??
-    getProductById(generation.product_ref)?.name ??
+    generation.productName ??
+    getProductById(generation.productRef)?.name ??
     "Product"
   );
 }
@@ -50,33 +50,33 @@ export function getCampaignProductName(generation: CampaignProductLike): string 
 export function getCampaignProductImage(
   generation: CampaignProductLike,
 ): string {
-  if (generation.product_ref === CUSTOM_PRODUCT_REF) {
-    return generation.product_image_url;
+  if (generation.productRef === CUSTOM_PRODUCT_REF) {
+    return generation.productImageUrl;
   }
 
   return (
-    getProductById(generation.product_ref)?.imageUrl ??
-    generation.product_image_url
+    getProductById(generation.productRef)?.imageUrl ??
+    generation.productImageUrl
   );
 }
 
 export function getGenerationModelName(generation: ModelRefLike): string {
-  if (generation.model_source === "upload") {
+  if (generation.modelSource === "upload") {
     return "Custom model";
   }
 
-  return getModelById(generation.model_ref)?.name ?? "Your model";
+  return getModelById(generation.modelRef)?.name ?? "Your model";
 }
 
 export function getGenerationModelImage(
   generation: ModelRefLike,
 ): string | null {
-  if (generation.model_source === "upload") {
-    return generation.model_image_url;
+  if (generation.modelSource === "upload") {
+    return generation.modelImageUrl;
   }
 
   return (
-    getModelById(generation.model_ref)?.imageUrl ?? generation.model_image_url
+    getModelById(generation.modelRef)?.imageUrl ?? generation.modelImageUrl
   );
 }
 
@@ -84,33 +84,33 @@ export function getGenerationProductImage(
   generation: ProductRefLike,
 ): string | null {
   return (
-    generation.product_image_url ??
-    getProductById(generation.product_ref)?.imageUrl ??
+    generation.productImageUrl ??
+    getProductById(generation.productRef)?.imageUrl ??
     null
   );
 }
 
 type OptionalModelRefLike = {
-  model_source: ModelSource | null;
-  model_ref: string | null;
-  model_image_url: string | null;
+  modelSource: ModelSource | null;
+  modelRef: string | null;
+  modelImageUrl: string | null;
 };
 
 export function getOptionalGenerationModelName(
   generation: OptionalModelRefLike,
 ): string | null {
   if (
-    !generation.model_source ||
-    !generation.model_ref ||
-    !generation.model_image_url
+    !generation.modelSource ||
+    !generation.modelRef ||
+    !generation.modelImageUrl
   ) {
     return null;
   }
 
   return getGenerationModelName({
-    model_source: generation.model_source,
-    model_ref: generation.model_ref,
-    model_image_url: generation.model_image_url,
+    modelSource: generation.modelSource,
+    modelRef: generation.modelRef,
+    modelImageUrl: generation.modelImageUrl,
   });
 }
 
@@ -118,31 +118,31 @@ export function getOptionalGenerationModelImage(
   generation: OptionalModelRefLike,
 ): string | null {
   if (
-    !generation.model_source ||
-    !generation.model_ref ||
-    !generation.model_image_url
+    !generation.modelSource ||
+    !generation.modelRef ||
+    !generation.modelImageUrl
   ) {
     return null;
   }
 
   return getGenerationModelImage({
-    model_source: generation.model_source,
-    model_ref: generation.model_ref,
-    model_image_url: generation.model_image_url,
+    modelSource: generation.modelSource,
+    modelRef: generation.modelRef,
+    modelImageUrl: generation.modelImageUrl,
   });
 }
 
 export function getImageReferenceGarmentSummary(generation: {
-  top_front_url: string | null;
-  bottom_front_url: string | null;
+  topFrontUrl: string | null;
+  bottomFrontUrl: string | null;
 }): string {
   const parts: string[] = [];
 
-  if (generation.top_front_url) {
+  if (generation.topFrontUrl) {
     parts.push("Top");
   }
 
-  if (generation.bottom_front_url) {
+  if (generation.bottomFrontUrl) {
     parts.push("Bottom");
   }
 
@@ -163,4 +163,15 @@ export function formatGenerationDate(iso: string): string {
   }
 
   return dateFormatter.format(date);
+}
+
+export function buildDownloadFilename(label: string, url: string): string {
+  const extension = url.split("?")[0].split(".").pop() || "webp";
+  const slug =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "generation";
+
+  return `pakpush-${slug}.${extension}`;
 }

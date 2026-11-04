@@ -6,6 +6,7 @@ import { APP_ROUTES } from "@/features/auth/constants";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/apps",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 describe("flat-lay app catalog", () => {
@@ -27,6 +28,13 @@ describe("flat-lay app catalog", () => {
 
   it("shows a Flat Lay link on All Tools", () => {
     render(<AppsPage />);
+
+    expect(
+      screen.getByRole("tab", { name: "All Tools" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("searchbox", { name: /search tools/i }),
+    ).not.toBeInTheDocument();
 
     const links = screen.getAllByRole("link", { name: /flat lay/i });
 

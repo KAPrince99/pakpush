@@ -11,10 +11,8 @@ import { StudioEditor } from "@/features/studio-shell/components/studio-editor";
 export const FlatLayControls = memo(function FlatLayControls() {
   const editorPanel = useFlatLayStore((state) => state.editorPanel);
   const setEditorPanel = useFlatLayStore((state) => state.setEditorPanel);
-  const hasGeneratedResult = useFlatLayStore(
-    (state) => state.hasGeneratedResult,
-  );
-  const { canStart, isGenerating, startGeneration } = useFlatLayStudioGenerate();
+  const { canStart, hasGeneratedResult, isGenerating, startGeneration } =
+    useFlatLayStudioGenerate();
   const helperText = canStart
     ? hasGeneratedResult
       ? "Ready to regenerate"

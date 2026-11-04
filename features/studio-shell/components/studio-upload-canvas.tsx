@@ -2,7 +2,8 @@
 
 import { memo, useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
+import { imageUploadSchema } from "@/schemas/uploads/image-upload.schema";
 import { cn } from "@/lib/utils";
 
 type StudioUploadCanvasProps = {
@@ -30,7 +31,7 @@ export const StudioUploadCanvas = memo(function StudioUploadCanvas({
 
   const handleFile = useCallback(
     (file: File) => {
-      const result = modelUploadSchema.safeParse(file);
+      const result = imageUploadSchema.safeParse(file);
 
       if (!result.success) {
         setError(result.error.issues[0]?.message ?? "Invalid image file.");
@@ -78,8 +79,7 @@ export const StudioUploadCanvas = memo(function StudioUploadCanvas({
       <div className="relative min-h-0 w-full flex-1">
         {previewUrl ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <StudioImage
               src={previewUrl}
               alt={previewAlt}
               className="absolute inset-0 h-full w-full object-contain"

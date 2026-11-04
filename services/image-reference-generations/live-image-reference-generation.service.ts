@@ -1,16 +1,16 @@
 import "server-only";
 
-import { buildImageReferenceRequestFromGeneration } from "@/features/image-reference/prompt";
+import { buildImageReferenceRequestFromGeneration } from "@/lib/ai/image-reference/prompts";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
+import { getImageReferenceGenerationById } from "@/services/image-reference-generations/image-reference-generation-read.service";
 import {
-  getImageReferenceGenerationById,
   markImageReferenceGenerationCompleted,
   markImageReferenceGenerationFailed,
   markImageReferenceGenerationGenerating,
   markImageReferenceGenerationSaving,
-} from "@/services/image-reference-generations/image-reference-generation.service";
+} from "@/services/image-reference-generations/image-reference-generation-write.service";
 import { uploadGenerationOutput } from "@/services/storage";
 import type { ImageInput } from "@/lib/ai/image-generation/types";
 import type {

@@ -6,7 +6,7 @@ import {
   onModelQueueFailureAction,
   onModelQueueMessageSchema,
   shouldUseOnModelQueue,
-} from "@/features/on-model/queue";
+} from "@/services/on-model-generations/queue";
 
 const generationId = "6d9f5c2e-1b4a-4e7d-9c31-0a6b8e2f4d17";
 

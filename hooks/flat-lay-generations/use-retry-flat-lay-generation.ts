@@ -2,12 +2,18 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { retryFlatLayGenerationAction } from "@/actions/flat-lay-generations/retry-flat-lay-generation";
-import { flatLayGenerationKeys } from "@/lib/query/keys";
+import { flatLayGenerationKeys, libraryKeys } from "@/lib/query/keys";
+
+export const FLAT_LAY_RETRY_MUTATION_KEY = [
+  "flat-lay-generations",
+  "retry",
+] as const;
 
 export function useRetryFlatLayGeneration() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: FLAT_LAY_RETRY_MUTATION_KEY,
     mutationFn: async (generationId: string) => {
       const result = await retryFlatLayGenerationAction(generationId);
 
@@ -22,6 +28,7 @@ export function useRetryFlatLayGeneration() {
         flatLayGenerationKeys.detail(generation.id),
         generation,
       );
+      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
     },
   });
 }

@@ -4,21 +4,21 @@ import { memo } from "react";
 import { Button } from "@/components/ui/button";
 import { FlatLayDetectionBanner } from "@/features/flat-lay/components/flat-lay-detection-banner";
 import { FLAT_LAY_EMPTY_RESULT_LABEL } from "@/features/flat-lay/constants";
-import {
-  selectResultUrl,
-  useFlatLayStore,
-} from "@/features/flat-lay/store/flat-lay-store";
-import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { StudioResultCanvas } from "@/features/studio-shell/components/studio-result-canvas";
+import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
 
 export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
-  const resultUrl = useFlatLayStore(selectResultUrl);
-  const generationStatus = useFlatLayStore((state) => state.generationStatus);
-  const generationError = useFlatLayStore((state) => state.generationError);
-  const { isGenerating, progressMessage, retryActiveGeneration } =
-    useFlatLayStudioGenerate();
+  const {
+    resultUrl,
+    generationError,
+    isGenerating,
+    progressMessage,
+    retryActiveGeneration,
+    status,
+  } = useFlatLayStudioGenerate();
 
-  if (generationStatus === "failed" && !resultUrl) {
+  if (status === "failed" && !resultUrl) {
     return (
       <div className="relative flex h-full w-full items-center justify-center px-6 text-center">
         <div className="flex flex-col items-center gap-4">
@@ -46,8 +46,7 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
           resultUrl ? (
             <div className="absolute inset-0 flex items-center justify-center p-4">
               <div className="relative aspect-[4/5] h-full max-h-full w-auto max-w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <StudioImage
                   src={resultUrl}
                   alt="Generated product photo"
                   className="h-full w-full object-contain"

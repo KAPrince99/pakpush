@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   canStartOnModelGeneration,
   onModelCallsNeeded,
-} from "@/features/on-model/limits";
+} from "@/services/on-model-generations/limits";
 import {
   isRetryableOnModelProviderError,
   OnModelProviderBusyError,
   onModelProviderBusyRetrySeconds,
   onModelProviderRetryDelayMs,
 } from "@/lib/ai/image-generation/on-model-retry";
-import { onModelQueueRetryDelaySeconds } from "@/features/on-model/queue";
+import { onModelQueueRetryDelaySeconds } from "@/services/on-model-generations/queue";
 
 describe("on-model limits", () => {
   it("counts the photos that are still missing", () => {

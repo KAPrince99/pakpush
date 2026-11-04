@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 import { StudioGenerationProgress } from "@/features/studio-shell/components/studio-generation-progress";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
 
 type StudioResultCanvasProps = {
   outputUrl: string | null;
@@ -22,14 +23,13 @@ export const StudioResultCanvas = memo(function StudioResultCanvas({
     <div className="relative flex h-full min-h-0 w-full flex-1 flex-col">
       <div className="relative min-h-0 w-full flex-1">
         {outputUrl ? (
-          media ?? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+          (media ?? (
+            <StudioImage
               src={outputUrl}
               alt={outputAlt}
               className="absolute inset-0 h-full w-full object-contain"
             />
-          )
+          ))
         ) : (
           <div className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 text-center">
             {isGenerating ? (

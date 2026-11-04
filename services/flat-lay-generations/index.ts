@@ -11,4 +11,4 @@ export {
   markFlatLayGenerationSaving,
   retryFlatLayGeneration,
   saveFlatLayGenerationDetection,
-} from "@/services/flat-lay-generations/flat-lay-generation.service";
+} from "@/services/flat-lay-generations/flat-lay-generation-write.service";

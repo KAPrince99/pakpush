@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { useReferenceStore } from "@/features/reference/store/reference-store";
-import type { ReferenceGeneration } from "@/types/reference-generation";
+import type { ReferenceGenerationView } from "@/types/reference-generation";
 
 function fileNameFromUrl(url: string, fallback: string): string {
   const withoutQuery = url.split("?")[0];
@@ -54,61 +54,61 @@ export function useOpenInReference() {
   );
   const setChangePrompt = useReferenceStore((state) => state.setChangePrompt);
 
-  async function openInReference(generation: ReferenceGeneration) {
+  async function openInReference(generation: ReferenceGenerationView) {
     setError(null);
     setIsPreparing(true);
 
     try {
       const referenceFile = await urlToFile(
-        generation.reference_image_url,
+        generation.referenceImageUrl,
         "reference",
       );
 
       setReference({
         file: referenceFile,
-        previewUrl: generation.reference_image_url,
+        previewUrl: generation.referenceImageUrl,
         fileName: referenceFile.name,
         fileSize: referenceFile.size,
         mimeType: referenceFile.type,
       });
 
-      if (generation.model_source === "upload") {
-        const modelFile = await urlToFile(generation.model_image_url, "model");
+      if (generation.modelSource === "upload") {
+        const modelFile = await urlToFile(generation.modelImageUrl, "model");
         setUploadedModel({
           file: modelFile,
-          previewUrl: generation.model_image_url,
+          previewUrl: generation.modelImageUrl,
           fileName: modelFile.name,
           fileSize: modelFile.size,
           mimeType: modelFile.type,
         });
       } else {
-        setSelectedModelId(generation.model_ref);
+        setSelectedModelId(generation.modelRef);
       }
 
-      if (generation.product_image_url) {
+      if (generation.productImageUrl) {
         const productFile = await urlToFile(
-          generation.product_image_url,
+          generation.productImageUrl,
           "glasses",
         );
         setUploadedProduct({
           file: productFile,
-          previewUrl: generation.product_image_url,
+          previewUrl: generation.productImageUrl,
           fileName: productFile.name,
           fileSize: productFile.size,
           mimeType: productFile.type,
         });
       } else {
-        setSelectedProductId(generation.product_ref);
+        setSelectedProductId(generation.productRef);
       }
 
-      if (generation.clothing_image_url) {
+      if (generation.clothingImageUrl) {
         const clothingFile = await urlToFile(
-          generation.clothing_image_url,
+          generation.clothingImageUrl,
           "top",
         );
         setUploadedClothing({
           file: clothingFile,
-          previewUrl: generation.clothing_image_url,
+          previewUrl: generation.clothingImageUrl,
           fileName: clothingFile.name,
           fileSize: clothingFile.size,
           mimeType: clothingFile.type,
@@ -118,7 +118,7 @@ export function useOpenInReference() {
         clearUploadedClothing();
       }
 
-      setChangePrompt(generation.user_prompt ?? "");
+      setChangePrompt(generation.userPrompt ?? "");
       setActiveGenerationId(null);
       setActiveStep("generate");
 

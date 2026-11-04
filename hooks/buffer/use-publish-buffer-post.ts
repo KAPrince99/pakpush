@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postBufferPublishAgainAction } from "@/actions/buffer/post-buffer-publish-again";
 import { publishBufferPostAction } from "@/actions/buffer/publish-buffer-post";
 import { bufferPublishImageKey } from "@/lib/buffer/image-assets";
+import { AppError } from "@/lib/errors";
 import { bufferKeys } from "@/lib/query/keys";
 
 type BufferPublishRequest = {
@@ -26,7 +27,7 @@ function useBufferPublishMutation(
       const result = await action(input);
 
       if (!result.success) {
-        throw new Error(result.error.message);
+        throw new AppError(result.error.message);
       }
 
       return result.data;

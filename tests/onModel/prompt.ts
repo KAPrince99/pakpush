@@ -4,7 +4,7 @@ import {
   buildOnModelPrompt,
   buildOnModelRequestFromGeneration,
   listOnModelImages,
-} from "@/features/on-model/prompt";
+} from "@/lib/ai/on-model/prompts";
 
 const MODEL_URL = "https://example.com/model.jpg";
 const TOP_FRONT_URL = "https://example.com/top-front.jpg";

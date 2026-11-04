@@ -16,7 +16,10 @@ import {
   notifyBufferMocks,
   releaseBufferQueue,
 } from "@/tests/imageReference/helpers/bufferHook";
-import { setMockActiveGeneration } from "@/tests/imageReference/helpers/generateHook";
+import {
+  setCompletedImageReferenceLook,
+  setMockActiveGeneration,
+} from "@/tests/imageReference/helpers/generateHook";
 
 function setDocumentVisibility(state: "visible" | "hidden") {
   Object.defineProperty(document, "visibilityState", {
@@ -120,10 +123,7 @@ describe("Buffer button", () => {
   it("opens Buffer's channel page when no social account is connected", () => {
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
     const assign = vi.fn();
     const open = vi.fn(() => ({}) as Window);
     vi.spyOn(window.location, "assign").mockImplementation(assign);
@@ -439,10 +439,7 @@ describe("Buffer button", () => {
     bufferConnectionState.connected = true;
     const open = vi.fn(() => ({}) as Window);
     vi.spyOn(window, "open").mockImplementation(open);
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -470,10 +467,7 @@ describe("Buffer button", () => {
     bufferConnectionState.connected = true;
     const open = vi.fn(() => ({}) as Window);
     vi.spyOn(window, "open").mockImplementation(open);
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -521,10 +515,7 @@ describe("Buffer button", () => {
       },
     ];
     bufferQueueState.failChannelIds = ["channel-1"];
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -553,10 +544,7 @@ describe("Buffer button", () => {
       },
     ];
     bufferQueueState.unknownChannelIds = ["channel-2"];
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -620,10 +608,7 @@ describe("Buffer button", () => {
         },
       ],
     };
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -689,10 +674,7 @@ describe("Buffer button", () => {
         },
       ],
     };
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -714,10 +696,7 @@ describe("Buffer button", () => {
   it("shows a spinner beside Schedule and Queue in Buffer while sending", async () => {
     bufferConnectionState.connected = true;
     bufferQueueState.hold = true;
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -744,7 +723,7 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
     fireEvent.click(screen.getByRole("radio", { name: "Schedule" }));
     fireEvent.change(screen.getByLabelText("Date and time"), {
-      target: { value: "2026-11-02T15:30" },
+      target: { value: "2027-11-02T15:30" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
@@ -759,10 +738,7 @@ describe("Buffer button", () => {
 
   it("replaces the post form with a date and time picker when scheduling", async () => {
     bufferConnectionState.connected = true;
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -779,7 +755,7 @@ describe("Buffer button", () => {
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Date and time"), {
-      target: { value: "2026-11-02T15:30" },
+      target: { value: "2027-11-02T15:30" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
@@ -848,10 +824,7 @@ describe("Buffer button", () => {
 
   it("learns the connection is saved while the Buffer tab is open", async () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -876,10 +849,7 @@ describe("Buffer button", () => {
 
   it("opens the post form only after they return and an account is confirmed", async () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -902,10 +872,7 @@ describe("Buffer button", () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -929,10 +896,7 @@ describe("Buffer button", () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
@@ -1023,10 +987,7 @@ describe("Buffer button", () => {
 
   it("ignores an older connection check after a newer one has started", async () => {
     vi.spyOn(window, "open").mockImplementation(() => ({}) as Window);
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "https://cdn.example.com/look.jpg",
-    });
+    setCompletedImageReferenceLook();
 
     let releaseSlowCheck: (value: {
       isError: boolean;
@@ -1071,10 +1032,7 @@ describe("Buffer button", () => {
 
   it("does not send a picture that only lives on this computer", () => {
     bufferConnectionState.connected = true;
-    useImageReferenceStore.setState({
-      mockGenerationStatus: "completed",
-      outputUrl: "/dummy/front.jpeg",
-    });
+    setCompletedImageReferenceLook("/dummy/front.jpeg");
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));

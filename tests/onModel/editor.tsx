@@ -11,10 +11,15 @@ import {
   createUploadedGarment,
   createUploadedPhoto,
 } from "@/tests/imageReference/helpers/fixtures";
+import {
+  resetMockOnModelStudioGenerate,
+  setMockOnModelStudioGenerate,
+} from "@/tests/onModel/helpers/generateHook";
 
 describe("on-model editor", () => {
   beforeEach(() => {
     useOnModelStore.getState().resetSession();
+    resetMockOnModelStudioGenerate();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:on-model");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   });
@@ -57,7 +62,7 @@ describe("on-model editor", () => {
     expect(screen.getByText("Ready to generate")).toBeInTheDocument();
 
     fireEvent.click(generate());
-    expect(useOnModelStore.getState().generationStatus).toBe("idle");
+    expect(useOnModelStore.getState().activeGenerationId).toBeNull();
   });
 
   it("lets the user choose a back photo without requiring back uploads", () => {
@@ -83,13 +88,13 @@ describe("on-model editor", () => {
     expect(screen.getByRole("button", { name: "Generate" })).toBeEnabled();
   });
 
-  it("shows the change box and next steps after a result", () => {
-    useOnModelStore.setState({ hasGeneratedResult: true });
+  it("shows the change box after a result", () => {
+    setMockOnModelStudioGenerate({ hasGeneratedResult: true });
+    useOnModelStore.setState({ activeGenerationId: "gen-1" });
     render(<OnModelControls />);
 
     expect(screen.getByLabelText("What should change?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Flat lay" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Wear glasses" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Flat lay" })).toBeNull();
     expect(screen.queryByText("The full-body photo is in the center.")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("What should change?"), {
@@ -129,7 +134,8 @@ describe("on-model editor", () => {
     store.setGarmentBack("top", createUploadedPhoto("top-back.jpg"));
     store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
     store.setGarmentBack("bottom", createUploadedPhoto("bottom-back.jpg"));
-    useOnModelStore.setState({ hasGeneratedResult: true });
+    setMockOnModelStudioGenerate({ hasGeneratedResult: true });
+    useOnModelStore.setState({ activeGenerationId: "gen-1" });
 
     render(
       <>

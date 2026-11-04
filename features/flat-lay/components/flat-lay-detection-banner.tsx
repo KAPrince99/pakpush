@@ -2,19 +2,15 @@
 
 import { memo } from "react";
 import { formatFlatLayDetectedProductLabel } from "@/features/flat-lay/constants";
-import {
-  selectResultUrl,
-  useFlatLayStore,
-} from "@/features/flat-lay/store/flat-lay-store";
+import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
 
 export const FlatLayDetectionBanner = memo(function FlatLayDetectionBanner() {
-  const resultUrl = useFlatLayStore(selectResultUrl);
-  const isGenerating = useFlatLayStore(
-    (state) => state.generationStatus === "processing",
-  );
-  const productCategory = useFlatLayStore((state) => state.productCategory);
-  const productType = useFlatLayStore((state) => state.productType);
-
+  const {
+    resultUrl,
+    isGenerating,
+    productCategory,
+    productType,
+  } = useFlatLayStudioGenerate();
   const label = formatFlatLayDetectedProductLabel(
     productCategory,
     productType,

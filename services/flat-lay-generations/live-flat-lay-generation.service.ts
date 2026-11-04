@@ -1,6 +1,6 @@
 import "server-only";
 
-import { buildFlatLayRequestFromGeneration } from "@/features/flat-lay/prompt";
+import { buildFlatLayRequestFromGeneration } from "@/lib/ai/flat-lay/prompts";
 import { detectFlatLayProduct } from "@/lib/ai/flat-lay/detect-product";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import type { ImageInput } from "@/lib/ai/image-generation/types";
@@ -14,7 +14,7 @@ import {
   markFlatLayGenerationGenerating,
   markFlatLayGenerationSaving,
   saveFlatLayGenerationDetection,
-} from "@/services/flat-lay-generations/flat-lay-generation.service";
+} from "@/services/flat-lay-generations/flat-lay-generation-write.service";
 import { uploadGenerationOutput } from "@/services/storage";
 import type {
   FlatLayGeneration,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APP_ROUTES } from "@/features/auth/constants";
@@ -9,33 +10,38 @@ import {
   savedProjectName,
   savedStudioPhoto,
 } from "@/features/library/lib/saved-studio-photo";
-import type { FlatLayGeneration } from "@/types/flat-lay-generation";
+import { toSafeError } from "@/lib/errors";
+import { flatLayGenerationKeys } from "@/lib/query/keys";
+import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 
 export function useOpenFlatLay() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isPreparing, setIsPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function openFlatLay(generation: FlatLayGeneration) {
+  async function openFlatLay(view: FlatLayGenerationView) {
     setError(null);
     setIsPreparing(true);
 
     try {
+      queryClient.setQueryData(flatLayGenerationKeys.detail(view.id), view);
+
       const [topFront, topBack, bottomFront, bottomBack, projectName] =
         await Promise.all([
-          generation.top_front_url
-            ? savedStudioPhoto(generation.top_front_url, "top-front")
+          view.topFrontUrl
+            ? savedStudioPhoto(view.topFrontUrl, "top-front")
             : Promise.resolve(null),
-          generation.top_back_url
-            ? savedStudioPhoto(generation.top_back_url, "top-back")
+          view.topBackUrl
+            ? savedStudioPhoto(view.topBackUrl, "top-back")
             : Promise.resolve(null),
-          generation.bottom_front_url
-            ? savedStudioPhoto(generation.bottom_front_url, "bottom-front")
+          view.bottomFrontUrl
+            ? savedStudioPhoto(view.bottomFrontUrl, "bottom-front")
             : Promise.resolve(null),
-          generation.bottom_back_url
-            ? savedStudioPhoto(generation.bottom_back_url, "bottom-back")
+          view.bottomBackUrl
+            ? savedStudioPhoto(view.bottomBackUrl, "bottom-back")
             : Promise.resolve(null),
-          savedProjectName(generation.project_id, FLAT_LAY_SESSION_TITLE),
+          savedProjectName(view.projectId, FLAT_LAY_SESSION_TITLE),
         ]);
 
       useFlatLayStore.getState().restoreSavedSession({
@@ -47,18 +53,19 @@ export function useOpenFlatLay() {
           front: bottomFront ? { ...bottomFront, confirmed: true } : null,
           back: bottomBack,
         },
-        outputUrl: generation.output_url,
-        projectId: generation.project_id,
+        projectId: view.projectId,
         projectName,
-        generationId: generation.id,
+        generationId: view.id,
       });
       router.push(APP_ROUTES.flatLay);
     } catch (caught) {
+      const safe = toSafeError(caught);
       setError(
-        caught instanceof Error
-          ? caught.message
-          : "Something went wrong opening this in Flat Lay.",
+        safe.message === "Something went wrong. Please try again."
+          ? "Something went wrong opening this in Flat Lay."
+          : safe.message,
       );
+    } finally {
       setIsPreparing(false);
     }
   }

@@ -1,8 +1,10 @@
 "use client";
 
 import { memo } from "react";
+import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import type { OnModelResultView } from "@/features/on-model/types";
+import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
 import { cn } from "@/lib/utils";
 
 const VIEWS: { id: OnModelResultView; label: string; alt: string }[] = [
@@ -11,20 +13,10 @@ const VIEWS: { id: OnModelResultView; label: string; alt: string }[] = [
 ];
 
 export const OnModelResultViews = memo(function OnModelResultViews() {
-  const outputUrl = useOnModelStore((state) => state.outputUrl);
-  const outputBackUrl = useOnModelStore((state) => state.outputBackUrl);
   const resultView = useOnModelStore((state) => state.resultView);
   const setResultView = useOnModelStore((state) => state.setResultView);
-  const isGenerating = useOnModelStore(
-    (state) => state.generationStatus === "processing",
-  );
-  const backIsGenerating = useOnModelStore(
-    (state) =>
-      state.generationStatus === "processing" &&
-      state.outputChoice === "front_and_back" &&
-      Boolean(state.outputUrl) &&
-      !state.outputBackUrl,
-  );
+  const { outputUrl, outputBackUrl, isGenerating, backIsGenerating } =
+    useOnModelStudioGenerate();
   const urls: Record<OnModelResultView, string | null> = {
     front: outputUrl,
     back: outputBackUrl,
@@ -75,8 +67,7 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
               isGenerating ? "cursor-not-allowed" : "cursor-pointer",
             )}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <StudioImage
               src={src}
               alt=""
               className="max-h-full max-w-full object-contain"

@@ -7,7 +7,7 @@ import {
   onModelGenerationQueueKey,
   onModelQueueHasCredentials,
   shouldUseOnModelQueue,
-} from "@/features/on-model/queue";
+} from "@/services/on-model-generations/queue";
 import { AppError, logServerError } from "@/lib/errors";
 import { processLiveOnModelGeneration } from "@/services/on-model-generations/live-on-model-generation.service";
 
