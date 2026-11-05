@@ -44,7 +44,7 @@ export const ToolTabs = memo(function ToolTabs({
               aria-selected={isActive}
               onClick={() => onSelect(item.id)}
               className={cn(
-                "relative z-10 min-w-0 flex-1 cursor-pointer px-3 py-1.5 text-center text-sm font-medium transition-colors duration-200 sm:px-4 sm:py-2 sm:text-base",
+                "relative z-10 min-w-0 flex-1 cursor-pointer px-3 py-1.5 text-center text-base font-medium transition-colors duration-200 sm:px-4 sm:py-2",
                 isActive
                   ? "font-semibold text-foreground"
                   : "text-foreground/70 hover:text-foreground",
