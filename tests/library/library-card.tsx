@@ -31,7 +31,9 @@ describe("library card links", () => {
   });
 
   it("links an image reference view to its saved look", () => {
-    const item = createLibraryImageReferenceItem();
+    const item = createLibraryImageReferenceItem({
+      projectName: "Summer look",
+    });
 
     render(
       <LibraryCard
@@ -43,11 +45,12 @@ describe("library card links", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: /view image reference/i }),
+      screen.getByRole("link", { name: /view summer look/i }),
     ).toHaveAttribute("href", `/library/image-reference/${item.id}`);
-    expect(screen.getByAltText("Generated Image Reference")).toHaveAttribute(
+    expect(screen.getByAltText("Generated Summer look")).toHaveAttribute(
       "src",
       item.outputUrl,
     );
+    expect(screen.getByText("Summer look")).toBeInTheDocument();
   });
 });

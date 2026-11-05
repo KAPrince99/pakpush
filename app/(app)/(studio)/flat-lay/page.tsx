@@ -1,5 +1,5 @@
-import { FlatLayWorkspace } from "@/features/flat-lay";
+import { FlatLayWorkspaceLazy } from "@/features/flat-lay/components/flat-lay-workspace-lazy";
 
 export default function FlatLayPage() {
-  return <FlatLayWorkspace />;
+  return <FlatLayWorkspaceLazy />;
 }

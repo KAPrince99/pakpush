@@ -83,6 +83,7 @@ export function toLibraryCampaignItem(
 
 export function toLibraryImageReferenceItem(
   generation: ImageReferenceGeneration,
+  projectName?: string,
 ): LibraryItem | null {
   if (!generation.output_url || !generation.reference_image_url) {
     return null;
@@ -95,11 +96,13 @@ export function toLibraryImageReferenceItem(
     outputUrl: generation.output_url,
     referenceImageUrl: generation.reference_image_url,
     generation: toImageReferenceGenerationView(generation),
+    projectName,
   };
 }
 
 export function toLibraryOnModelItem(
   generation: OnModelGeneration,
+  projectName?: string,
 ): LibraryItem | null {
   if (!generation.output_url) {
     return null;
@@ -111,12 +114,14 @@ export function toLibraryOnModelItem(
     createdAt: generation.created_at,
     outputUrl: generation.output_url,
     generation: toOnModelGenerationView(generation),
+    projectName,
   };
 }
 
 export function toLibraryFlatLayItem(
   generation: FlatLayGeneration,
   batchSize = 1,
+  projectName?: string,
 ): LibraryItem | null {
   if (!generation.output_url) {
     return null;
@@ -129,5 +134,6 @@ export function toLibraryFlatLayItem(
     outputUrl: generation.output_url,
     generation: toFlatLayGenerationView(generation),
     batchSize,
+    projectName,
   };
 }

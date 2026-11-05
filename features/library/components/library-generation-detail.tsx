@@ -1,16 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
-import { CampaignDetailContent } from "@/features/library/components/detail/library-campaign-detail";
 import { LibraryDetailShell } from "@/features/library/components/detail/library-detail-shell";
-import { FlatLayDetailContent } from "@/features/library/components/detail/library-flat-lay-detail";
-import { ImageReferenceDetailContent } from "@/features/library/components/detail/library-image-reference-detail";
-import { ModelDetailContent } from "@/features/library/components/detail/library-model-detail";
-import { OnModelDetailContent } from "@/features/library/components/detail/library-on-model-detail";
-import { ReferenceDetailContent } from "@/features/library/components/detail/library-reference-detail";
-import { TryOnDetailContent } from "@/features/library/components/detail/library-try-on-detail";
+import { LibraryDetailSkeleton } from "@/features/library/components/detail/library-detail-skeleton";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 import { useLibraryItem } from "@/hooks/library/use-library-item";
 
@@ -19,6 +14,64 @@ type LibraryGenerationDetailProps = {
   generationId: string;
   initialItem?: LibraryItem;
 };
+
+const detailLoading = () => <LibraryDetailSkeleton />;
+
+const ModelDetailContent = dynamic(
+  () =>
+    import("@/features/library/components/detail/library-model-detail").then(
+      (mod) => mod.ModelDetailContent,
+    ),
+  { loading: detailLoading },
+);
+
+const ReferenceDetailContent = dynamic(
+  () =>
+    import("@/features/library/components/detail/library-reference-detail").then(
+      (mod) => mod.ReferenceDetailContent,
+    ),
+  { loading: detailLoading },
+);
+
+const CampaignDetailContent = dynamic(
+  () =>
+    import("@/features/library/components/detail/library-campaign-detail").then(
+      (mod) => mod.CampaignDetailContent,
+    ),
+  { loading: detailLoading },
+);
+
+const ImageReferenceDetailContent = dynamic(
+  () =>
+    import(
+      "@/features/library/components/detail/library-image-reference-detail"
+    ).then((mod) => mod.ImageReferenceDetailContent),
+  { loading: detailLoading },
+);
+
+const OnModelDetailContent = dynamic(
+  () =>
+    import("@/features/library/components/detail/library-on-model-detail").then(
+      (mod) => mod.OnModelDetailContent,
+    ),
+  { loading: detailLoading },
+);
+
+const FlatLayDetailContent = dynamic(
+  () =>
+    import("@/features/library/components/detail/library-flat-lay-detail").then(
+      (mod) => mod.FlatLayDetailContent,
+    ),
+  { loading: detailLoading },
+);
+
+const TryOnDetailContent = dynamic(
+  () =>
+    import("@/features/library/components/detail/library-try-on-detail").then(
+      (mod) => mod.TryOnDetailContent,
+    ),
+  { loading: detailLoading },
+);
 
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
@@ -97,14 +150,7 @@ export function LibraryGenerationDetail({
   if (isLoading) {
     return (
       <LibraryDetailShell>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="aspect-[3/4] w-full animate-pulse rounded-2xl bg-hover" />
-          <div className="space-y-4">
-            <div className="h-6 w-2/3 animate-pulse rounded bg-hover" />
-            <div className="h-20 w-full animate-pulse rounded-xl bg-hover" />
-            <div className="h-20 w-full animate-pulse rounded-xl bg-hover" />
-          </div>
-        </div>
+        <LibraryDetailSkeleton />
       </LibraryDetailShell>
     );
   }

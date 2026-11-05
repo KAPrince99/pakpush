@@ -60,6 +60,7 @@ export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
   }
 
   if (item.kind === "on-model") {
+    const title = item.projectName?.trim() || ON_MODEL_LAB_LABEL;
     const modelName = getOptionalGenerationModelName(item.generation);
     const garments = getImageReferenceGarmentSummary(item.generation);
     const details = [ON_MODEL_LAB_LABEL, modelName, garments || null]
@@ -67,15 +68,16 @@ export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
       .join(" \u00b7 ");
 
     return {
-      ariaLabel: `View ${ON_MODEL_LAB_LABEL}`,
-      selectLabel: ON_MODEL_LAB_LABEL,
-      imageAlt: `Generated ${ON_MODEL_LAB_LABEL}`,
-      title: ON_MODEL_LAB_LABEL,
+      ariaLabel: `View ${title}`,
+      selectLabel: title,
+      imageAlt: `Generated ${title}`,
+      title,
       subtitle: `${details}${dateSuffix}`,
     };
   }
 
   if (item.kind === "image-reference") {
+    const title = item.projectName?.trim() || IMAGE_REFERENCE_LAB_LABEL;
     const modelName = getOptionalGenerationModelName(item.generation);
     const garments = getImageReferenceGarmentSummary(item.generation);
     const details = [IMAGE_REFERENCE_LAB_LABEL, modelName, garments || null]
@@ -83,15 +85,16 @@ export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
       .join(" \u00b7 ");
 
     return {
-      ariaLabel: `View ${IMAGE_REFERENCE_LAB_LABEL}`,
-      selectLabel: IMAGE_REFERENCE_LAB_LABEL,
-      imageAlt: `Generated ${IMAGE_REFERENCE_LAB_LABEL}`,
-      title: IMAGE_REFERENCE_LAB_LABEL,
+      ariaLabel: `View ${title}`,
+      selectLabel: title,
+      imageAlt: `Generated ${title}`,
+      title,
       subtitle: `${details}${dateSuffix}`,
     };
   }
 
   if (item.kind === "flat-lay") {
+    const title = item.projectName?.trim() || FLAT_LAY_LAB_LABEL;
     const summary = getFlatLayLibrarySummary(
       item.generation,
       item.batchSize,
@@ -101,10 +104,10 @@ export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
       .join(" \u00b7 ");
 
     return {
-      ariaLabel: `View ${FLAT_LAY_LAB_LABEL}`,
-      selectLabel: FLAT_LAY_LAB_LABEL,
-      imageAlt: `Generated ${FLAT_LAY_LAB_LABEL}`,
-      title: FLAT_LAY_LAB_LABEL,
+      ariaLabel: `View ${title}`,
+      selectLabel: title,
+      imageAlt: `Generated ${title}`,
+      title,
       subtitle: `${details}${dateSuffix}`,
     };
   }

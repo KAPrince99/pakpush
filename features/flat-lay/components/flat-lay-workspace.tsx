@@ -1,3 +1,5 @@
+"use client";
+
 import { FlatLayBackgroundSheet } from "@/features/flat-lay/components/flat-lay-background-sheet";
 import { FlatLayControls } from "@/features/flat-lay/components/flat-lay-controls";
 import { FlatLayResultsCanvas } from "@/features/flat-lay/components/flat-lay-results-canvas";

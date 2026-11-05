@@ -1,3 +1,5 @@
+"use client";
+
 import { OnModelBackgroundSheet } from "@/features/on-model/components/on-model-background-sheet";
 import { OnModelControls } from "@/features/on-model/components/on-model-controls";
 import { OnModelGarmentSheet } from "@/features/on-model/components/on-model-garment-sheet";

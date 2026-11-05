@@ -61,3 +61,32 @@ export async function listCompletedImageReferenceGenerationsForUser(
 
   return data ?? [];
 }
+
+export async function listCompletedImageReferenceGenerationsForProjectIds(
+  userId: string,
+  projectIds: string[],
+): Promise<ImageReferenceGeneration[]> {
+  if (projectIds.length === 0) {
+    return [];
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("image_reference_generations")
+    .select(IMAGE_REFERENCE_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .in("project_id", projectIds)
+    .eq("status", "completed")
+    .not("output_url", "is", null)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    logServerError(
+      error,
+      "imageReferenceGenerationService.listCompletedImageReferenceGenerationsForProjectIds",
+    );
+    throw new AppError("Unable to load your library.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}

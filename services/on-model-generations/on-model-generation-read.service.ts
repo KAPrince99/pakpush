@@ -80,3 +80,32 @@ export async function listCompletedOnModelGenerationsForUser(
 
   return data ?? [];
 }
+
+export async function listCompletedOnModelGenerationsForProjectIds(
+  userId: string,
+  projectIds: string[],
+): Promise<OnModelGeneration[]> {
+  if (projectIds.length === 0) {
+    return [];
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("on_model_generations")
+    .select(ON_MODEL_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .in("project_id", projectIds)
+    .eq("status", "completed")
+    .not("output_url", "is", null)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    logServerError(
+      error,
+      "onModelGenerationService.listCompletedOnModelGenerationsForProjectIds",
+    );
+    throw new AppError("Unable to load your library.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}

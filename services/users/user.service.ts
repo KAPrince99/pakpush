@@ -1,9 +1,9 @@
 import "server-only";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { AppError, logServerError } from "@/lib/errors";
 import { upsertUserSchema, type UpsertUserInput } from "@/schemas/users/user.schema";
 import type { User, UserInsert } from "@/types/user";
 

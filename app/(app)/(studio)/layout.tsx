@@ -1,12 +1,12 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { syncCurrentUser } from "@/services/users/user.service";
+import { requireCurrentUser } from "@/services/users/user.service";
 
 export default async function StudioShellLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await syncCurrentUser();
+  await requireCurrentUser();
 
   return <AppShell>{children}</AppShell>;
 }

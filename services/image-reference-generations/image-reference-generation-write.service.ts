@@ -11,7 +11,7 @@ import {
   nowIso,
 } from "@/services/image-reference-generations/image-reference-generation-shared";
 import { getImageReferenceGenerationById } from "@/services/image-reference-generations/image-reference-generation-read.service";
-import { getProjectById } from "@/services/projects";
+import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
   getGenerationStoragePath,
   removeGenerationObjects,
@@ -191,7 +191,7 @@ export async function markImageReferenceGenerationCompleted(
 ): Promise<ImageReferenceGeneration> {
   const timestamp = nowIso();
 
-  return updateImageReferenceGeneration(generationId, {
+  const generation = await updateImageReferenceGeneration(generationId, {
     status: "completed",
     stage: "saving",
     output_url: outputUrl,
@@ -199,6 +199,12 @@ export async function markImageReferenceGenerationCompleted(
     error_code: null,
     completed_at: timestamp,
   });
+
+  if (generation.project_id) {
+    await touchProjectUpdatedAt(generation.project_id);
+  }
+
+  return generation;
 }
 
 export async function markImageReferenceGenerationFailed(
