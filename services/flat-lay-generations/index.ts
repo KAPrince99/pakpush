@@ -3,6 +3,7 @@ export {
   createFlatLayGeneration,
   deleteFlatLayGeneration,
   getFlatLayGenerationById,
+  listCompletedFlatLayGenerationsForProjectIds,
   listCompletedFlatLayGenerationsForUser,
   listFlatLayGenerationsByBatchId,
   markFlatLayGenerationCompleted,

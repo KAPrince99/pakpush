@@ -1,5 +1,5 @@
-import { OnModelWorkspace } from "@/features/on-model";
+import { OnModelWorkspaceLazy } from "@/features/on-model/components/on-model-workspace-lazy";
 
 export default function OnModelPage() {
-  return <OnModelWorkspace />;
+  return <OnModelWorkspaceLazy />;
 }

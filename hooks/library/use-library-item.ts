@@ -18,6 +18,7 @@ export function useLibraryItem(
     queryFn: () => getLibraryItemQuery(kind, id),
     enabled: isLoaded && isSignedIn && id.length > 0,
     initialData: initialItem,
-    staleTime: initialItem ? 30_000 : 0,
+    // Keep warm when seeded from the Library list or a prior visit.
+    staleTime: 30_000,
   });
 }

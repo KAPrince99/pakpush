@@ -4,12 +4,16 @@ import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import {
   createProjectInputSchema,
+  PROJECT_TOOLS,
   updateProjectNameInputSchema,
   type CreateProjectInput,
+  type ProjectTool,
 } from "@/schemas/projects/project.schema";
 import type { Project, ProjectInsert } from "@/types/project";
 
 const PROJECT_COLUMNS = "id, user_id, tool, name, created_at, updated_at";
+
+const LIBRARY_PROJECT_TOOLS: readonly ProjectTool[] = PROJECT_TOOLS;
 
 function nowIso() {
   return new Date().toISOString();
@@ -64,6 +68,48 @@ export async function getProjectById(
   }
 
   return data;
+}
+
+export async function listProjectsForUser(
+  userId: string,
+  options: {
+    limit: number;
+    offset: number;
+    tools?: readonly ProjectTool[];
+  },
+): Promise<Project[]> {
+  const tools = options.tools ?? LIBRARY_PROJECT_TOOLS;
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_COLUMNS)
+    .eq("user_id", userId)
+    .in("tool", [...tools])
+    .order("updated_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(options.offset, options.offset + options.limit - 1);
+
+  if (error) {
+    logServerError(error, "projectService.listProjectsForUser");
+    throw new AppError("Unable to load projects.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}
+
+/** Bumps activity so Library sorts re-generated projects to the top. */
+export async function touchProjectUpdatedAt(
+  projectId: string,
+): Promise<void> {
+  const supabase = createAdminSupabaseClient();
+  const { error } = await supabase
+    .from("projects")
+    .update({ updated_at: nowIso() })
+    .eq("id", projectId);
+
+  if (error) {
+    logServerError(error, "projectService.touchProjectUpdatedAt");
+  }
 }
 
 export async function updateProjectName(

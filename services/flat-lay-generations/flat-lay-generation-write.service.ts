@@ -8,7 +8,7 @@ import {
   type AttachFlatLayGenerationAssetsInput,
 } from "@/schemas/flat-lay/flat-lay-generation.schema";
 import { listLibraryGenerationsSchema } from "@/schemas/generations/generation.schema";
-import { getProjectById } from "@/services/projects";
+import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
   getGenerationStoragePath,
   removeGenerationObjects,
@@ -112,6 +112,35 @@ export async function listCompletedFlatLayGenerationsForUser(
     logServerError(
       error,
       "flatLayGenerationService.listCompletedFlatLayGenerationsForUser",
+    );
+    throw new AppError("Unable to load your library.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}
+
+export async function listCompletedFlatLayGenerationsForProjectIds(
+  userId: string,
+  projectIds: string[],
+): Promise<FlatLayGeneration[]> {
+  if (projectIds.length === 0) {
+    return [];
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("flat_lay_generations")
+    .select(FLAT_LAY_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .in("project_id", projectIds)
+    .eq("status", "completed")
+    .not("output_url", "is", null)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    logServerError(
+      error,
+      "flatLayGenerationService.listCompletedFlatLayGenerationsForProjectIds",
     );
     throw new AppError("Unable to load your library.", "INTERNAL", 500);
   }
@@ -324,7 +353,7 @@ export async function markFlatLayGenerationCompleted(
 ): Promise<FlatLayGeneration> {
   const timestamp = nowIso();
 
-  return updateGeneration(generationId, {
+  const generation = await updateGeneration(generationId, {
     status: "completed",
     stage: "saving",
     output_url: outputUrl,
@@ -332,6 +361,12 @@ export async function markFlatLayGenerationCompleted(
     error_code: null,
     completed_at: timestamp,
   });
+
+  if (generation.project_id) {
+    await touchProjectUpdatedAt(generation.project_id);
+  }
+
+  return generation;
 }
 
 export async function markFlatLayGenerationFailed(

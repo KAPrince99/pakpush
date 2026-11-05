@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
 import { LibraryEmptyState } from "@/features/library/components/library-empty-state";
@@ -12,16 +13,19 @@ import type { LibraryItem, LibraryItemsPage } from "@/features/library/types";
 import { getLibraryItemKey } from "@/features/library/utils";
 import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
+import { libraryKeys } from "@/lib/query/keys";
 
 export function LibraryView({
   initialPage,
 }: {
   initialPage?: LibraryItemsPage;
 }) {
+  const queryClient = useQueryClient();
   const {
     data,
-    isLoading,
+    isListLoading,
     isError,
+    isSuccess,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -43,6 +47,13 @@ export function LibraryView({
       return true;
     });
   })();
+
+  // Seed detail cache so card → detail often paints from memory.
+  useEffect(() => {
+    for (const item of items) {
+      queryClient.setQueryData(libraryKeys.detail(item.kind, item.id), item);
+    }
+  }, [items, queryClient]);
   const selectedItems = items.filter((item) =>
     selectedKeys.has(getLibraryItemKey(item)),
   );
@@ -134,12 +145,14 @@ export function LibraryView({
           />
         </div>
 
-        {isLoading ? (
+        {isListLoading ? (
           <LibrarySkeleton />
         ) : isError ? (
           <LibraryErrorState onRetry={() => refetch()} />
-        ) : items.length === 0 ? (
+        ) : isSuccess && items.length === 0 ? (
           <LibraryEmptyState />
+        ) : items.length === 0 ? (
+          <LibrarySkeleton />
         ) : (
           <>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

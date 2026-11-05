@@ -5,6 +5,7 @@ export {
 export {
   getOnModelGenerationById,
   getProcessingOnModelGeneration,
+  listCompletedOnModelGenerationsForProjectIds,
   listCompletedOnModelGenerationsForUser,
 } from "@/services/on-model-generations/on-model-generation-read.service";
 export {

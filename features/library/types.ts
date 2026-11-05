@@ -51,6 +51,8 @@ export type LibraryImageReferenceItem = {
   outputUrl: string;
   referenceImageUrl: string;
   generation: ImageReferenceGenerationView;
+  /** From projects.name when listed via the projects-first Library path. */
+  projectName?: string;
 };
 
 export type LibraryOnModelItem = {
@@ -59,6 +61,8 @@ export type LibraryOnModelItem = {
   createdAt: string;
   outputUrl: string;
   generation: OnModelGenerationView;
+  /** From projects.name when listed via the projects-first Library path. */
+  projectName?: string;
 };
 
 export type LibraryFlatLayItem = {
@@ -69,6 +73,8 @@ export type LibraryFlatLayItem = {
   generation: FlatLayGenerationView;
   /** Sibling count for Separate batches; 1 for single/combined. */
   batchSize: number;
+  /** From projects.name when listed via the projects-first Library path. */
+  projectName?: string;
 };
 
 export type LibraryItem =

@@ -1,5 +1,6 @@
 export {
   getImageReferenceGenerationById,
+  listCompletedImageReferenceGenerationsForProjectIds,
   listCompletedImageReferenceGenerationsForUser,
 } from "@/services/image-reference-generations/image-reference-generation-read.service";
 export {

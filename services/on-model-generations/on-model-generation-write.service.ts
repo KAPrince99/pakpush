@@ -17,7 +17,7 @@ import {
   nowIso,
 } from "@/services/on-model-generations/on-model-generation-shared";
 import { getOnModelGenerationById } from "@/services/on-model-generations/on-model-generation-read.service";
-import { getProjectById } from "@/services/projects";
+import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
   getGenerationStoragePath,
   removeGenerationObjects,
@@ -252,7 +252,7 @@ export async function markOnModelGenerationCompleted(
   outputUrl: string,
   outputBackUrl?: string | null,
 ): Promise<OnModelGeneration> {
-  return updateOnModelGeneration(generationId, {
+  const generation = await updateOnModelGeneration(generationId, {
     status: "completed",
     stage: "saving",
     output_url: outputUrl,
@@ -261,6 +261,12 @@ export async function markOnModelGenerationCompleted(
     error_code: null,
     completed_at: nowIso(),
   });
+
+  if (generation.project_id) {
+    await touchProjectUpdatedAt(generation.project_id);
+  }
+
+  return generation;
 }
 
 export async function markOnModelGenerationFailed(

@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LibraryView } from "@/features/library/components/library-view";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
@@ -19,23 +21,52 @@ vi.mock("@/hooks/library/use-delete-library-items", () => ({
 
 const useLibraryItemsMock = vi.mocked(useLibraryItems);
 
+function renderWithQuery(ui: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  );
+}
+
 describe("library view states", () => {
   afterEach(() => {
     cleanup();
   });
 
-  it("shows the empty state when there are no saved looks", () => {
+  it("shows a skeleton while the library list is still loading", () => {
     useLibraryItemsMock.mockReturnValue({
-      data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
-      isLoading: false,
+      data: undefined,
+      isListLoading: true,
       isError: false,
+      isSuccess: false,
       refetch: vi.fn(),
       fetchNextPage: vi.fn(),
       hasNextPage: false,
       isFetchingNextPage: false,
     } as unknown as ReturnType<typeof useLibraryItems>);
 
-    render(<LibraryView />);
+    const { container } = renderWithQuery(<LibraryView />);
+
+    expect(screen.queryByText("No generations yet")).not.toBeInTheDocument();
+    expect(container.querySelector(".animate-pulse")).toBeTruthy();
+  });
+
+  it("shows the empty state when there are no saved looks", () => {
+    useLibraryItemsMock.mockReturnValue({
+      data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
+      isListLoading: false,
+      isError: false,
+      isSuccess: true,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useLibraryItems>);
+
+    renderWithQuery(<LibraryView />);
 
     expect(screen.getByText("No generations yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /go to apps/i })).toHaveAttribute(
@@ -48,15 +79,16 @@ describe("library view states", () => {
     const refetch = vi.fn();
     useLibraryItemsMock.mockReturnValue({
       data: undefined,
-      isLoading: false,
+      isListLoading: false,
       isError: true,
+      isSuccess: false,
       refetch,
       fetchNextPage: vi.fn(),
       hasNextPage: false,
       isFetchingNextPage: false,
     } as unknown as ReturnType<typeof useLibraryItems>);
 
-    render(<LibraryView />);
+    renderWithQuery(<LibraryView />);
 
     expect(screen.getByText(/couldn't load your library/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
