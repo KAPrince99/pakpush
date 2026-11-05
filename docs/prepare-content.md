@@ -1,0 +1,237 @@
+# Prepare Content — Implementation Roadmap
+
+Upgrade the existing publishing flow. Do not rebuild it from scratch.
+
+We go through this plan **phase by phase**.
+
+---
+
+## Existing foundation
+
+Keep the current push sheet and publishing integration.
+
+Current flow:
+
+1. User generates an image in Studio.
+2. User clicks **Post to socials**.
+3. A push sheet opens with:
+   - Generated image
+   - Caption
+   - Connected Buffer channels
+   - Add more channels button
+   - Queue or Schedule option
+4. User selects the publishing option.
+5. User clicks the button and the post is sent to Buffer.
+
+That is the foundation we upgrade.
+
+---
+
+## Scope decision (V1)
+
+Keep V1 focused on **regular image posts** — that is what the existing Buffer integration supports.
+
+Do **not** add Reels, Stories, or video publishing as part of this upgrade.
+
+Complete these six phases before moving on to more advanced features.
+
+---
+
+## Build order
+
+| Order | Feature | Priority |
+| --- | --- | --- |
+| 1 | Improve existing image and caption editing | High |
+| 2 | AI caption generation and alternatives | High |
+| 3 | Platform-specific captions | High |
+| 4 | Platform previews | High |
+| 5 | Save as draft | High |
+| 6 | Connect to existing Queue/Schedule flow | High |
+
+---
+
+## Phase 1 — Improve the existing push sheet
+
+**Goal:** Make the current sheet more useful without changing its basic workflow.
+
+**Implement:**
+
+1. Make the image preview larger and clearer. — Done (larger preview, aspect ratio preserved, skeleton loading, error state)
+2. Allow users to remove or replace the selected image. — Done (Remove image + Add/Choose image via reusable `StudioOutputPicker`; duplicate confirm; no separate Change)
+3. Allow users to edit the caption before publishing. — Done as Phase 1 Step 4 (`StudioPromptInput`, char count, Edited badge; empty captions allowed)
+4. Preserve image and caption edits while using the sheet. — Done as Phase 1 Step 5 (in-session draft lock; latest-publish hydrate does not overwrite user edits; close/reopen persistence is Phase 5)
+5. Update publishing validation. — Done as Phase 1 Step 6 (field-adjacent image/channel/caption/schedule errors; prune stale channels; Queue/Schedule stay disabled until valid)
+6. Add a regenerate caption button. — Moved to Phase 2
+7. Allow users to generate alternative captions. — Moved to Phase 2
+
+**Result:** Users can properly prepare their post instead of simply accepting the default image and caption.
+
+**Status:** Phase 1 Steps 1–6 done; regenerate/alternatives continue in Phase 2; permanent draft save is Phase 5
+
+---
+
+## Phase 2 — Add AI caption generation
+
+**Goal:** Help sellers write better product captions.
+
+**Add:**
+
+- Generate caption
+- Regenerate caption
+- Generate alternative captions
+- Edit caption manually
+- Copy caption
+
+**AI should use:**
+
+- Product name
+- Product description, if available
+- Selected product image
+- Relevant product details already available in Pakpush
+
+**Important:** AI must **not** invent product prices, materials, discounts, or product features.
+
+**Result:** Users can create and edit captions before publishing.
+
+**Status:** Not started
+
+---
+
+## Phase 3 — Add platform-specific captions
+
+**Goal:** Allow users to prepare different captions for different social platforms.
+
+Currently the push sheet has one caption and multiple selected channels.
+
+Upgrade this so that **each selected channel can have its own caption**.
+
+Example:
+
+```
+Prepare your social posts
+Summer handbag launch
+Selected product image
+
+Instagram · Selected
+Introducing our new everyday handbag. Simple, elegant and made to
+complement your style. ✨
+Instagram caption · editable
+
+Facebook · Selected
+Meet your new everyday favourite. Discover a handbag designed to
+fit effortlessly into your day.
+Facebook caption · editable
+
+LinkedIn · Selected
+Introducing our latest handbag collection, bringing together
+thoughtful design and everyday functionality.
+LinkedIn caption · editable
+```
+
+Each platform's caption should be independently editable. Changing Instagram's caption should not change Facebook's caption.
+
+**Result:** One campaign can produce different posts for different platforms.
+
+**Status:** Not started
+
+---
+
+## Phase 4 — Add post previews
+
+**Goal:** Let users see what they are about to publish.
+
+Add a preview for each selected channel.
+
+Users should be able to:
+
+- Switch between channel previews
+- See the selected image
+- See the channel-specific caption
+- Check which account will receive the post
+- Return to editing if something is wrong
+
+Do not try to reproduce every detail of Instagram or Facebook. A clean, approximate preview is enough for V1.
+
+**Result:** Users can review their content before sending it to Buffer.
+
+**Status:** Not started
+
+---
+
+## Phase 5 — Add draft saving
+
+**Goal:** Let users prepare content now and publish later.
+
+Currently the push sheet is primarily designed around immediate publishing or scheduling.
+
+Add a **Save as draft** option.
+
+Users should be able to:
+
+- Save the selected image
+- Save all captions
+- Save selected channels
+- Close the sheet
+- Return later and continue editing
+
+There should also be a place where users can find their prepared drafts.
+
+**Result:** Preparing content and publishing content become separate activities.
+
+**Status:** Not started
+
+---
+
+## Phase 6 — Connect Prepare Content to Schedule
+
+**Goal:** Make the workflow continuous.
+
+Once a user has finished preparing their content, they should be able to:
+
+- Publish now
+- Add to Buffer queue
+- Schedule for a specific date and time
+- Save as draft
+
+Queue and Schedule already exist — do not rebuild them. Extend the existing publishing flow to accept the richer prepared-content data.
+
+**Result:** Everything prepared in the push sheet can move directly into publishing.
+
+**Status:** Not started
+
+---
+
+## Final UI structure (target)
+
+Proposed upgraded push sheet:
+
+```
+Prepare your content
+
+Product image
+Generated from Studio
+Change image · Remove
+
+Caption
+Introducing our latest everyday essential. Designed to complement your style.
+Generate caption · Regenerate · Alternatives
+
+Channels
+Instagram · Connected
+Facebook · Connected
+Add more channels
+
+Review your posts
+Instagram · Preview
+Facebook · Preview
+
+Save as draft
+Queue / Schedule
+Continue to publishing
+```
+
+---
+
+## Recommendation
+
+Complete these six phases before moving on to more advanced features. That gives Pakpush a proper content-preparation workflow without throwing away the publishing work already done.

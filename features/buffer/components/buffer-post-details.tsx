@@ -22,9 +22,11 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
     <>
       <BufferPostClose onClose={onClose} />
       <BufferPostCaption
+        value={sheet.caption}
         disabled={isSubmitting}
+        edited={sheet.captionEdited}
         error={errors.caption?.message}
-        field={form.register("caption")}
+        onChange={sheet.setCaption}
       />
       <input type="hidden" {...form.register("channelId")} />
       <input
@@ -39,7 +41,7 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
         pending={sheet.channelsPending}
         failed={sheet.channelsFailed}
         disabled={isSubmitting}
-        error={errors.channelId?.message}
+        error={sheet.channelError ?? errors.channelId?.message}
         onToggle={sheet.toggleChannel}
         onRefresh={sheet.refreshChannels}
       />
@@ -54,13 +56,6 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
         scheduledAt={scheduledAt}
         modeField={form.register("mode")}
         onSchedule={sheet.openSchedule}
-      />
-      <BufferFieldError
-        message={
-          sheet.imageIsPublic
-            ? undefined
-            : "Buffer needs a public image link. This preview only lives on your computer."
-        }
       />
       <BufferFieldError
         message={sheet.scheduleIsPast ? undefined : errors.scheduledAt?.message}

@@ -1,0 +1,1 @@
+export const BUFFER_CAPTION_MAX_LENGTH = 2200;
