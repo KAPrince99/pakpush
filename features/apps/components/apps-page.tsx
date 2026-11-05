@@ -35,7 +35,7 @@ export function AppsPage() {
   );
 
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:pt-6">
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:none] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:pt-6 [&::-webkit-scrollbar]:hidden">
       <div className="mx-auto max-w-6xl space-y-10">
         <ToolTabs tab={tab} onSelect={selectTab} className={arrivalClass(0)} />
 
