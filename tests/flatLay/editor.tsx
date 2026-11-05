@@ -105,7 +105,7 @@ describe("flat-lay editor", () => {
     expect(useFlatLayStore.getState().backgroundSheetOpen).toBe(true);
   });
 
-  it("shows green checks after upload and background selection", () => {
+  it("shows completion checks after upload and background selection", () => {
     const { rerender } = render(<FlatLaySetupEditor />);
 
     expect(

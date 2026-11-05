@@ -13,9 +13,9 @@
   --border: #d9dadb;
   --hover: #e5e6e6;
   --accent: #1678b8;
-  --link: #e85d04;
-  --link-hover: #d45303;
-  --link-soft: #ffe0c2;
+  --link: #1678b8;
+  --link-hover: #126499;
+  --link-soft: #d7ebf6;
   --warning: #c2a24a;
   color-scheme: light;
 }
@@ -51,9 +51,9 @@
   --border: #383d40;
   --hover: #292d30;
   --accent: #1678b8;
-  --link: #e85d04;
-  --link-hover: #ff8a3d;
-  --link-soft: #ffe0c2;
+  --link: #1678b8;
+  --link-hover: #3d9ad4;
+  --link-soft: #d7ebf6;
   --warning: #c2a24a;
   color-scheme: dark;
 }

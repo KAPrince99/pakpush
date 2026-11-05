@@ -91,7 +91,7 @@ export const StudioProjectHeading = memo(function StudioProjectHeading({
               disabled={isGenerating}
               onClick={toggleInfo}
               className={cn(
-                "inline-flex shrink-0 text-warning",
+                "inline-flex shrink-0 text-link",
                 isGenerating ? "cursor-not-allowed" : "cursor-pointer",
               )}
             >

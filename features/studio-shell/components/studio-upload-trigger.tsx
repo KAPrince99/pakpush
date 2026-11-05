@@ -95,7 +95,7 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
         variant="secondary"
         className={
           ready
-            ? "h-12 w-full justify-center gap-2 rounded-xl border-emerald-600 bg-background text-sm hover:bg-hover"
+            ? "h-12 w-full justify-center gap-2 rounded-xl border-link bg-background text-sm hover:bg-hover"
             : "h-12 w-full justify-center gap-2 rounded-xl bg-background text-sm hover:bg-hover"
         }
         disabled={disabled}
@@ -106,7 +106,7 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
           <Check
             aria-hidden="true"
             strokeWidth={2.5}
-            className="h-4 w-4 text-emerald-600"
+            className="h-4 w-4 text-link"
           />
         ) : null}
       </Button>

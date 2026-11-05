@@ -206,7 +206,7 @@ describe("on-model editor", () => {
     expect(useOnModelStore.getState().selectedModelId).toBeNull();
   });
 
-  it("opens the background sheet and shows a green check after selection", () => {
+  it("opens the background sheet and shows a completion check after selection", () => {
     const { rerender } = render(<OnModelSetupEditor />);
 
     expect(

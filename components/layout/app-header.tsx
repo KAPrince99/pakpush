@@ -1,4 +1,5 @@
 import { UserButton } from "@clerk/nextjs";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { StudioHeaderNav } from "@/components/layout/studio-header-nav";
@@ -17,11 +18,19 @@ export function AppHeader({
   return (
     <header className="shrink-0 border border-border bg-background">
       <div className="flex w-full items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 sm:py-3.5 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-7 lg:px-0">
-        <div className="flex w-28 shrink-0 items-center sm:w-36 lg:w-auto lg:px-7">
+        <div className="flex w-36 shrink-0 items-center sm:w-44 lg:w-auto lg:px-7">
           <Link
             href={APP_ROUTES.apps}
-            className="cursor-pointer text-base font-semibold tracking-tight text-foreground sm:text-lg"
+            className="flex cursor-pointer items-center gap-1 text-base font-semibold tracking-tight text-foreground sm:text-lg"
           >
+            <Image
+              src="/pakpush-mark.png"
+              alt=""
+              width={32}
+              height={30}
+              className="size-8 shrink-0"
+              priority
+            />
             pakpush
           </Link>
         </div>

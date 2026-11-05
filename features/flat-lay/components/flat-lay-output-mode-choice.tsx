@@ -40,7 +40,7 @@ export const FlatLayOutputModeChoice = memo(function FlatLayOutputModeChoice() {
             onClick={() => setOutputMode(option.value)}
             className={cn(
               "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border bg-background text-sm font-medium text-foreground transition-colors hover:bg-hover",
-              selected ? "border-emerald-600" : "border-transparent",
+              selected ? "border-link" : "border-transparent",
             )}
           >
             <span>{option.title}</span>
@@ -48,7 +48,7 @@ export const FlatLayOutputModeChoice = memo(function FlatLayOutputModeChoice() {
               <Check
                 aria-hidden="true"
                 strokeWidth={2.5}
-                className="h-4 w-4 text-emerald-600"
+                className="h-4 w-4 text-link"
               />
             ) : null}
           </button>

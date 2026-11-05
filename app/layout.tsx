@@ -23,7 +23,7 @@ const syne = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "PakPush",
+  title: "pakpush",
   description: "AI-powered virtual try-on for fashion marketing",
 };
 
