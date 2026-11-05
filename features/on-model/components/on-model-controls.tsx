@@ -3,7 +3,6 @@
 import { memo, useMemo } from "react";
 import { OnModelRefineEditor } from "@/features/on-model/components/on-model-refine-editor";
 import { OnModelSetupEditor } from "@/features/on-model/components/on-model-setup-editor";
-import { ON_MODEL_SETUP_HELPER } from "@/features/on-model/constants";
 import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import { StudioEditor } from "@/features/studio-shell/components/studio-editor";
@@ -17,13 +16,6 @@ export const OnModelControls = memo(function OnModelControls() {
     isGenerating,
     startGeneration,
   } = useOnModelStudioGenerate();
-  const helperText = canStart
-    ? hasGeneratedResult
-      ? "Ready to regenerate"
-      : "Ready to generate"
-    : hasGeneratedResult
-      ? "Ready to regenerate"
-      : ON_MODEL_SETUP_HELPER;
   const settings = useMemo(() => <OnModelSetupEditor />, []);
   const refine = useMemo(
     () => <OnModelRefineEditor isGenerating={isGenerating} />,
@@ -37,7 +29,7 @@ export const OnModelControls = memo(function OnModelControls() {
       isGenerating={isGenerating}
       hasGeneratedResult={hasGeneratedResult}
       canStart={canStart}
-      helperText={helperText}
+      helperText=""
       onGenerate={startGeneration}
       settings={settings}
       refine={refine}

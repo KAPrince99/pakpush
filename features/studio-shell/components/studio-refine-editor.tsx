@@ -7,15 +7,15 @@ export const StudioRefineEditor = memo(function StudioRefineEditor({
   id,
   value,
   disabled,
+  label,
   placeholder,
-  hint,
   onChange,
 }: {
   id: string;
   value: string;
   disabled: boolean;
-  placeholder: string;
-  hint?: string;
+  label?: string;
+  placeholder?: string;
   onChange: (value: string) => void;
 }) {
   return (
@@ -23,8 +23,8 @@ export const StudioRefineEditor = memo(function StudioRefineEditor({
       id={id}
       value={value}
       disabled={disabled}
+      label={label}
       placeholder={placeholder}
-      hint={hint}
       onChange={onChange}
     />
   );

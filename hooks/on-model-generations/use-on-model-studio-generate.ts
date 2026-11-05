@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsMutating } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
 import { getOnModelProgressMessage } from "@/features/on-model/constants";
 import { buildOnModelGenerationInput } from "@/features/on-model/generation-input";
@@ -33,6 +33,8 @@ export function useOnModelStudioGenerate() {
   const bottom = useOnModelStore((state) => state.bottom);
   const projectName = useOnModelStore((state) => state.projectName);
   const projectId = useOnModelStore((state) => state.projectId);
+  const generationNote = useOnModelStore((state) => state.generationNote);
+  const backgroundPreset = useOnModelStore((state) => state.backgroundPreset);
   const outputChoice = useOnModelStore((state) => state.outputChoice);
   const resultView = useOnModelStore((state) => state.resultView);
   const activeGenerationId = useOnModelStore(
@@ -44,6 +46,7 @@ export function useOnModelStudioGenerate() {
   const setProjectId = useOnModelStore((state) => state.setProjectId);
   const setEditorPanel = useOnModelStore((state) => state.setEditorPanel);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const wasGeneratingRef = useRef(false);
 
   const createGeneration = useCreateOnModelGeneration();
   const retryGeneration = useRetryOnModelGeneration();
@@ -101,6 +104,19 @@ export function useOnModelStudioGenerate() {
     }
   }
 
+  useEffect(() => {
+    if (isGenerating) {
+      wasGeneratingRef.current = true;
+      return;
+    }
+
+    if (wasGeneratingRef.current && hasGeneratedResult) {
+      setEditorPanel("result");
+    }
+
+    wasGeneratingRef.current = false;
+  }, [hasGeneratedResult, isGenerating, setEditorPanel]);
+
   function startGeneration() {
     if (!canStart) {
       return;
@@ -114,6 +130,8 @@ export function useOnModelStudioGenerate() {
       projectName,
       projectId,
       outputChoice,
+      generationNote,
+      backgroundPreset,
     });
 
     if (!input) {
@@ -121,7 +139,7 @@ export function useOnModelStudioGenerate() {
     }
 
     setStartedAt(Date.now());
-    setEditorPanel("result");
+    setEditorPanel("settings");
     createGeneration.mutate(input, {
       onSuccess: rememberGeneration,
     });
@@ -142,7 +160,7 @@ export function useOnModelStudioGenerate() {
     }
 
     setStartedAt(Date.now());
-    setEditorPanel("result");
+    setEditorPanel("settings");
     retryGeneration.mutate(activeGeneration.id, {
       onSuccess: rememberGeneration,
     });

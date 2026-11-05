@@ -2,48 +2,89 @@ import { z } from "zod";
 import {
   FLAT_LAY_GENERATION_ERROR_CODES,
   FLAT_LAY_GENERATION_STAGES,
+  FLAT_LAY_MAX_PRODUCT_IMAGES,
+  FLAT_LAY_MIN_PRODUCT_IMAGES,
+  FLAT_LAY_OUTPUT_MODES,
   FLAT_LAY_SESSION_TITLE,
 } from "@/features/flat-lay/constants";
 import { GENERATION_STATUSES } from "@/features/generations/constants";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
+import { flatLayMultiProductDetectionSchema } from "@/schemas/flat-lay/product-detection.schema";
 import {
   projectIdSchema,
   projectNameSchema,
 } from "@/schemas/projects/project.schema";
+import {
+  studioBackgroundPresetFieldSchema,
+  studioGenerationNoteSchema,
+} from "@/schemas/studio/generation-options.schema";
 
 export const flatLayGenerationIdSchema = z.string().uuid();
 
-const optionalImageUrl = z.string().url().optional();
+export const flatLayOutputModeSchema = z.enum(FLAT_LAY_OUTPUT_MODES);
 
+export const flatLayBatchIdSchema = z.string().uuid();
+
+const productImageUrlsSchema = z
+  .array(z.string().url())
+  .min(1)
+  .max(FLAT_LAY_MAX_PRODUCT_IMAGES);
+
+/**
+ * Attach ordered product photo URLs.
+ * - single: exactly 1 url
+ * - combined: 2–4 urls
+ * - separate sibling: exactly 1 url + batchId
+ */
 export const attachFlatLayGenerationAssetsSchema = z
   .object({
-    topFrontUrl: z.string().url(),
-    topBackUrl: optionalImageUrl,
-    bottomFrontUrl: optionalImageUrl,
-    bottomBackUrl: optionalImageUrl,
+    productImageUrls: productImageUrlsSchema,
+    outputMode: flatLayOutputModeSchema.default("single"),
+    batchId: flatLayBatchIdSchema.nullable().optional(),
   })
   .superRefine((value, context) => {
-    if (value.topBackUrl && !value.topFrontUrl) {
+    const count = value.productImageUrls.length;
+
+    if (value.outputMode === "single" && count !== 1) {
       context.addIssue({
         code: "custom",
-        path: ["topBackUrl"],
-        message: "A top back requires a top front.",
+        path: ["productImageUrls"],
+        message: "Single output needs exactly one product photo.",
       });
     }
 
-    if (value.bottomBackUrl && !value.bottomFrontUrl) {
+    if (
+      value.outputMode === "combined" &&
+      count < FLAT_LAY_MIN_PRODUCT_IMAGES
+    ) {
       context.addIssue({
         code: "custom",
-        path: ["bottomBackUrl"],
-        message: "A bottom back requires a bottom front.",
+        path: ["productImageUrls"],
+        message: "Combined output needs at least two product photos.",
       });
     }
 
-    if (value.bottomFrontUrl && !value.topFrontUrl) {
+    if (value.outputMode === "separate" && count !== 1) {
       context.addIssue({
         code: "custom",
-        path: ["topFrontUrl"],
-        message: "A product image is required.",
+        path: ["productImageUrls"],
+        message: "Each separate Flat Lay job needs exactly one product photo.",
+      });
+    }
+
+    if (value.outputMode === "separate" && !value.batchId) {
+      context.addIssue({
+        code: "custom",
+        path: ["batchId"],
+        message: "Separate Flat Lay jobs need a batch id.",
+      });
+    }
+
+    if (value.outputMode !== "separate" && value.batchId != null) {
+      context.addIssue({
+        code: "custom",
+        path: ["batchId"],
+        message: "Only separate Flat Lay jobs may set a batch id.",
       });
     }
   });
@@ -63,29 +104,61 @@ export const markFlatLayGenerationFailedSchema = z.object({
   errorCode: z.enum(FLAT_LAY_GENERATION_ERROR_CODES),
 });
 
+/**
+ * Create from an ordered list of product photos (1–4).
+ * One file → single. Two or more → outputMode must be separate or combined.
+ * batchId is optional for separate (server generates when omitted).
+ */
 export const createFlatLayGenerationActionInputSchema = z
   .object({
-    topFrontFile: modelUploadSchema,
-    topBackFile: modelUploadSchema.optional(),
-    bottomFrontFile: modelUploadSchema.optional(),
-    bottomBackFile: modelUploadSchema.optional(),
+    productFiles: z
+      .array(modelUploadSchema)
+      .min(1)
+      .max(FLAT_LAY_MAX_PRODUCT_IMAGES),
+    outputMode: flatLayOutputModeSchema.default("single"),
+    batchId: flatLayBatchIdSchema.nullable().optional(),
+    /** Optional pre-detect result; otherwise server detects for 2+ photos. */
+    multiDetection: flatLayMultiProductDetectionSchema.optional(),
     projectName: projectNameSchema.default(FLAT_LAY_SESSION_TITLE),
     projectId: projectIdSchema.optional(),
+    generationNote: studioGenerationNoteSchema,
+    backgroundPreset: studioBackgroundPresetFieldSchema,
   })
   .superRefine((value, context) => {
-    if (value.topBackFile && !value.topFrontFile) {
+    const count = value.productFiles.length;
+
+    if (count === 1 && value.outputMode !== "single") {
       context.addIssue({
         code: "custom",
-        path: ["topBackFile"],
-        message: "A top back requires a top front.",
+        path: ["outputMode"],
+        message: "One product photo always uses single output.",
       });
     }
 
-    if (value.bottomBackFile && !value.bottomFrontFile) {
+    if (count >= FLAT_LAY_MIN_PRODUCT_IMAGES && value.outputMode === "single") {
       context.addIssue({
         code: "custom",
-        path: ["bottomBackFile"],
-        message: "A bottom back requires a bottom front.",
+        path: ["outputMode"],
+        message: "Choose separate or combined when uploading multiple photos.",
+      });
+    }
+
+    if (
+      value.multiDetection &&
+      value.multiDetection.products.length !== count
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["multiDetection"],
+        message: "Detection must match the number of product photos.",
+      });
+    }
+
+    if (value.outputMode !== "separate" && value.batchId != null) {
+      context.addIssue({
+        code: "custom",
+        path: ["batchId"],
+        message: "Only separate Flat Lay jobs may set a batch id.",
       });
     }
   });

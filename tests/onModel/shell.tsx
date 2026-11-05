@@ -76,7 +76,7 @@ describe("on-model studio shell", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Top front" }));
-    expect(useOnModelStore.getState().settingsSection).toBe("top");
+    expect(useOnModelStore.getState().garmentSheetKind).toBe("top");
 
     fireEvent.click(screen.getByRole("button", { name: "New project" }));
 

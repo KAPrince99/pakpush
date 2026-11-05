@@ -4,6 +4,7 @@ import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
 import {
   formatGenerationDate,
   getCampaignProductName,
+  getFlatLayLibrarySummary,
   getGenerationModelName,
   getGenerationProductName,
   getImageReferenceGarmentSummary,
@@ -91,8 +92,11 @@ export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
   }
 
   if (item.kind === "flat-lay") {
-    const garments = getImageReferenceGarmentSummary(item.generation);
-    const details = [FLAT_LAY_LAB_LABEL, garments || null]
+    const summary = getFlatLayLibrarySummary(
+      item.generation,
+      item.batchSize,
+    );
+    const details = [FLAT_LAY_LAB_LABEL, summary || null]
       .filter(Boolean)
       .join(" \u00b7 ");
 

@@ -51,6 +51,8 @@ export const flatLayGenerationKeys = {
   all: ["flat-lay-generations"] as const,
   detail: (generationId: string) =>
     [...flatLayGenerationKeys.all, "detail", generationId] as const,
+  batch: (batchId: string) =>
+    [...flatLayGenerationKeys.all, "batch", batchId] as const,
 };
 
 export const libraryKeys = {

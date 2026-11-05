@@ -1,12 +1,19 @@
 import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
+import { StudioHeaderNav } from "@/components/layout/studio-header-nav";
 import { ToolSearchInput } from "@/features/apps/components/tool-search-input";
 import { ToolSearchInputFallback } from "@/features/apps/components/tool-search-input-fallback";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 
-export function AppHeader() {
+export type AppHeaderVariant = "search" | "studio";
+
+export function AppHeader({
+  variant = "search",
+}: {
+  variant?: AppHeaderVariant;
+}) {
   return (
     <header className="shrink-0 border border-border bg-background">
       <div className="flex w-full items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 sm:py-3.5 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-7 lg:px-0">
@@ -21,9 +28,13 @@ export function AppHeader() {
 
         <div className="contents lg:flex lg:min-w-0 lg:px-[calc(2rem+1px)]">
           <div className="contents lg:mx-auto lg:flex lg:w-full lg:max-w-6xl lg:items-center lg:justify-between lg:gap-6">
-            <Suspense fallback={<ToolSearchInputFallback />}>
-              <ToolSearchInput />
-            </Suspense>
+            {variant === "studio" ? (
+              <StudioHeaderNav />
+            ) : (
+              <Suspense fallback={<ToolSearchInputFallback />}>
+                <ToolSearchInput />
+              </Suspense>
+            )}
 
             <div className="flex w-28 shrink-0 items-center justify-end gap-1.5 sm:w-36 sm:gap-2 lg:w-auto">
               <UserButton />

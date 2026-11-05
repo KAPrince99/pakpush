@@ -11,6 +11,7 @@ import {
   projectIdSchema,
   projectNameSchema,
 } from "@/schemas/projects/project.schema";
+import { studioGenerationNoteSchema } from "@/schemas/studio/generation-options.schema";
 
 export const imageReferenceGenerationIdSchema = z.string().uuid();
 
@@ -129,6 +130,7 @@ export const createImageReferenceGenerationActionInputSchema = z
     modelFile: modelUploadSchema.optional(),
     projectName: projectNameSchema.default(IMAGE_REFERENCE_SESSION_TITLE),
     projectId: projectIdSchema.optional(),
+    generationNote: studioGenerationNoteSchema,
     ...garmentFiles,
   })
   .superRefine((value, context) => {

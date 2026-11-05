@@ -21,7 +21,6 @@ export const OnModelModelPanel = memo(function OnModelModelPanel() {
 
   return (
     <StudioModelPanel
-      helperText="Required. This person wears the clothes."
       models={onModelModels}
       selectedModelId={selectedModelId}
       hasUpload={Boolean(uploadedModel)}

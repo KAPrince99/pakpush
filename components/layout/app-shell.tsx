@@ -18,7 +18,7 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="flex h-full flex-col overflow-hidden gap-5 bg-surface p-5 sm:gap-6 sm:p-6 lg:gap-7 lg:p-8">
-      <AppHeader />
+      <AppHeader variant={sidebar ? "search" : "studio"} />
       <div className="flex min-h-0 flex-1 gap-5 sm:gap-6 lg:gap-7">
         {sidebar ? <AppSidebar /> : null}
         <div

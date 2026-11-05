@@ -20,8 +20,6 @@ export const ImageReferenceRefineEditor = memo(
         id="image-reference-change-prompt"
         value={changePrompt}
         disabled={isGenerating}
-        placeholder="e.g. warmer light, use the back of the top…"
-        hint="Scene stays locked unless you ask otherwise."
         onChange={setChangePrompt}
       />
     );

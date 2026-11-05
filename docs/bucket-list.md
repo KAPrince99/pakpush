@@ -8,11 +8,11 @@ Feature write-ups: [On-Model](on-model-feature.md) · [Flat Lay](flat-lay-featur
 
 ## Flat Lay V2
 
-Core V2 (any product + detection + category prompts + native 4:5 + single-upload UI) is implemented. End-to-end feature write-up: [flat-lay-feature.md](flat-lay-feature.md). Manual QA: [flat-lay-v2-qa.md](flat-lay-v2-qa.md).
+Core V2 (any product + detection + category prompts + native 4:5) and multi-product Flat Lay (1–4 uploads, Separate / Combined, library batch cards) are implemented. End-to-end feature write-up: [flat-lay-feature.md](flat-lay-feature.md). Manual QA: [flat-lay-v2-qa.md](flat-lay-v2-qa.md).
 
 ### Still later
 
-1. **Multi-garment / outfit flat lays** — top+bottom set or coordinated outputs in one job.
-2. **Front + back in one run** — generate front and back packshots together; show both in studio; post either/both.
-3. **Manual category override** — let the user correct a wrong auto-detection before generate.
-4. **Extra studio polish** — richer progress, empty states, refine wiring for Flat Lay change prompts.
+1. **Front + back in one run** — capture both product faces in a single Flat Lay job.
+
+2. **Manual category override** — let the user correct a wrong auto-detection before generate.
+3. **Extra studio polish** — richer progress, empty states, refine wiring for Flat Lay change prompts.

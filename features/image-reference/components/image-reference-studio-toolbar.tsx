@@ -9,15 +9,12 @@ import { useImageReferenceStudioGenerate } from "@/hooks/image-reference-generat
 
 export const ImageReferenceStudioToolbar = memo(
   function ImageReferenceStudioToolbar() {
-    const view = useImageReferenceStore((state) => state.view);
-    const setView = useImageReferenceStore((state) => state.setView);
     const resetSession = useImageReferenceStore((state) => state.resetSession);
     const { isGenerating, resultUrl } = useImageReferenceStudioGenerate();
 
     return (
       <StudioToolbar
-        view={view}
-        onViewChange={setView}
+        showViewTabs={false}
         isGenerating={isGenerating}
         onNewProject={resetSession}
         resultUrl={resultUrl}

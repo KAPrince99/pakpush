@@ -32,29 +32,30 @@ export const ImageReferenceSessionItems = memo(
     const clearGarmentBack = useImageReferenceStore(
       (state) => state.clearGarmentBack,
     );
-    const setView = useImageReferenceStore((state) => state.setView);
-    const setEditorPanel = useImageReferenceStore(
-      (state) => state.setEditorPanel,
-    );
     const editSettingsSection = useImageReferenceStore(
       (state) => state.editSettingsSection,
+    );
+    const openModelSheet = useImageReferenceStore(
+      (state) => state.openModelSheet,
+    );
+    const openGarmentSheet = useImageReferenceStore(
+      (state) => state.openGarmentSheet,
     );
     const { hasGeneratedResult, isGenerating } =
       useImageReferenceStudioGenerate();
     const showEdit = hasGeneratedResult;
     const editPhoto = useCallback(() => {
-      setView("studio");
-      setEditorPanel("settings");
-    }, [setEditorPanel, setView]);
+      editSettingsSection("reference");
+    }, [editSettingsSection]);
     const editModel = useCallback(() => {
-      editSettingsSection("model");
-    }, [editSettingsSection]);
+      openModelSheet();
+    }, [openModelSheet]);
     const editTop = useCallback(() => {
-      editSettingsSection("top");
-    }, [editSettingsSection]);
+      openGarmentSheet("top");
+    }, [openGarmentSheet]);
     const editBottom = useCallback(() => {
-      editSettingsSection("bottom");
-    }, [editSettingsSection]);
+      openGarmentSheet("bottom");
+    }, [openGarmentSheet]);
     const clearTopFront = useCallback(() => {
       clearGarmentFront("top");
     }, [clearGarmentFront]);

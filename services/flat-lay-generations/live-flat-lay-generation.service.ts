@@ -1,7 +1,9 @@
 import "server-only";
 
-import { buildFlatLayRequestFromGeneration } from "@/lib/ai/flat-lay/prompts";
+import { hasSavedFlatLayDetection } from "@/lib/ai/flat-lay/detection-from-generation";
 import { detectFlatLayProduct } from "@/lib/ai/flat-lay/detect-product";
+import { detectFlatLayProducts } from "@/lib/ai/flat-lay/detect-products";
+import { buildFlatLayRequestFromGeneration } from "@/lib/ai/flat-lay/prompts";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
 import type { ImageInput } from "@/lib/ai/image-generation/types";
 import { AppError, logServerError } from "@/lib/errors";
@@ -14,6 +16,7 @@ import {
   markFlatLayGenerationGenerating,
   markFlatLayGenerationSaving,
   saveFlatLayGenerationDetection,
+  saveFlatLayGenerationMultiDetection,
 } from "@/services/flat-lay-generations/flat-lay-generation-write.service";
 import { uploadGenerationOutput } from "@/services/storage";
 import type {
@@ -125,7 +128,11 @@ export async function processLiveFlatLayGeneration(
     );
   }
 
-  if (!generation.top_front_url) {
+  const productUrls =
+    generation.product_image_urls?.filter((url) => Boolean(url?.trim())) ?? [];
+  const primaryUrl = productUrls[0] ?? generation.top_front_url;
+
+  if (!primaryUrl) {
     return failJob(
       generation.id,
       new Error("Missing product image."),
@@ -135,17 +142,34 @@ export async function processLiveFlatLayGeneration(
     );
   }
 
-  try {
-    const detection = await detectFlatLayProduct(generation.top_front_url);
-    generation = await saveFlatLayGenerationDetection(generation.id, detection);
-  } catch (error) {
-    return failJob(
-      generation.id,
-      error,
-      "detection",
-      "Unable to identify the product.",
-      "liveFlatLayGenerationService.detectProduct",
-    );
+  // Pre-saved single or multi detection skips vision.
+  if (!hasSavedFlatLayDetection(generation)) {
+    try {
+      if (
+        generation.output_mode === "combined" &&
+        productUrls.length >= 2
+      ) {
+        const multi = await detectFlatLayProducts(productUrls);
+        generation = await saveFlatLayGenerationMultiDetection(
+          generation.id,
+          multi,
+        );
+      } else {
+        const detection = await detectFlatLayProduct(primaryUrl);
+        generation = await saveFlatLayGenerationDetection(
+          generation.id,
+          detection,
+        );
+      }
+    } catch (error) {
+      return failJob(
+        generation.id,
+        error,
+        "detection",
+        "Unable to identify the product.",
+        "liveFlatLayGenerationService.detectProduct",
+      );
+    }
   }
 
   try {

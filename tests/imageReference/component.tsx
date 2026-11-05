@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageReferenceControls } from "@/features/image-reference/components/image-reference-controls";
+import { ImageReferenceGarmentSheet } from "@/features/image-reference/components/image-reference-garment-sheet";
 import { ImageReferenceModelCard } from "@/features/image-reference/components/image-reference-model-card";
+import { ImageReferenceModelSheet } from "@/features/image-reference/components/image-reference-model-sheet";
 import { MODEL_CATALOG } from "@/features/models/catalog";
 import { ImageReferenceSetupEditor } from "@/features/image-reference/components/image-reference-setup-editor";
 import { ImageReferenceWorkspace } from "@/features/image-reference/components/image-reference-workspace";
@@ -26,7 +28,7 @@ function readyToGenerate() {
   store.setGarmentFront("top", createUploadedGarment("top.jpg", true));
 }
 
-describe("image reference studio tabs", () => {
+describe("image reference studio layout", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
@@ -36,32 +38,27 @@ describe("image reference studio tabs", () => {
     cleanup();
   });
 
-  it("starts on Studio and can switch to Results", () => {
-    render(<ImageReferenceStudioToolbar />);
-
-    const studio = screen.getByRole("tab", { name: /studio/i });
-    const results = screen.getByRole("tab", { name: /results/i });
-
-    expect(studio).toHaveAttribute("aria-selected", "true");
-    expect(results).toHaveAttribute("aria-selected", "false");
-
-    fireEvent.click(results);
-
-    expect(results).toHaveAttribute("aria-selected", "true");
-    expect(studio).toHaveAttribute("aria-selected", "false");
-    expect(useImageReferenceStore.getState().view).toBe("results");
-  });
-
-  it("shows the photo canvas in Studio and the empty results pane in Results", () => {
+  it("hides Studio/Results tabs and keeps the center for results only", () => {
     render(<ImageReferenceWorkspace />);
 
-    expect(screen.getByText("Upload reference")).toBeInTheDocument();
-    expect(screen.queryByText("No result yet")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("tab", { name: /results/i }));
-
+    expect(screen.queryByRole("tablist", { name: "Studio views" })).toBeNull();
     expect(screen.getByText("No result yet")).toBeInTheDocument();
-    expect(screen.queryByText("Upload reference")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Upload Reference" }),
+    ).toBeInTheDocument();
+  });
+
+  it("puts Upload Reference first in the editor", () => {
+    render(<ImageReferenceSetupEditor />);
+
+    const uploadReference = screen.getByRole("button", {
+      name: "Upload Reference",
+    });
+    const topGarment = screen.getByRole("button", { name: "Top garment" });
+    expect(
+      uploadReference.compareDocumentPosition(topGarment) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 
@@ -81,7 +78,7 @@ describe("ImageReferenceControls", () => {
 
     expect(generate()).toBeDisabled();
     expect(
-      screen.getByText("Add a photo and a top or bottom."),
+      screen.getByRole("button", { name: "Upload Reference" }),
     ).toBeInTheDocument();
 
     act(() => {
@@ -89,7 +86,6 @@ describe("ImageReferenceControls", () => {
     });
 
     expect(generate()).toBeEnabled();
-    expect(screen.getByText("Ready to generate")).toBeInTheDocument();
   });
 });
 
@@ -242,76 +238,52 @@ describe("ImageReferenceSessionItems", () => {
       <>
         <ImageReferenceSessionItems />
         <ImageReferenceSetupEditor />
+        <ImageReferenceModelSheet />
+        <ImageReferenceGarmentSheet />
       </>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Photo" }));
-    expect(useImageReferenceStore.getState().view).toBe("studio");
     expect(useImageReferenceStore.getState().editorPanel).toBe("settings");
-    expect(useImageReferenceStore.getState().settingsSection).toBeNull();
-    expect(screen.getByRole("button", { name: "Edit Model" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Clear Model" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Models" })).toBeInTheDocument();
-    expect(screen.getByText("Top")).toBeInTheDocument();
-    expect(screen.getByText("Bottom")).toBeInTheDocument();
-
-    act(() => {
-      useImageReferenceStore.setState({ editorPanel: "result" });
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Edit Model" }));
-    expect(useImageReferenceStore.getState().view).toBe("results");
-    expect(useImageReferenceStore.getState().settingsSection).toBe("model");
+    expect(useImageReferenceStore.getState().settingsSection).toBe("reference");
     expect(scrollIntoView).toHaveBeenCalled();
     expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
       "id",
-      "image-reference-editor-model",
+      "image-reference-editor-reference",
     );
-    expect(screen.getByRole("button", { name: "Models" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByText("Top")).toBeInTheDocument();
-    expect(screen.getByText("Bottom")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Model" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear Model" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Choose model" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Top garment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Bottom garment" }),
+    ).toBeInTheDocument();
 
-    act(() => {
-      useImageReferenceStore.setState({ editorPanel: "result" });
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Model" }));
+    expect(useImageReferenceStore.getState().modelSheetOpen).toBe(true);
+    expect(
+      screen.getByRole("dialog", { name: "Choose model" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(useImageReferenceStore.getState().modelSheetOpen).toBe(false);
+
     fireEvent.click(screen.getByRole("button", { name: "Edit Top front" }));
-    expect(useImageReferenceStore.getState().view).toBe("results");
-    expect(useImageReferenceStore.getState().settingsSection).toBe("top");
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "image-reference-editor-top",
-    );
+    expect(useImageReferenceStore.getState().garmentSheetKind).toBe("top");
+    expect(
+      screen.getByRole("dialog", { name: "Top garment" }),
+    ).toBeInTheDocument();
 
-    act(() => {
-      useImageReferenceStore.setState({ editorPanel: "result" });
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Edit Top back" }));
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "image-reference-editor-top",
-    );
-
-    act(() => {
-      useImageReferenceStore.setState({ editorPanel: "result" });
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Edit Bottom front" }));
-    expect(useImageReferenceStore.getState().view).toBe("results");
-    expect(useImageReferenceStore.getState().settingsSection).toBe("bottom");
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "image-reference-editor-bottom",
-    );
-
-    act(() => {
-      useImageReferenceStore.setState({ editorPanel: "result" });
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit Bottom back" }));
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "image-reference-editor-bottom",
-    );
+    expect(useImageReferenceStore.getState().garmentSheetKind).toBe("bottom");
+    expect(
+      screen.getByRole("dialog", { name: "Bottom garment" }),
+    ).toBeInTheDocument();
 
     scrollIntoView.mockRestore();
   });

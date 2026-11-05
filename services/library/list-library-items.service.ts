@@ -10,6 +10,7 @@ import { listCompletedFlatLayGenerationsForUser } from "@/services/flat-lay-gene
 import { listCompletedImageReferenceGenerationsForUser } from "@/services/image-reference-generations";
 import { listCompletedOnModelGenerationsForUser } from "@/services/on-model-generations";
 import { listCompletedReferenceGenerationsForUser } from "@/services/reference-generations/reference-generation.service";
+import { groupFlatLayGenerationsForLibrary } from "@/services/library/group-flat-lay-library-rows";
 import {
   toLibraryCampaignItem,
   toLibraryFlatLayItem,
@@ -19,6 +20,9 @@ import {
   toLibraryReferenceItem,
   toLibraryTryOnItem,
 } from "@/services/library/library-item-view";
+
+/** Separate batches are at most 4 siblings; over-fetch so grouping still fills top-K. */
+const FLAT_LAY_BATCH_MAX_SIZE = 4;
 
 /** Matches schema max for public library list endpoints. */
 const SOURCE_PAGE_SIZE = 50;
@@ -132,7 +136,7 @@ export async function listLibraryItemsForUser(
       ),
     ),
     loadLibrarySource("flatLay", () =>
-      collectOffsetPages(take, (pageLimit, pageOffset) =>
+      collectOffsetPages(take * FLAT_LAY_BATCH_MAX_SIZE, (pageLimit, pageOffset) =>
         listCompletedFlatLayGenerationsForUser(userId, {
           limit: pageLimit,
           offset: pageOffset,
@@ -141,6 +145,19 @@ export async function listLibraryItemsForUser(
     ),
   ]);
 
+  // Sort before slice so page N's top-K flat-lay set is a prefix of page N+1's
+  // (unsorted group output put Separate batches last and caused cross-page dupes).
+  const flatLayItems = groupFlatLayGenerationsForLibrary(flatLayRows)
+    .map(({ generation, batchSize }) =>
+      toLibraryFlatLayItem(generation, batchSize),
+    )
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+    .slice(0, take);
+
   const merged = [
     ...tryOnRows.map(toLibraryTryOnItem),
     ...modelRows.map(toLibraryModelItem),
@@ -148,7 +165,7 @@ export async function listLibraryItemsForUser(
     ...campaignRows.map(toLibraryCampaignItem),
     ...imageReferenceRows.map(toLibraryImageReferenceItem),
     ...onModelRows.map(toLibraryOnModelItem),
-    ...flatLayRows.map(toLibraryFlatLayItem),
+    ...flatLayItems,
   ]
     .filter((item): item is LibraryItem => item !== null)
     .sort(

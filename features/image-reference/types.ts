@@ -12,4 +12,6 @@ export type UploadedGarment = StudioGarmentPhoto;
 export type GarmentKind = StudioGarmentKind;
 export type GarmentViews = StudioGarmentViews;
 export type ImageReferenceEditorPanel = StudioEditorPanel;
-export type ImageReferenceSettingsSection = StudioSettingsSection;
+export type ImageReferenceSettingsSection =
+  | StudioSettingsSection
+  | "reference";

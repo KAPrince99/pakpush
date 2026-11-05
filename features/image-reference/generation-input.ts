@@ -20,6 +20,7 @@ export function buildImageReferenceGenerationInput(input: {
   bottom: GarmentViews;
   projectName: string;
   projectId: string | null;
+  generationNote: string;
 }): CreateImageReferenceGenerationActionInput | null {
   if (!input.reference) {
     return null;
@@ -29,6 +30,7 @@ export function buildImageReferenceGenerationInput(input: {
     return null;
   }
 
+  const note = input.generationNote.trim();
   const garmentFiles = {
     ...(input.top.front?.confirmed
       ? { topFrontFile: input.top.front.file }
@@ -45,6 +47,7 @@ export function buildImageReferenceGenerationInput(input: {
   };
   const project = {
     projectName: input.projectName.trim() || IMAGE_REFERENCE_SESSION_TITLE,
+    ...(note ? { generationNote: note } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
   };
 

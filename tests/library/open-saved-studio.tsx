@@ -8,6 +8,7 @@ import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import { useOpenFlatLay } from "@/hooks/flat-lay-generations/use-open-flat-lay";
 import { useOpenImageReference } from "@/hooks/image-reference-generations/use-open-image-reference";
 import { useOpenOnModel } from "@/hooks/on-model-generations/use-open-on-model";
+import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 import {
   createLibraryFlatLayItem,
   createLibraryImageReferenceItem,
@@ -16,6 +17,9 @@ import {
 
 const push = vi.hoisted(() => vi.fn());
 const getProjectNameQuery = vi.hoisted(() => vi.fn(async () => "Studio look"));
+const listFlatLayGenerationsByBatchQuery = vi.hoisted(() =>
+  vi.fn(async (): Promise<FlatLayGenerationView[]> => []),
+);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
@@ -24,6 +28,13 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/queries/projects/get-project-name", () => ({
   getProjectNameQuery,
 }));
+
+vi.mock(
+  "@/server/queries/flat-lay-generations/list-flat-lay-generations-by-batch",
+  () => ({
+    listFlatLayGenerationsByBatchQuery,
+  }),
+);
 
 const imageReferenceItem = createLibraryImageReferenceItem();
 const onModelItem = createLibraryOnModelItem();
@@ -42,6 +53,8 @@ describe("open a saved studio", () => {
     push.mockReset();
     getProjectNameQuery.mockReset();
     getProjectNameQuery.mockResolvedValue("Studio look");
+    listFlatLayGenerationsByBatchQuery.mockReset();
+    listFlatLayGenerationsByBatchQuery.mockResolvedValue([]);
     useImageReferenceStore.getState().resetSession();
     useOnModelStore.getState().resetSession();
     useFlatLayStore.getState().resetSession();
@@ -125,15 +138,63 @@ describe("open a saved studio", () => {
     const studio = useFlatLayStore.getState();
 
     expect(push).toHaveBeenCalledWith("/flat-lay");
-    expect(studio.top.front?.previewUrl).toBe(
+    expect(studio.productPhotos).toHaveLength(1);
+    expect(studio.productPhotos[0]?.previewUrl).toBe(
       "https://cdn.example.com/top-front.jpg",
     );
-    expect(studio.top.front?.confirmed).toBe(true);
-    expect(studio.top.back?.previewUrl).toBe(
-      "https://cdn.example.com/top-back.jpg",
-    );
-    expect(studio.bottom.front).toBeNull();
+    expect(studio.productPhotos[0]?.confirmed).toBe(true);
+    expect(studio.outputMode).toBe("single");
     expect(studio.projectName).toBe("Studio look");
     expect(studio.activeGenerationId).toBe(flatLayItem.generation.id);
+    expect(studio.activeBatchId).toBeNull();
+  });
+
+  it("opens a Separate Flat Lay batch with all product photos", async () => {
+    const batchId = "c23bc8cc-d878-43ec-8b1f-d7c137f9a856";
+    const siblingA = createLibraryFlatLayItem({
+      id: "d23bc8cc-d878-43ec-8b1f-d7c137f9a856",
+      generation: {
+        ...createLibraryFlatLayItem().generation,
+        id: "d23bc8cc-d878-43ec-8b1f-d7c137f9a856",
+        outputMode: "separate",
+        batchId,
+        productImageUrls: ["https://cdn.example.com/p1.jpg"],
+        topFrontUrl: "https://cdn.example.com/p1.jpg",
+        topBackUrl: null,
+        outputUrl: "https://cdn.example.com/out-1.jpg",
+      },
+      batchSize: 2,
+    });
+    const siblingB = {
+      ...siblingA.generation,
+      id: "e23bc8cc-d878-43ec-8b1f-d7c137f9a856",
+      productImageUrls: ["https://cdn.example.com/p2.jpg"],
+      topFrontUrl: "https://cdn.example.com/p2.jpg",
+      outputUrl: "https://cdn.example.com/out-2.jpg",
+    };
+
+    listFlatLayGenerationsByBatchQuery.mockResolvedValue([
+      siblingA.generation,
+      siblingB,
+    ]);
+
+    const { result } = renderHook(() => useOpenFlatLay(), {
+      wrapper: QueryWrapper,
+    });
+
+    await act(async () => {
+      await result.current.openFlatLay(siblingA.generation);
+    });
+
+    const studio = useFlatLayStore.getState();
+
+    expect(listFlatLayGenerationsByBatchQuery).toHaveBeenCalledWith(batchId);
+    expect(studio.productPhotos).toHaveLength(2);
+    expect(studio.productPhotos.map((photo) => photo.previewUrl)).toEqual([
+      "https://cdn.example.com/p1.jpg",
+      "https://cdn.example.com/p2.jpg",
+    ]);
+    expect(studio.outputMode).toBe("separate");
+    expect(studio.activeBatchId).toBe(batchId);
   });
 });

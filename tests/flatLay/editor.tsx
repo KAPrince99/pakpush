@@ -3,14 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FlatLayControls } from "@/features/flat-lay/components/flat-lay-controls";
 import { FlatLaySetupEditor } from "@/features/flat-lay/components/flat-lay-setup-editor";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
-import {
-  createImageFile,
-  createUploadedGarment,
-} from "@/tests/imageReference/helpers/fixtures";
+import type { FlatLayProductPhoto } from "@/features/flat-lay/types";
+import { createImageFile, createUploadedPhoto } from "@/tests/imageReference/helpers/fixtures";
 import {
   resetMockFlatLayStudioGenerate,
   setMockFlatLayStudioGenerate,
 } from "@/tests/flatLay/helpers/generateHook";
+
+function createProductPhoto(name = "product.jpg"): FlatLayProductPhoto {
+  return {
+    ...createUploadedPhoto(name),
+    id: crypto.randomUUID(),
+    confirmed: true,
+  };
+}
 
 describe("flat-lay editor", () => {
   beforeEach(() => {
@@ -31,31 +37,30 @@ describe("flat-lay editor", () => {
 
     expect(generate()).toBeDisabled();
     expect(
-      screen.getByText("Upload a product photo to generate a studio shot."),
+      screen.getByRole("button", { name: "Upload Images" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Turn your product photos into professional product images.",
-      ),
+      screen.getByRole("button", { name: "Select Background" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Bottom")).toBeNull();
     expect(screen.queryByText("Top")).toBeNull();
 
     act(() => {
-      useFlatLayStore
-        .getState()
-        .setGarmentFront("top", createUploadedGarment("product.jpg"));
+      useFlatLayStore.getState().addProductPhotos([createProductPhoto("product.jpg")]);
     });
 
     expect(generate()).toBeEnabled();
-    expect(screen.getByText("Ready to generate")).toBeInTheDocument();
 
     fireEvent.click(generate());
     expect(useFlatLayStore.getState().activeGenerationId).toBeNull();
   });
 
-  it("uploads a product photo from the setup editor", () => {
+  it("uploads a product photo from the setup editor without showing thumbs there", () => {
     render(<FlatLaySetupEditor />);
+
+    expect(
+      screen.getByRole("button", { name: "Upload Images" }),
+    ).toBeInTheDocument();
 
     const input = document.querySelector(
       'input[type="file"]',
@@ -66,8 +71,66 @@ describe("flat-lay editor", () => {
       target: { files: [createImageFile("bag.jpg")] },
     });
 
-    expect(useFlatLayStore.getState().top.front?.fileName).toBe("bag.jpg");
-    expect(useFlatLayStore.getState().top.front?.confirmed).toBe(true);
+    expect(useFlatLayStore.getState().productPhotos[0]?.fileName).toBe(
+      "bag.jpg",
+    );
+    expect(useFlatLayStore.getState().productPhotos[0]?.confirmed).toBe(true);
+    expect(useFlatLayStore.getState().outputMode).toBe("single");
+    expect(screen.queryByAltText("bag.jpg")).toBeNull();
+  });
+
+  it("asks for separate or combined after multiple uploads", () => {
+    render(<FlatLaySetupEditor />);
+
+    act(() => {
+      useFlatLayStore.getState().addProductPhotos([
+        createProductPhoto("a.jpg"),
+        createProductPhoto("b.jpg"),
+      ]);
+    });
+
+    expect(screen.getByRole("radio", { name: "Separate" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Combined" })).toBeInTheDocument();
+    expect(useFlatLayStore.getState().outputMode).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Combined" }));
+    expect(useFlatLayStore.getState().outputMode).toBe("combined");
+  });
+
+  it("opens the background sheet from Select Background", () => {
+    render(<FlatLaySetupEditor />);
+
+    expect(useFlatLayStore.getState().backgroundSheetOpen).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Select Background" }));
+    expect(useFlatLayStore.getState().backgroundSheetOpen).toBe(true);
+  });
+
+  it("shows green checks after upload and background selection", () => {
+    const { rerender } = render(<FlatLaySetupEditor />);
+
+    expect(
+      screen.getByRole("button", { name: "Upload Images" }).querySelector("svg"),
+    ).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Select Background" })
+        .querySelector("svg"),
+    ).toBeNull();
+
+    act(() => {
+      useFlatLayStore.getState().addProductPhotos([createProductPhoto("a.jpg")]);
+      useFlatLayStore.getState().setBackgroundPreset("soft_grey");
+    });
+    rerender(<FlatLaySetupEditor />);
+
+    expect(
+      screen.getByRole("button", { name: "Upload Images" }).querySelector("svg"),
+    ).not.toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Select Background" })
+        .querySelector("svg"),
+    ).not.toBeNull();
   });
 
   it("shows the change box after a result", () => {
@@ -75,11 +138,16 @@ describe("flat-lay editor", () => {
     useFlatLayStore.setState({ activeGenerationId: "gen-1" });
     render(<FlatLayControls />);
 
-    expect(screen.getByLabelText("What should change?")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Describe what you want to change"),
+    ).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("What should change?"), {
-      target: { value: "softer shadows" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("Describe what you want to change"),
+      {
+        target: { value: "softer shadows" },
+      },
+    );
     expect(useFlatLayStore.getState().changePrompt).toBe("softer shadows");
   });
 });

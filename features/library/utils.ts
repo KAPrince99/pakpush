@@ -149,6 +149,32 @@ export function getImageReferenceGarmentSummary(generation: {
   return parts.join(" \u00b7 ");
 }
 
+/** Card subtitle fragment for Flat Lay product count / output mode. */
+export function getFlatLayLibrarySummary(
+  generation: {
+    outputMode: "single" | "separate" | "combined";
+    productImageUrls: string[] | null;
+    topFrontUrl: string | null;
+    bottomFrontUrl: string | null;
+  },
+  batchSize = 1,
+): string {
+  if (generation.outputMode === "separate" && batchSize > 1) {
+    return `${batchSize} products \u00b7 Separate`;
+  }
+
+  if (generation.outputMode === "combined") {
+    const count =
+      generation.productImageUrls?.length &&
+      generation.productImageUrls.length > 0
+        ? generation.productImageUrls.length
+        : null;
+    return count ? `${count} products \u00b7 Combined` : "Combined";
+  }
+
+  return "1 product";
+}
+
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",

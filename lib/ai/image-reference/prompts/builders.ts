@@ -1,3 +1,4 @@
+import { formatStudioGenerationNote } from "@/features/studio-shell/generation-options";
 import {
   IMAGE_FILES,
   IMAGE_ORDINALS,
@@ -170,6 +171,9 @@ function buildBottomSentences(
 
 export function buildImageReferencePrompt(
   input: ImageReferencePromptInput,
+  options?: {
+    generationNote?: string | null;
+  },
 ): string {
   const images = listImageReferenceImages(input);
   const modelPosition = positionOf(images, "model");
@@ -184,7 +188,7 @@ export function buildImageReferencePrompt(
     ? `the ${modelPosition} image`
     : "the first image";
 
-  return [
+  const parts = [
     "Edit the first image. It is the locked fashion reference — treat it as the",
     "final photograph’s canvas. Preserve its exact composition: crop, camera",
     "distance, head angle, body pose, hand placement and finger positions, gaze",
@@ -205,17 +209,23 @@ export function buildImageReferencePrompt(
     "Output one photorealistic photo that looks like the first image, with",
     `${personPhrase}, wearing the confirmed garments, in the first image’s full`,
     "color and grade.",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ].filter(Boolean);
+  const note = formatStudioGenerationNote(options?.generationNote);
+  if (note) {
+    parts.push(note);
+  }
+  return parts.join(" ");
 }
 
 export function buildImageReferenceRequest(
   input: ImageReferencePromptInput,
+  options?: {
+    generationNote?: string | null;
+  },
 ): ImageReferencePromptRequest {
   return {
     images: listImageReferenceImages(input),
-    prompt: buildImageReferencePrompt(input),
+    prompt: buildImageReferencePrompt(input, options),
   };
 }
 
@@ -228,7 +238,11 @@ export function buildImageReferenceRequestFromGeneration(
     | "top_back_url"
     | "bottom_front_url"
     | "bottom_back_url"
-  >,
+  > & {
+    generation_note?: string | null;
+  },
 ): ImageReferencePromptRequest {
-  return buildImageReferenceRequest(toImageReferencePromptInput(generation));
+  return buildImageReferenceRequest(toImageReferencePromptInput(generation), {
+    generationNote: generation.generation_note,
+  });
 }

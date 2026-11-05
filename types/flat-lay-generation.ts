@@ -11,6 +11,8 @@ export type FlatLayGenerationStage =
   Database["public"]["Enums"]["flat_lay_generation_stage"];
 export type FlatLayGenerationErrorCode =
   Database["public"]["Enums"]["flat_lay_generation_error_code"];
+export type FlatLayOutputMode =
+  Database["public"]["Enums"]["flat_lay_output_mode"];
 
 export type FlatLayGenerationView = {
   id: string;
@@ -26,4 +28,7 @@ export type FlatLayGenerationView = {
   topBackUrl: string | null;
   bottomFrontUrl: string | null;
   bottomBackUrl: string | null;
+  outputMode: FlatLayOutputMode;
+  productImageUrls: string[] | null;
+  batchId: string | null;
 };

@@ -11,6 +11,10 @@ import {
   projectIdSchema,
   projectNameSchema,
 } from "@/schemas/projects/project.schema";
+import {
+  studioBackgroundPresetFieldSchema,
+  studioGenerationNoteSchema,
+} from "@/schemas/studio/generation-options.schema";
 
 export const onModelGenerationIdSchema = z.string().uuid();
 
@@ -21,25 +25,22 @@ export const attachOnModelGenerationAssetsSchema = z
     modelSource: z.enum(["preset", "upload"]),
     modelRef: z.string().min(1),
     modelImageUrl: z.string().min(1),
-    topFrontUrl: z.string().url(),
-    bottomFrontUrl: z.string().url(),
+    topFrontUrl: optionalImageUrl,
+    bottomFrontUrl: optionalImageUrl,
     topBackUrl: optionalImageUrl,
     bottomBackUrl: optionalImageUrl,
   })
   .superRefine((value, context) => {
-    if (value.topBackUrl && !value.topFrontUrl) {
+    if (
+      !value.topFrontUrl &&
+      !value.bottomFrontUrl &&
+      !value.topBackUrl &&
+      !value.bottomBackUrl
+    ) {
       context.addIssue({
         code: "custom",
-        path: ["topBackUrl"],
-        message: "A top back requires a top front.",
-      });
-    }
-
-    if (value.bottomBackUrl && !value.bottomFrontUrl) {
-      context.addIssue({
-        code: "custom",
-        path: ["bottomBackUrl"],
-        message: "A bottom back requires a bottom front.",
+        path: ["topFrontUrl"],
+        message: "Upload at least one garment photo.",
       });
     }
   });
@@ -64,13 +65,15 @@ export const createOnModelGenerationActionInputSchema = z
     modelSource: z.enum(["preset", "upload"]),
     modelRef: z.enum(IMAGE_REFERENCE_MODEL_IDS).optional(),
     modelFile: modelUploadSchema.optional(),
-    topFrontFile: modelUploadSchema,
-    bottomFrontFile: modelUploadSchema,
+    topFrontFile: modelUploadSchema.optional(),
+    bottomFrontFile: modelUploadSchema.optional(),
     topBackFile: modelUploadSchema.optional(),
     bottomBackFile: modelUploadSchema.optional(),
     projectName: projectNameSchema.default(ON_MODEL_SESSION_TITLE),
     projectId: projectIdSchema.optional(),
     outputChoice: z.enum(["front", "front_and_back"]).default("front"),
+    generationNote: studioGenerationNoteSchema,
+    backgroundPreset: studioBackgroundPresetFieldSchema,
   })
   .superRefine((value, context) => {
     if (value.modelSource === "preset" && !value.modelRef) {
@@ -86,6 +89,19 @@ export const createOnModelGenerationActionInputSchema = z
         code: "custom",
         path: ["modelFile"],
         message: "Upload a model photo.",
+      });
+    }
+
+    if (
+      !value.topFrontFile &&
+      !value.bottomFrontFile &&
+      !value.topBackFile &&
+      !value.bottomBackFile
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["topFrontFile"],
+        message: "Upload at least one garment photo.",
       });
     }
   });

@@ -8,7 +8,9 @@ Manual QA for V2 categories: [flat-lay-v2-qa.md](flat-lay-v2-qa.md). Open follow
 
 ## What it is
 
-Flat Lay turns a single product photo into a clean, studio-style packshot: white background, product centered, fidelity to the real item (color, shape, logos, hardware), ready to download or post.
+Flat Lay turns product photos into clean, studio-style packshots: white background, product centered, fidelity to the real item (color, shape, logos, hardware), ready to download or post.
+
+Upload **1–4 product photos** in one control. One photo → a single packshot. Two or more → choose **Separate** (one packshot per photo) or **Combined** (one composition).
 
 It lives at `/flat-lay`, shows up in the Apps catalog as a featured image tool, and reuses the same studio chrome as On-Model and Image Reference (toolbar, session rail, editor, result canvas, Buffer posting).
 
@@ -20,11 +22,12 @@ It lives at `/flat-lay`, shows up in the Apps catalog as a featured image tool, 
 
 User opens **Apps → Flat Lay** (or goes to `/flat-lay`). Signed-in only. They land in a familiar studio shell: project name, left session rail, center stage, right settings panel.
 
-### 2. Upload one product photo
+### 2. Upload product photos
 
-In Settings they upload a single **Product photo** (JPG / PNG / WebP). That is the only required input today. Preview uses a 4:5 frame so the output ratio is visible before generate.
+In Settings they add **1–4 Product photos** (JPG / PNG / WebP) in one uploader — add/remove thumbs, capped at 4. No Single/Multiple toggle and no front/back slots.
 
-Generate stays disabled until a product photo is confirmed.
+- **1 photo** → `output_mode = single`; Generate enabled once confirmed.  
+- **2–4 photos** → user must choose **Separate** or **Combined** before Generate.
 
 ### 3. Generate
 
@@ -39,30 +42,36 @@ While the job is processing (before the result image lands), a small banner can 
 
 ### 4. Behind the button (what the system does)
 
-1. Create a `flat_lay_generations` row and project (`tool: flat_lay`).  
-2. Upload the product image to storage; attach the URL to the row.  
-3. Move stage to **detecting**.  
-4. Schedule the live pipeline with Next.js `after()` (same lighter path as Image Reference — not On-Model’s Vercel queue).  
-5. **Detect** product category / type with vision (GPT-4o-mini structured parse).  
-6. Persist detection on the row (category, type, confidence, presentation hint, raw JSON).  
-7. Build a **category-aware** flat-lay prompt (fidelity rules + presentation pack + 4:5 studio instructions).  
-8. Call OpenAI image edit via `generateFlatLay` at **1024×1280**, quality **`low`**.  
-9. Save the output URL; mark completed (or failed with a typed error code).  
+1. Create `flat_lay_generations` row(s) and a project (`tool: flat_lay`).  
+2. Upload product image(s) to storage; attach URLs (`product_image_urls`, legacy `top_front_url` mirror).  
+3. **Single:** one job; detect inside the live path if needed.  
+4. **Combined:** one job with all URLs; multi detection saved on the row; `batch_id` null.  
+5. **Separate:** shared `batch_id`, N sibling jobs (one URL each); multi detection sliced per sibling.  
+6. Schedule live work with Next.js `after()` (same lighter path as Image Reference — not On-Model’s Vercel queue).  
+7. **Detect** with vision (per image; combined uses multi `detection_json`).  
+8. Build category-aware prompt (single) or combined composition prompt.  
+9. Call OpenAI image edit via `generateFlatLay` at **1024×1280**, quality **`low`**.  
+10. Save output URL(s); mark completed (or failed with a typed error code).  
 
-The UI polls the generation about every second until it finishes.
+The UI polls one generation, or the whole batch for Separate, until finished.
 
 ### 5. Results
 
-Center canvas shows a 4:5 product still on white. User can:
+Center canvas shows 4:5 product still(s) on white. Separate mode shows sibling outputs; retry targets one sibling. User can:
 
 - **Download** → `pakpush-flat-lay.jpeg`  
 - **Post via Buffer** → shared studio toolbar flow; Instagram feed export targets **1080×1350**. Because Flat Lay masters are already ~4:5, export can resize without ivory side bars.  
-- **Try again** on failure → re-detect + regenerate (detection metadata is cleared first so a wrong category cannot stick).  
+- **Try again** on failure → re-detect + regenerate for that job (detection metadata is cleared first so a wrong category cannot stick).  
 - **New project** → clear session and start again.  
 
 ### 6. Library
 
-Completed Flat Lays appear in the Library timeline with other tools. Opening one restores the studio session (product image, result, project name) so the user can view, download, or regenerate without re-uploading from scratch. Delete removes the generation and storage objects like other library kinds.
+Completed Flat Lays appear in the Library timeline with other tools.
+
+- **Single / Combined:** one card per completed job.  
+- **Separate:** one card per `batch_id` (not one card per sibling).  
+- Open restores product photo(s), output mode, and batch results when present.  
+- Delete cascades: removing a Separate card/sibling deletes all siblings and their storage.
 
 ### 7. Refine (UI only today)
 
@@ -74,18 +83,18 @@ There is a Refine tab (“What should change?”). It stores a local change prom
 
 | Can do | Notes |
 | --- | --- |
-| Upload one product photo | Clothing, shoes, bags, jewelry, electronics, cosmetics, homeware, plants, accessories, or “other” |
-| Generate a white-studio packshot | Native **4:5** (1024×1280) |
+| Upload 1–4 product photos | Clothing, shoes, bags, jewelry, electronics, cosmetics, homeware, plants, accessories, or “other” |
+| Choose Separate or Combined | Only when 2+ photos; 1 photo stays single |
+| Generate white-studio packshot(s) | Native **4:5** (1024×1280); Separate = N jobs, Combined = 1 |
 | See detected category while generating | Banner until the result image appears |
 | Download the result | Toolbar |
 | Post to Buffer / Instagram | Shared studio Buffer sheet; 4:5-friendly feed prep |
-| Retry a failed job | Re-runs detection + generation |
-| Find / reopen / delete in Library | Merged with other generation kinds |
+| Retry a failed job | Re-runs detection + generation (one sibling for Separate) |
+| Find / reopen / delete in Library | Separate batches = one card; delete cascades siblings |
 | Rename the project | Shared project heading |
 
 | Cannot do yet | Why |
 | --- | --- |
-| Upload top + bottom as one outfit | Schema/store ready; UI is single product |
 | Generate front + back in one run | Bucket list |
 | Correct a wrong category before generate | Detection is automatic; override is bucket list |
 | Apply a refine / change prompt | UI exists; server path not wired |
@@ -117,9 +126,9 @@ Flat Lay jobs are scheduled with `after(() => processLiveFlatLayGeneration(...))
 
 `generateFlatLay` hardcodes OpenAI `quality: "low"`, independent of the global generation quality default. That was an explicit product call for this tool (speed/cost vs max fidelity).
 
-### One upload in the UI; richer schema underneath
+### One upload surface; multi via count + mode
 
-DB and create schema still allow top/bottom and front/back URLs (checks that back requires front). The UI only exposes one **Product photo**, stored as `top.front` / `top_front_url`. That let V1 ship fast and left room for multi-garment later without a new table.
+The UI is one multi-photo control (1–4). Schema keeps legacy `top_front_url` / bottom mirrors for compat, plus `product_image_urls`, `output_mode` (`single` \| `separate` \| `combined`), and `batch_id` for Separate siblings (migration `037`).
 
 ### V2: detect, then prompt — don’t free-form redesign
 
@@ -142,18 +151,17 @@ Detection did not get a second jobs table. Migration `036` added stage `detectin
 
 ---
 
-## What changed (V1 → V2)
+## What changed (V1 → V2 → multi-product)
 
-| Area | V1 | V2 (current) |
-| --- | --- | --- |
-| Product scope | Clothing flat lay (tops-leaning prompt) | Any product via category packs |
-| Pipeline | preparing → generating → saving | Adds **detecting** |
-| Upload copy | Top / garment framing | Single **Product photo** |
-| Prompt | One garment packshot script | Fidelity + category/subtype + 4:5 studio |
-| Output | Not locked to feed-friendly 4:5 | Native **1024×1280** |
-| UX | Generic progress | “Identifying your product” + detection banner |
-| Retry | Re-run job | Clears detection fields, then re-detects |
-| DB | `035_flat_lay_generations.sql` | + `036_flat_lay_product_detection.sql` |
+| Area | V1 | V2 | Multi-product (current) |
+| --- | --- | --- | --- |
+| Product scope | Clothing flat lay (tops-leaning) | Any product via category packs | Same + 1–4 inputs |
+| Pipeline | preparing → generating → saving | Adds **detecting** | Separate N jobs / Combined 1 job |
+| Upload | Top / garment framing | Single **Product photo** | **1–4 photos** + Separate/Combined |
+| Prompt | One garment script | Fidelity + category + 4:5 | + combined composition prompts |
+| Output | Not locked to 4:5 | Native **1024×1280** | Same; Separate = N outputs |
+| Library | — | One card per row | Separate → one card per `batch_id` |
+| DB | `035` | + `036` detection | + `037` multi columns |
 
 ---
 
@@ -175,7 +183,7 @@ Detection did not get a second jobs table. Migration `036` added stage `detectin
 
 **Fidelity vs “prettier” AI.** Category prompts and QA treat changed color, logos, proportions, or invented props as failures even if the image looks nicer.
 
-**Naming and scope churn early on.** We locked Flat Lay / `/flat-lay`, chose full live stack over mock-only, and parked multi-garment, front+back, and cross-app chips on the bucket list so V1/V2 stayed shippable.
+**Naming and scope churn early on.** We locked Flat Lay / `/flat-lay`, chose full live stack over mock-only, and parked front+back and cross-app chips on the bucket list so V1/V2 stayed shippable. Multi-product shipped later as an extension of the same pipeline (not a new tool).
 
 ---
 
@@ -205,14 +213,14 @@ Flat Lay is a new studio, but it leans on shared layers — and it extended seve
 Apps → /flat-lay → FlatLayWorkspace (StudioShell)
   → useFlatLayStudioGenerate
   → createFlatLayGenerationAction
-  → upload assets + mark detecting
-  → after(processLiveFlatLayGeneration)
-       → detectFlatLayProduct (lib/ai/flat-lay)
-       → buildFlatLayRequestFromGeneration (features/flat-lay/prompt.ts)
+  → upload 1–4 assets; branch single | separate | combined
+  → after(processLiveFlatLayGeneration) per job
+       → detect (skip when multi detection already saved)
+       → buildFlatLayRequestFromGeneration
        → provider.generateFlatLay (1024×1280, quality low)
        → save output / mark completed
-  → UI polls getFlatLayGenerationQuery
-  → Library lists completed rows; useOpenFlatLay restores session
+  → UI polls one id or listFlatLayGenerationsByBatchQuery
+  → Library groups Separate by batch_id; open restores full batch
 ```
 
 Key folders:
@@ -222,12 +230,12 @@ Key folders:
 - Actions: `actions/flat-lay-generations/`  
 - Services: `services/flat-lay-generations/`  
 - Detection: `lib/ai/flat-lay/`  
-- Migrations: `035_flat_lay_generations.sql`, `036_flat_lay_product_detection.sql`
+- Migrations: `035_flat_lay_generations.sql`, `036_flat_lay_product_detection.sql`, `037_flat_lay_multi_product.sql`
 
 ---
 
 ## Current status
 
-**Shipped:** any-product Flat Lay with detection, category prompts, native 4:5, single-upload UI, Library, download, Buffer.
+**Shipped:** any-product Flat Lay with detection, category prompts, native 4:5, 1–4 multi-product upload (Separate / Combined), Library batch cards + cascade delete, download, Buffer.
 
-**Still later** (see bucket list): multi-garment / outfit lays, front+back in one run, manual category override, refine wiring and extra studio polish.
+**Still later** (see bucket list): front+back in one run, manual category override, refine wiring and extra studio polish.

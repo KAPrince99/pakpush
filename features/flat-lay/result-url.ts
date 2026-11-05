@@ -15,3 +15,16 @@ export function getFlatLayResultUrl(state: FlatLayResultState) {
 
   return state.outputUrl;
 }
+
+/** Separate batches swap the left rail to selectable generated thumbs (like On-Model front/back). */
+export function getFlatLayShowGeneratedViews(state: {
+  isBatch: boolean;
+  siblingCount: number;
+  completedCount: number;
+}) {
+  return (
+    state.isBatch &&
+    state.siblingCount > 0 &&
+    (state.completedCount > 0 || state.siblingCount > state.completedCount)
+  );
+}

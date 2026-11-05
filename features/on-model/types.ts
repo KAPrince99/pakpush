@@ -11,7 +11,7 @@ export type OnModelGarmentPhoto = StudioGarmentPhoto;
 export type OnModelGarmentKind = StudioGarmentKind;
 export type OnModelGarmentViews = StudioGarmentViews;
 export type OnModelEditorPanel = StudioEditorPanel;
-export type OnModelSettingsSection = StudioSettingsSection;
+export type OnModelSettingsSection = StudioSettingsSection | "photos";
 export type { UploadedModel };
 
 export type OnModelOutputChoice = "front" | "front_and_back";

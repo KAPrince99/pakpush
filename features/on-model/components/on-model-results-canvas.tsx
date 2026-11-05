@@ -20,7 +20,7 @@ export const OnModelResultsCanvas = memo(function OnModelResultsCanvas() {
 
   if (status === "failed" && !resultUrl) {
     return (
-      <div className="flex h-full w-full items-center justify-center px-6 text-center">
+      <div className="flex h-full w-full items-center justify-center bg-background px-6 text-center">
         <div className="flex flex-col items-center gap-4">
           <p className="text-base font-medium text-foreground">
             {generationError}
@@ -34,16 +34,19 @@ export const OnModelResultsCanvas = memo(function OnModelResultsCanvas() {
   }
 
   return (
-    <StudioResultCanvas
-      outputUrl={resultUrl}
-      outputAlt={
-        resultView === "back"
-          ? "Generated on-model photo from behind"
-          : "Generated on-model photo"
-      }
-      isGenerating={isGenerating}
-      progressMessage={progressMessage}
-      emptyLabel={ON_MODEL_EMPTY_RESULT_LABEL}
-    />
+    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-background">
+      <StudioResultCanvas
+        className="bg-background"
+        outputUrl={resultUrl}
+        outputAlt={
+          resultView === "back"
+            ? "Generated on-model photo from behind"
+            : "Generated on-model photo"
+        }
+        isGenerating={isGenerating}
+        progressMessage={progressMessage}
+        emptyLabel={ON_MODEL_EMPTY_RESULT_LABEL}
+      />
+    </div>
   );
 });

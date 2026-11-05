@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsMutating } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
 import { getImageReferenceProgressMessage } from "@/features/image-reference/constants";
 import { buildImageReferenceGenerationInput } from "@/features/image-reference/generation-input";
@@ -38,10 +38,14 @@ export function useImageReferenceStudioGenerate() {
   );
   const projectName = useImageReferenceStore((state) => state.projectName);
   const projectId = useImageReferenceStore((state) => state.projectId);
+  const generationNote = useImageReferenceStore(
+    (state) => state.generationNote,
+  );
   const setProjectId = useImageReferenceStore((state) => state.setProjectId);
   const setView = useImageReferenceStore((state) => state.setView);
   const setEditorPanel = useImageReferenceStore((state) => state.setEditorPanel);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const wasGeneratingRef = useRef(false);
 
   const createGeneration = useCreateImageReferenceGeneration();
   const retryGeneration = useRetryImageReferenceGeneration();
@@ -88,6 +92,19 @@ export function useImageReferenceStudioGenerate() {
     }
   }
 
+  useEffect(() => {
+    if (isGenerating) {
+      wasGeneratingRef.current = true;
+      return;
+    }
+
+    if (wasGeneratingRef.current && hasGeneratedResult) {
+      setEditorPanel("result");
+    }
+
+    wasGeneratingRef.current = false;
+  }, [hasGeneratedResult, isGenerating, setEditorPanel]);
+
   function startGeneration() {
     if (!canStart) {
       return;
@@ -101,6 +118,7 @@ export function useImageReferenceStudioGenerate() {
       bottom,
       projectName,
       projectId,
+      generationNote,
     });
 
     if (!input) {
@@ -109,7 +127,7 @@ export function useImageReferenceStudioGenerate() {
 
     setStartedAt(Date.now());
     setView("results");
-    setEditorPanel("result");
+    setEditorPanel("settings");
     createGeneration.mutate(input, {
       onSuccess: rememberGeneration,
     });
@@ -131,7 +149,7 @@ export function useImageReferenceStudioGenerate() {
 
     setStartedAt(Date.now());
     setView("results");
-    setEditorPanel("result");
+    setEditorPanel("settings");
     retryGeneration.mutate(activeGeneration.id, {
       onSuccess: rememberGeneration,
     });

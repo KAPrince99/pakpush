@@ -31,7 +31,18 @@ export function LibraryView({
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
-  const items = data?.pages.flatMap((page) => page.items) ?? [];
+  const items = (() => {
+    const flattened = data?.pages.flatMap((page) => page.items) ?? [];
+    const seen = new Set<string>();
+    return flattened.filter((item) => {
+      const key = getLibraryItemKey(item);
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+  })();
   const selectedItems = items.filter((item) =>
     selectedKeys.has(getLibraryItemKey(item)),
   );

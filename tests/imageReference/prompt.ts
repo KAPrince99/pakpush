@@ -103,6 +103,19 @@ describe("image reference prompt", () => {
     expect(prompt).not.toContain("SKIN COLOR comes from the chosen model");
   });
 
+  it("appends an optional generation note", () => {
+    const prompt = buildImageReferencePrompt(
+      {
+        referenceImageUrl: REFERENCE_URL,
+        bottomFrontUrl: BOTTOM_FRONT_URL,
+      },
+      { generationNote: "keep the jacket open" },
+    );
+
+    expect(prompt).toContain("User notes");
+    expect(prompt).toContain("keep the jacket open");
+  });
+
   it("builds a request from a completed generation row", () => {
     const request = buildImageReferenceRequestFromGeneration({
       reference_image_url: REFERENCE_URL,

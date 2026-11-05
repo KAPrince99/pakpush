@@ -10,6 +10,10 @@ import type {
   OnModelResultView,
   OnModelSettingsSection,
 } from "@/features/on-model/types";
+import {
+  DEFAULT_ON_MODEL_BACKGROUND_PRESET,
+  type StudioBackgroundPreset,
+} from "@/features/studio-shell/generation-options";
 
 type OnModelStore = {
   selectedModelId: string | null;
@@ -25,6 +29,12 @@ type OnModelStore = {
   settingsScrollId: number;
   outputChoice: OnModelOutputChoice;
   changePrompt: string;
+  generationNote: string;
+  backgroundPreset: StudioBackgroundPreset;
+  backgroundChosen: boolean;
+  backgroundSheetOpen: boolean;
+  modelSheetOpen: boolean;
+  garmentSheetKind: OnModelGarmentKind | null;
   setSelectedModelId: (modelId: string) => void;
   setUploadedModel: (model: UploadedModel) => void;
   clearSelectedModel: () => void;
@@ -53,6 +63,15 @@ type OnModelStore = {
   editSettingsSection: (section: OnModelSettingsSection) => void;
   setOutputChoice: (outputChoice: OnModelOutputChoice) => void;
   setChangePrompt: (changePrompt: string) => void;
+  setGenerationNote: (generationNote: string) => void;
+  setBackgroundPreset: (backgroundPreset: StudioBackgroundPreset) => void;
+  clearBackgroundPreset: () => void;
+  openBackgroundSheet: () => void;
+  closeBackgroundSheet: () => void;
+  openModelSheet: () => void;
+  closeModelSheet: () => void;
+  openGarmentSheet: (kind: OnModelGarmentKind) => void;
+  closeGarmentSheet: () => void;
   resetSession: () => void;
 };
 
@@ -81,6 +100,12 @@ function createEmptySession() {
     settingsScrollId: 0,
     outputChoice: "front" as const,
     changePrompt: "",
+    generationNote: "",
+    backgroundPreset: DEFAULT_ON_MODEL_BACKGROUND_PRESET,
+    backgroundChosen: false,
+    backgroundSheetOpen: false,
+    modelSheetOpen: false,
+    garmentSheetKind: null as OnModelGarmentKind | null,
   };
 }
 
@@ -172,6 +197,7 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
       projectId: session.projectId,
       projectName: session.projectName,
       editorPanel: "result",
+      backgroundChosen: true,
     });
   },
   setEditorPanel: (panel) =>
@@ -188,6 +214,20 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
     }),
   setOutputChoice: (outputChoice) => set({ outputChoice }),
   setChangePrompt: (changePrompt) => set({ changePrompt }),
+  setGenerationNote: (generationNote) => set({ generationNote }),
+  setBackgroundPreset: (backgroundPreset) =>
+    set({ backgroundPreset, backgroundChosen: true }),
+  clearBackgroundPreset: () =>
+    set({
+      backgroundPreset: DEFAULT_ON_MODEL_BACKGROUND_PRESET,
+      backgroundChosen: false,
+    }),
+  openBackgroundSheet: () => set({ backgroundSheetOpen: true }),
+  closeBackgroundSheet: () => set({ backgroundSheetOpen: false }),
+  openModelSheet: () => set({ modelSheetOpen: true }),
+  closeModelSheet: () => set({ modelSheetOpen: false }),
+  openGarmentSheet: (kind) => set({ garmentSheetKind: kind }),
+  closeGarmentSheet: () => set({ garmentSheetKind: null }),
   resetSession: () => {
     const current = get();
     revokeBlobPreview(current.uploadedModel?.previewUrl);

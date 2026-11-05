@@ -11,6 +11,7 @@ import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-
 export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
   const {
     resultUrl,
+    resultUrls,
     generationError,
     isGenerating,
     progressMessage,
@@ -18,9 +19,9 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
     status,
   } = useFlatLayStudioGenerate();
 
-  if (status === "failed" && !resultUrl) {
+  if (status === "failed" && resultUrls.length === 0) {
     return (
-      <div className="relative flex h-full w-full items-center justify-center px-6 text-center">
+      <div className="relative flex h-full w-full items-center justify-center bg-background px-6 text-center">
         <div className="flex flex-col items-center gap-4">
           <p className="text-base font-medium text-foreground">
             {generationError}
@@ -34,9 +35,10 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
   }
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col">
+    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-background">
       <FlatLayDetectionBanner />
       <StudioResultCanvas
+        className="bg-background"
         outputUrl={resultUrl}
         outputAlt="Generated product photo"
         isGenerating={isGenerating}

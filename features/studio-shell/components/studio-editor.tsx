@@ -34,8 +34,7 @@ export const StudioEditor = memo(function StudioEditor({
   settings,
   refine,
 }: StudioEditorProps) {
-  const showResultEditor =
-    panel === "result" && (hasGeneratedResult || isGenerating);
+  const showResultEditor = panel === "result" && hasGeneratedResult;
   const idleLabel = hasGeneratedResult ? "Regenerate" : "Generate";
   const togglePanel = useCallback(() => {
     onPanelChange(panel === "result" ? "settings" : "result");
@@ -77,9 +76,9 @@ export const StudioEditor = memo(function StudioEditor({
       >
         {showResultEditor ? refine : settings}
       </div>
-      <div className="flex w-full shrink-0 items-center gap-3 border-t border-border p-4 sm:p-5">
-        {isGenerating ? null : (
-          <p className="min-w-0 flex-1 text-xs text-muted">{helperText}</p>
+      <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-border p-4 sm:p-5">
+        {isGenerating || !helperText ? null : (
+          <p className="mr-auto min-w-0 flex-1 text-xs text-muted">{helperText}</p>
         )}
         <StudioGenerateButton
           canStart={canStart}

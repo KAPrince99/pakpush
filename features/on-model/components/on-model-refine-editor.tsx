@@ -17,7 +17,6 @@ export const OnModelRefineEditor = memo(function OnModelRefineEditor({
       id="on-model-change-prompt"
       value={changePrompt}
       disabled={isGenerating}
-      placeholder="e.g. warmer light, a closer crop…"
       onChange={setChangePrompt}
     />
   );

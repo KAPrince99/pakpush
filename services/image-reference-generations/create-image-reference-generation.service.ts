@@ -91,7 +91,11 @@ export async function createImageReferenceGenerationForUser(
   parsed: CreateImageReferenceGenerationActionInput,
 ): Promise<ImageReferenceGenerationView> {
   const project = await resolveImageReferenceProject(userId, parsed);
-  const generation = await createImageReferenceGeneration(userId, project.id);
+  const generation = await createImageReferenceGeneration(userId, project.id, {
+    generationNote: parsed.generationNote?.trim()
+      ? parsed.generationNote.trim()
+      : null,
+  });
 
   let assets: AttachImageReferenceGenerationAssetsInput;
 

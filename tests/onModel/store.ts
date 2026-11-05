@@ -18,7 +18,7 @@ describe("on-model store", () => {
     useOnModelStore.getState().resetSession();
   });
 
-  it("requires a model plus a top front and a bottom front", () => {
+  it("requires a model plus at least one garment photo", () => {
     const store = useOnModelStore.getState();
 
     expect(selectCanGenerate(store)).toBe(false);
@@ -27,10 +27,11 @@ describe("on-model store", () => {
     expect(selectCanGenerate(useOnModelStore.getState())).toBe(false);
 
     store.setGarmentFront("top", createUploadedGarment("top.jpg"));
-    expect(selectCanGenerate(useOnModelStore.getState())).toBe(false);
+    expect(selectCanGenerate(useOnModelStore.getState())).toBe(true);
     expect(useOnModelStore.getState().top.front?.confirmed).toBe(true);
 
-    store.setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
+    store.clearGarmentFront("top");
+    store.setGarmentBack("bottom", createUploadedPhoto("bottom-back.jpg"));
     expect(selectCanGenerate(useOnModelStore.getState())).toBe(true);
   });
 

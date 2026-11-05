@@ -453,6 +453,7 @@ export type Database = {
           output_url: string | null;
           error: string | null;
           error_code: Database["public"]["Enums"]["image_reference_generation_error_code"] | null;
+          generation_note: string | null;
           created_at: string;
           updated_at: string;
           completed_at: string | null;
@@ -474,6 +475,7 @@ export type Database = {
           output_url?: string | null;
           error?: string | null;
           error_code?: Database["public"]["Enums"]["image_reference_generation_error_code"] | null;
+          generation_note?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -495,6 +497,7 @@ export type Database = {
           output_url?: string | null;
           error?: string | null;
           error_code?: Database["public"]["Enums"]["image_reference_generation_error_code"] | null;
+          generation_note?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -535,6 +538,8 @@ export type Database = {
           output_choice: Database["public"]["Enums"]["on_model_output_choice"];
           error: string | null;
           error_code: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
+          generation_note: string | null;
+          background_preset: string | null;
           created_at: string;
           updated_at: string;
           completed_at: string | null;
@@ -557,6 +562,8 @@ export type Database = {
           output_choice?: Database["public"]["Enums"]["on_model_output_choice"];
           error?: string | null;
           error_code?: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
+          generation_note?: string | null;
+          background_preset?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -579,6 +586,8 @@ export type Database = {
           output_choice?: Database["public"]["Enums"]["on_model_output_choice"];
           error?: string | null;
           error_code?: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
+          generation_note?: string | null;
+          background_preset?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -619,6 +628,11 @@ export type Database = {
           recommended_presentation: string | null;
           detection_confidence: number | null;
           detection_json: Record<string, unknown> | null;
+          output_mode: Database["public"]["Enums"]["flat_lay_output_mode"];
+          product_image_urls: string[] | null;
+          batch_id: string | null;
+          generation_note: string | null;
+          background_preset: string | null;
           created_at: string;
           updated_at: string;
           completed_at: string | null;
@@ -641,6 +655,11 @@ export type Database = {
           recommended_presentation?: string | null;
           detection_confidence?: number | null;
           detection_json?: Record<string, unknown> | null;
+          output_mode?: Database["public"]["Enums"]["flat_lay_output_mode"];
+          product_image_urls?: string[] | null;
+          batch_id?: string | null;
+          generation_note?: string | null;
+          background_preset?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -663,6 +682,11 @@ export type Database = {
           recommended_presentation?: string | null;
           detection_confidence?: number | null;
           detection_json?: Record<string, unknown> | null;
+          output_mode?: Database["public"]["Enums"]["flat_lay_output_mode"];
+          product_image_urls?: string[] | null;
+          batch_id?: string | null;
+          generation_note?: string | null;
+          background_preset?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -831,6 +855,7 @@ export type Database = {
         | "detection"
         | "save"
         | "network";
+      flat_lay_output_mode: "single" | "separate" | "combined";
     };
     CompositeTypes: Record<string, never>;
   };

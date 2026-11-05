@@ -35,7 +35,7 @@ describe("flat-lay library card", () => {
       "href",
       `/library/flat-lay/${item.id}`,
     );
-    expect(screen.getByText(/Top/)).toBeInTheDocument();
+    expect(screen.getByText(/1 product/i)).toBeInTheDocument();
     expect(screen.getByAltText("Generated Flat Lay")).toHaveAttribute(
       "src",
       "https://example.com/flat-lay.jpg",

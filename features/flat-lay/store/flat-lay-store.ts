@@ -1,44 +1,58 @@
 import { create } from "zustand";
-import type { UploadedModel } from "@/features/models/types";
 import { FLAT_LAY_SESSION_TITLE } from "@/features/flat-lay/constants";
 import type {
+  FlatLayClientOutputMode,
   FlatLayEditorPanel,
-  FlatLayGarmentKind,
-  FlatLayGarmentPhoto,
-  FlatLayGarmentViews,
+  FlatLayMultiProductDetection,
+  FlatLayProductPhoto,
   FlatLaySettingsSection,
 } from "@/features/flat-lay/types";
+import {
+  DEFAULT_FLAT_LAY_BACKGROUND_PRESET,
+  type StudioBackgroundPreset,
+} from "@/features/studio-shell/generation-options";
 
 type FlatLayStore = {
-  top: FlatLayGarmentViews;
-  bottom: FlatLayGarmentViews;
+  productPhotos: FlatLayProductPhoto[];
+  outputMode: FlatLayClientOutputMode;
+  multiDetection: FlatLayMultiProductDetection | null;
   activeGenerationId: string | null;
+  activeBatchId: string | null;
   projectName: string;
   projectId: string | null;
   editorPanel: FlatLayEditorPanel;
   settingsSection: FlatLaySettingsSection | null;
   settingsScrollId: number;
   changePrompt: string;
-  setGarmentFront: (
-    kind: FlatLayGarmentKind,
-    garment: FlatLayGarmentPhoto,
-  ) => void;
-  setGarmentBack: (kind: FlatLayGarmentKind, photo: UploadedModel) => void;
-  clearGarmentFront: (kind: FlatLayGarmentKind) => void;
-  clearGarmentBack: (kind: FlatLayGarmentKind) => void;
+  generationNote: string;
+  backgroundPreset: StudioBackgroundPreset;
+  backgroundChosen: boolean;
+  backgroundSheetOpen: boolean;
+  addProductPhotos: (photos: FlatLayProductPhoto[]) => void;
+  removeProductPhoto: (photoId: string) => void;
+  clearProductPhotos: () => void;
+  setOutputMode: (outputMode: FlatLayClientOutputMode) => void;
+  setMultiDetection: (detection: FlatLayMultiProductDetection | null) => void;
   setActiveGenerationId: (generationId: string | null) => void;
+  setActiveBatchId: (batchId: string | null) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
   restoreSavedSession: (session: {
-    top: FlatLayGarmentViews;
-    bottom: FlatLayGarmentViews;
+    productPhotos: FlatLayProductPhoto[];
+    outputMode: FlatLayClientOutputMode;
     projectId: string | null;
     projectName: string;
     generationId: string;
+    batchId: string | null;
   }) => void;
   setEditorPanel: (panel: FlatLayEditorPanel) => void;
   editSettingsSection: (section: FlatLaySettingsSection) => void;
   setChangePrompt: (changePrompt: string) => void;
+  setGenerationNote: (generationNote: string) => void;
+  setBackgroundPreset: (backgroundPreset: StudioBackgroundPreset) => void;
+  clearBackgroundPreset: () => void;
+  openBackgroundSheet: () => void;
+  closeBackgroundSheet: () => void;
   resetSession: () => void;
 };
 
@@ -48,78 +62,103 @@ function revokeBlobPreview(url: string | undefined) {
   }
 }
 
-function emptyGarmentViews(): FlatLayGarmentViews {
-  return { front: null, back: null };
+function revokePhotos(photos: FlatLayProductPhoto[]) {
+  for (const photo of photos) {
+    revokeBlobPreview(photo.previewUrl);
+  }
+}
+
+function syncOutputModeForCount(
+  count: number,
+  current: FlatLayClientOutputMode,
+): FlatLayClientOutputMode {
+  if (count <= 0) {
+    return null;
+  }
+
+  if (count === 1) {
+    return "single";
+  }
+
+  if (current === "separate" || current === "combined") {
+    return current;
+  }
+
+  return null;
 }
 
 function createEmptySession() {
   return {
-    top: emptyGarmentViews(),
-    bottom: emptyGarmentViews(),
-    activeGenerationId: null,
+    productPhotos: [] as FlatLayProductPhoto[],
+    outputMode: null as FlatLayClientOutputMode,
+    multiDetection: null as FlatLayMultiProductDetection | null,
+    activeGenerationId: null as string | null,
+    activeBatchId: null as string | null,
     projectName: FLAT_LAY_SESSION_TITLE,
-    projectId: null,
+    projectId: null as string | null,
     editorPanel: "result" as const,
-    settingsSection: null,
+    settingsSection: null as FlatLaySettingsSection | null,
     settingsScrollId: 0,
     changePrompt: "",
+    generationNote: "",
+    backgroundPreset: DEFAULT_FLAT_LAY_BACKGROUND_PRESET,
+    backgroundChosen: false,
+    backgroundSheetOpen: false,
   };
 }
 
 export const useFlatLayStore = create<FlatLayStore>((set, get) => ({
   ...createEmptySession(),
-  setGarmentFront: (kind, garment) => {
-    const current = get()[kind];
-    const previous = current.front?.previewUrl;
-
-    if (previous && previous !== garment.previewUrl) {
-      revokeBlobPreview(previous);
+  addProductPhotos: (photos) => {
+    if (photos.length === 0) {
+      return;
     }
 
+    const current = get().productPhotos;
+    const next = [...current, ...photos];
     set({
-      [kind]: {
-        ...current,
-        front: { ...garment, confirmed: true },
-      },
+      productPhotos: next,
+      outputMode: syncOutputModeForCount(next.length, get().outputMode),
+      multiDetection: null,
     });
   },
-  setGarmentBack: (kind, photo) => {
-    const current = get()[kind];
-    const previous = current.back?.previewUrl;
-
-    if (previous && previous !== photo.previewUrl) {
-      revokeBlobPreview(previous);
-    }
-
-    set({ [kind]: { ...current, back: photo } });
+  removeProductPhoto: (photoId) => {
+    const current = get().productPhotos;
+    const removed = current.find((photo) => photo.id === photoId);
+    revokeBlobPreview(removed?.previewUrl);
+    const next = current.filter((photo) => photo.id !== photoId);
+    set({
+      productPhotos: next,
+      outputMode: syncOutputModeForCount(next.length, get().outputMode),
+      multiDetection: null,
+    });
   },
-  clearGarmentFront: (kind) => {
-    const current = get()[kind];
-    revokeBlobPreview(current.front?.previewUrl);
-    set({ [kind]: { ...current, front: null } });
+  clearProductPhotos: () => {
+    revokePhotos(get().productPhotos);
+    set({
+      productPhotos: [],
+      outputMode: null,
+      multiDetection: null,
+    });
   },
-  clearGarmentBack: (kind) => {
-    const current = get()[kind];
-    revokeBlobPreview(current.back?.previewUrl);
-    set({ [kind]: { ...current, back: null } });
-  },
+  setOutputMode: (outputMode) => set({ outputMode }),
+  setMultiDetection: (multiDetection) => set({ multiDetection }),
   setActiveGenerationId: (activeGenerationId) => set({ activeGenerationId }),
+  setActiveBatchId: (activeBatchId) => set({ activeBatchId }),
   setProjectName: (projectName) => set({ projectName }),
   setProjectId: (projectId) => set({ projectId }),
   restoreSavedSession: (session) => {
-    const current = get();
-    revokeBlobPreview(current.top.front?.previewUrl);
-    revokeBlobPreview(current.top.back?.previewUrl);
-    revokeBlobPreview(current.bottom.front?.previewUrl);
-    revokeBlobPreview(current.bottom.back?.previewUrl);
+    revokePhotos(get().productPhotos);
     set({
       ...createEmptySession(),
-      top: session.top,
-      bottom: session.bottom,
+      productPhotos: session.productPhotos,
+      outputMode: session.outputMode,
       activeGenerationId: session.generationId,
+      activeBatchId: session.batchId,
       projectId: session.projectId,
       projectName: session.projectName,
       editorPanel: "result",
+      backgroundChosen: true,
     });
   },
   setEditorPanel: (panel) =>
@@ -135,14 +174,24 @@ export const useFlatLayStore = create<FlatLayStore>((set, get) => ({
       settingsScrollId: get().settingsScrollId + 1,
     }),
   setChangePrompt: (changePrompt) => set({ changePrompt }),
+  setGenerationNote: (generationNote) => set({ generationNote }),
+  setBackgroundPreset: (backgroundPreset) =>
+    set({ backgroundPreset, backgroundChosen: true }),
+  clearBackgroundPreset: () =>
+    set({
+      backgroundPreset: DEFAULT_FLAT_LAY_BACKGROUND_PRESET,
+      backgroundChosen: false,
+    }),
+  openBackgroundSheet: () => set({ backgroundSheetOpen: true }),
+  closeBackgroundSheet: () => set({ backgroundSheetOpen: false }),
   resetSession: () => {
-    const current = get();
-    revokeBlobPreview(current.top.front?.previewUrl);
-    revokeBlobPreview(current.top.back?.previewUrl);
-    revokeBlobPreview(current.bottom.front?.previewUrl);
-    revokeBlobPreview(current.bottom.back?.previewUrl);
+    revokePhotos(get().productPhotos);
     set(createEmptySession());
   },
 }));
 
-export { selectCanGenerate } from "@/features/flat-lay/store/flat-lay-selectors";
+export {
+  selectCanAddMorePhotos,
+  selectCanGenerate,
+  selectNeedsOutputChoice,
+} from "@/features/flat-lay/store/flat-lay-selectors";

@@ -2,7 +2,7 @@ import type { ImageReferenceGenerationStage } from "@/types/image-reference-gene
 
 export type ImageReferenceView = "studio" | "results";
 
-export const DEFAULT_IMAGE_REFERENCE_VIEW: ImageReferenceView = "studio";
+export const DEFAULT_IMAGE_REFERENCE_VIEW: ImageReferenceView = "results";
 
 export const IMAGE_REFERENCE_MODEL_IDS = [
   "amani",

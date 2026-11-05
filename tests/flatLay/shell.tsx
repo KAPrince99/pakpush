@@ -2,11 +2,20 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FlatLayWorkspace } from "@/features/flat-lay/components/flat-lay-workspace";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
-import { createUploadedGarment } from "@/tests/imageReference/helpers/fixtures";
+import type { FlatLayProductPhoto } from "@/features/flat-lay/types";
+import { createUploadedPhoto } from "@/tests/imageReference/helpers/fixtures";
 import {
   resetMockFlatLayStudioGenerate,
   setMockFlatLayStudioGenerate,
 } from "@/tests/flatLay/helpers/generateHook";
+
+function createProductPhoto(name = "product.jpg"): FlatLayProductPhoto {
+  return {
+    ...createUploadedPhoto(name),
+    id: crypto.randomUUID(),
+    confirmed: true,
+  };
+}
 
 describe("flat-lay studio shell", () => {
   beforeEach(() => {
@@ -55,7 +64,7 @@ describe("flat-lay studio shell", () => {
 
   it("keeps selected cards on Edit until New project", () => {
     const store = useFlatLayStore.getState();
-    store.setGarmentFront("top", createUploadedGarment("bag.jpg"));
+    store.addProductPhotos([createProductPhoto("bag.jpg")]);
     setMockFlatLayStudioGenerate({ hasGeneratedResult: true });
     useFlatLayStore.setState({ activeGenerationId: "gen-1" });
 
@@ -72,7 +81,7 @@ describe("flat-lay studio shell", () => {
 
     expect(screen.queryByRole("button", { name: "Edit Product" })).toBeNull();
     expect(useFlatLayStore.getState().activeGenerationId).toBeNull();
-    expect(useFlatLayStore.getState().top.front).toBeNull();
+    expect(useFlatLayStore.getState().productPhotos).toEqual([]);
   });
 
   it("shows Try again when generation fails", () => {
@@ -87,6 +96,87 @@ describe("flat-lay studio shell", () => {
 
     expect(screen.getByText("Unable to generate image.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("shows Separate batch outputs in the left rail and switches the center photo", () => {
+    const batch = [
+      {
+        id: "gen-a",
+        projectId: null,
+        status: "completed" as const,
+        stage: "saving" as const,
+        outputUrl: "https://example.com/out-1.jpg",
+        error: null,
+        errorCode: null,
+        productCategory: null,
+        productType: null,
+        topFrontUrl: "https://example.com/p1.jpg",
+        topBackUrl: null,
+        bottomFrontUrl: null,
+        bottomBackUrl: null,
+        outputMode: "separate" as const,
+        productImageUrls: ["https://example.com/p1.jpg"],
+        batchId: "batch-1",
+      },
+      {
+        id: "gen-b",
+        projectId: null,
+        status: "completed" as const,
+        stage: "saving" as const,
+        outputUrl: "https://example.com/out-2.jpg",
+        error: null,
+        errorCode: null,
+        productCategory: null,
+        productType: null,
+        topFrontUrl: "https://example.com/p2.jpg",
+        topBackUrl: null,
+        bottomFrontUrl: null,
+        bottomBackUrl: null,
+        outputMode: "separate" as const,
+        productImageUrls: ["https://example.com/p2.jpg"],
+        batchId: "batch-1",
+      },
+    ];
+
+    setMockFlatLayStudioGenerate({
+      status: "completed",
+      hasGeneratedResult: true,
+      showGeneratedViews: true,
+      batchGenerations: batch,
+      outputUrl: "https://example.com/out-1.jpg",
+      resultUrls: [
+        "https://example.com/out-1.jpg",
+        "https://example.com/out-2.jpg",
+      ],
+    });
+    useFlatLayStore.setState({
+      activeGenerationId: "gen-a",
+      activeBatchId: "batch-1",
+    });
+
+    render(<FlatLayWorkspace />);
+
+    expect(screen.queryByRole("button", { name: "Edit Product" })).toBeNull();
+    expect(screen.getByAltText("Generated product photo")).toHaveAttribute(
+      "src",
+      "https://example.com/out-1.jpg",
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Product 2 image" }));
+
+    expect(useFlatLayStore.getState().activeGenerationId).toBe("gen-b");
+    expect(screen.getByAltText("Generated product photo")).toHaveAttribute(
+      "src",
+      "https://example.com/out-2.jpg",
+    );
+    expect(screen.getByRole("radio", { name: "Product 1 image" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.getByRole("radio", { name: "Product 2 image" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("shows detected product at the top while generating, then hides it when ready", () => {

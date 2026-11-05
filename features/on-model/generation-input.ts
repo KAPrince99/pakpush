@@ -1,10 +1,12 @@
 import { IMAGE_REFERENCE_MODEL_IDS } from "@/features/image-reference/constants";
 import { ON_MODEL_SESSION_TITLE } from "@/features/on-model/constants";
+import { hasAnyOnModelGarment } from "@/features/on-model/garment-ready";
 import type {
   OnModelGarmentViews,
   OnModelOutputChoice,
 } from "@/features/on-model/types";
 import type { UploadedModel } from "@/features/models/types";
+import type { StudioBackgroundPreset } from "@/features/studio-shell/generation-options";
 import type { CreateOnModelGenerationActionInput } from "@/schemas/on-model/on-model-generation.schema";
 
 function isOnModelPresetId(
@@ -21,20 +23,29 @@ export function buildOnModelGenerationInput(input: {
   projectName: string;
   projectId: string | null;
   outputChoice: OnModelOutputChoice;
+  generationNote: string;
+  backgroundPreset: StudioBackgroundPreset;
 }): CreateOnModelGenerationActionInput | null {
-  if (!input.top.front?.confirmed || !input.bottom.front?.confirmed) {
+  if (!hasAnyOnModelGarment(input.top, input.bottom)) {
     return null;
   }
 
+  const note = input.generationNote.trim();
   const garments = {
-    topFrontFile: input.top.front.file,
-    bottomFrontFile: input.bottom.front.file,
+    ...(input.top.front?.confirmed
+      ? { topFrontFile: input.top.front.file }
+      : {}),
+    ...(input.bottom.front?.confirmed
+      ? { bottomFrontFile: input.bottom.front.file }
+      : {}),
     ...(input.top.back ? { topBackFile: input.top.back.file } : {}),
     ...(input.bottom.back ? { bottomBackFile: input.bottom.back.file } : {}),
   };
   const project = {
     projectName: input.projectName.trim() || ON_MODEL_SESSION_TITLE,
     outputChoice: input.outputChoice,
+    backgroundPreset: input.backgroundPreset,
+    ...(note ? { generationNote: note } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
   };
 

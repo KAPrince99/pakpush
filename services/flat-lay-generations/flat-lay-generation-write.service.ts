@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
 import {
   attachFlatLayGenerationAssetsSchema,
+  flatLayBatchIdSchema,
   type AttachFlatLayGenerationAssetsInput,
 } from "@/schemas/flat-lay/flat-lay-generation.schema";
 import { listLibraryGenerationsSchema } from "@/schemas/generations/generation.schema";
@@ -12,27 +13,46 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
-import type { FlatLayProductDetection } from "@/schemas/flat-lay/product-detection.schema";
+import { primaryDetectionFromMulti } from "@/lib/ai/flat-lay/detection-from-generation";
+import type {
+  FlatLayMultiProductDetection,
+  FlatLayProductDetection,
+} from "@/schemas/flat-lay/product-detection.schema";
 import type {
   FlatLayGeneration,
   FlatLayGenerationErrorCode,
   FlatLayGenerationInsert,
+  FlatLayOutputMode,
 } from "@/types/flat-lay-generation";
 
 const FLAT_LAY_GENERATION_COLUMNS =
-  "id, user_id, project_id, top_front_url, top_back_url, bottom_front_url, bottom_back_url, status, stage, output_url, error, error_code, product_category, product_type, recommended_presentation, detection_confidence, detection_json, created_at, updated_at, completed_at";
+  "id, user_id, project_id, top_front_url, top_back_url, bottom_front_url, bottom_back_url, status, stage, output_url, error, error_code, product_category, product_type, recommended_presentation, detection_confidence, detection_json, output_mode, product_image_urls, batch_id, generation_note, background_preset, created_at, updated_at, completed_at";
 
 function nowIso() {
   return new Date().toISOString();
 }
 
 function hasRequiredAssets(generation: FlatLayGeneration) {
-  return Boolean(generation.top_front_url);
+  return Boolean(
+    generation.top_front_url || generation.product_image_urls?.[0],
+  );
+}
+
+/** Mirror ordered product URLs onto legacy top/bottom front columns (no backs). */
+function legacyFrontUrlsFromProductImages(productImageUrls: string[]) {
+  return {
+    top_front_url: productImageUrls[0] ?? null,
+    bottom_front_url: productImageUrls[1] ?? null,
+  };
 }
 
 export async function createFlatLayGeneration(
   userId: string,
   projectId?: string,
+  options?: {
+    generationNote?: string | null;
+    backgroundPreset?: string | null;
+  },
 ): Promise<FlatLayGeneration> {
   if (projectId) {
     const project = await getProjectById(projectId, userId);
@@ -52,6 +72,11 @@ export async function createFlatLayGeneration(
     project_id: projectId ?? null,
     status: "pending",
     stage: "preparing",
+    output_mode: "single",
+    product_image_urls: null,
+    batch_id: null,
+    generation_note: options?.generationNote ?? null,
+    background_preset: options?.backgroundPreset ?? null,
   };
 
   const { data, error } = await supabase
@@ -119,6 +144,30 @@ export async function getFlatLayGenerationById(
   return data;
 }
 
+export async function listFlatLayGenerationsByBatchId(
+  userId: string,
+  batchId: string,
+): Promise<FlatLayGeneration[]> {
+  const parsedBatchId = flatLayBatchIdSchema.parse(batchId);
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("flat_lay_generations")
+    .select(FLAT_LAY_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .eq("batch_id", parsedBatchId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    logServerError(
+      error,
+      "flatLayGenerationService.listFlatLayGenerationsByBatchId",
+    );
+    throw new AppError("Unable to load Flat Lay batch.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}
+
 export async function attachFlatLayGenerationAssets(
   generationId: string,
   input: AttachFlatLayGenerationAssetsInput,
@@ -131,14 +180,23 @@ export async function attachFlatLayGenerationAssets(
     throw AppError.notFound("Generation not found.");
   }
 
+  const outputMode: FlatLayOutputMode = parsed.outputMode;
+  const productImageUrls = parsed.productImageUrls;
+  const batchId =
+    outputMode === "separate" ? (parsed.batchId ?? null) : null;
+  const legacyFronts = legacyFrontUrlsFromProductImages(productImageUrls);
+
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
     .from("flat_lay_generations")
     .update({
-      top_front_url: parsed.topFrontUrl,
-      top_back_url: parsed.topBackUrl ?? null,
-      bottom_front_url: parsed.bottomFrontUrl ?? null,
-      bottom_back_url: parsed.bottomBackUrl ?? null,
+      top_front_url: legacyFronts.top_front_url,
+      top_back_url: null,
+      bottom_front_url: legacyFronts.bottom_front_url,
+      bottom_back_url: null,
+      output_mode: outputMode,
+      product_image_urls: productImageUrls,
+      batch_id: batchId,
       error: null,
       error_code: null,
       updated_at: nowIso(),
@@ -192,6 +250,34 @@ export async function saveFlatLayGenerationDetection(
     recommended_presentation: detection.recommendedPresentation,
     detection_confidence: detection.confidence,
     detection_json: { ...detection },
+    error: null,
+    error_code: null,
+    completed_at: null,
+  });
+}
+
+/**
+ * Persist multi-product detection: scalar columns from products[0] for banners,
+ * full products + compositionType in detection_json.
+ */
+export async function saveFlatLayGenerationMultiDetection(
+  generationId: string,
+  multi: FlatLayMultiProductDetection,
+): Promise<FlatLayGeneration> {
+  const primary = primaryDetectionFromMulti(multi);
+
+  return updateGeneration(generationId, {
+    status: "processing",
+    stage: "detecting",
+    product_category: primary.category,
+    product_type: primary.productType,
+    recommended_presentation: primary.recommendedPresentation,
+    detection_confidence: primary.confidence,
+    detection_json: {
+      ...primary,
+      products: multi.products,
+      compositionType: multi.compositionType,
+    },
     error: null,
     error_code: null,
     completed_at: null,
@@ -309,41 +395,79 @@ function collectStoredPaths(generation: FlatLayGeneration) {
     generation.top_back_url,
     generation.bottom_front_url,
     generation.bottom_back_url,
+    ...(generation.product_image_urls ?? []),
   ];
 
-  return urls.flatMap((url) => {
+  const paths = new Set<string>();
+
+  for (const url of urls) {
     if (!url) {
-      return [];
+      continue;
     }
 
     const path = getGenerationStoragePath(url);
-    return path ? [path] : [];
-  });
+    if (path) {
+      paths.add(path);
+    }
+  }
+
+  return [...paths];
 }
+
+export type DeleteFlatLayGenerationResult = {
+  id: string;
+  batchId: string | null;
+  deletedIds: string[];
+};
 
 export async function deleteFlatLayGeneration(
   userId: string,
   generationId: string,
-): Promise<void> {
+): Promise<DeleteFlatLayGenerationResult> {
   const existing = await getFlatLayGenerationById(generationId, userId);
 
   if (!existing) {
     throw AppError.notFound("Generation not found.");
   }
 
-  await removeGenerationObjects(collectStoredPaths(existing));
+  const siblings = existing.batch_id
+    ? await listFlatLayGenerationsByBatchId(userId, existing.batch_id)
+    : [existing];
 
+  const paths = new Set<string>();
+  for (const sibling of siblings) {
+    for (const path of collectStoredPaths(sibling)) {
+      paths.add(path);
+    }
+  }
+
+  await removeGenerationObjects([...paths]);
+
+  const deletedIds = siblings.map((sibling) => sibling.id);
   const supabase = createAdminSupabaseClient();
-  const { error } = await supabase
-    .from("flat_lay_generations")
-    .delete()
-    .eq("id", generationId)
-    .eq("user_id", userId);
+
+  const { error } = existing.batch_id
+    ? await supabase
+        .from("flat_lay_generations")
+        .delete()
+        .eq("batch_id", existing.batch_id)
+        .eq("user_id", userId)
+    : await supabase
+        .from("flat_lay_generations")
+        .delete()
+        .eq("id", generationId)
+        .eq("user_id", userId);
 
   if (error) {
     logServerError(error, "flatLayGenerationService.deleteFlatLayGeneration");
     throw new AppError("Unable to delete generation.", "INTERNAL", 500);
   }
+
+  return {
+    id: generationId,
+    batchId: existing.batch_id,
+    deletedIds,
+  };
 }
 
 async function updateGeneration(
@@ -380,5 +504,8 @@ type FlatLayGenerationUpdatePayload = {
   recommended_presentation?: string | null;
   detection_confidence?: number | null;
   detection_json?: Record<string, unknown> | null;
+  output_mode?: FlatLayOutputMode;
+  product_image_urls?: string[] | null;
+  batch_id?: string | null;
   completed_at?: string | null;
 };

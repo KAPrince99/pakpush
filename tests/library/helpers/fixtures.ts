@@ -134,7 +134,11 @@ export function createLibraryFlatLayItem(
       topBackUrl: "https://cdn.example.com/top-back.jpg",
       bottomFrontUrl: null,
       bottomBackUrl: null,
+      outputMode: "single",
+      productImageUrls: ["https://cdn.example.com/top-front.jpg"],
+      batchId: null,
     },
+    batchSize: 1,
     ...overrides,
   };
 }

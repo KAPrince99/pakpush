@@ -69,7 +69,7 @@ async function failJob(
   const fallback =
     errorCode === "upload"
       ? "Unable to upload photos."
-      : "A model, a top front, and a bottom front are required.";
+      : "A model and at least one garment photo are required.";
   const message = error instanceof AppError ? error.message : fallback;
 
   await markOnModelGenerationFailed(generationId, message, errorCode);
@@ -107,6 +107,12 @@ export async function createOnModelGenerationForUser(
       userId,
       project.id,
       parsed.outputChoice,
+      {
+        generationNote: parsed.generationNote?.trim()
+          ? parsed.generationNote.trim()
+          : null,
+        backgroundPreset: parsed.backgroundPreset ?? null,
+      },
     );
   } catch (error) {
     if (
@@ -139,8 +145,12 @@ export async function createOnModelGenerationForUser(
       bottomBackUpload,
       modelUpload,
     ] = await Promise.all([
-      uploadImage(userId, parsed.topFrontFile),
-      uploadImage(userId, parsed.bottomFrontFile),
+      parsed.topFrontFile
+        ? uploadImage(userId, parsed.topFrontFile)
+        : Promise.resolve(null),
+      parsed.bottomFrontFile
+        ? uploadImage(userId, parsed.bottomFrontFile)
+        : Promise.resolve(null),
       parsed.topBackFile
         ? uploadImage(userId, parsed.topBackFile)
         : Promise.resolve(null),
@@ -153,8 +163,10 @@ export async function createOnModelGenerationForUser(
     ]);
 
     assets = {
-      topFrontUrl: topFrontUpload.publicUrl,
-      bottomFrontUrl: bottomFrontUpload.publicUrl,
+      ...(topFrontUpload ? { topFrontUrl: topFrontUpload.publicUrl } : {}),
+      ...(bottomFrontUpload
+        ? { bottomFrontUrl: bottomFrontUpload.publicUrl }
+        : {}),
       ...(topBackUpload ? { topBackUrl: topBackUpload.publicUrl } : {}),
       ...(bottomBackUpload ? { bottomBackUrl: bottomBackUpload.publicUrl } : {}),
       modelSource: "preset",

@@ -1,17 +1,22 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { after } from "next/server";
+import {
+  detectionSliceFromMulti,
+} from "@/lib/ai/flat-lay/detection-from-generation";
+import { detectFlatLayProducts } from "@/lib/ai/flat-lay/detect-products";
 import { AppError } from "@/lib/errors";
 import { getGenerationMode } from "@/lib/generations/mode";
-import type {
-  AttachFlatLayGenerationAssetsInput,
-  CreateFlatLayGenerationActionInput,
-} from "@/schemas/flat-lay/flat-lay-generation.schema";
+import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
+import type { FlatLayMultiProductDetection } from "@/schemas/flat-lay/product-detection.schema";
 import {
   attachFlatLayGenerationAssets,
   createFlatLayGeneration,
   getFlatLayGenerationById,
   markFlatLayGenerationFailed,
+  saveFlatLayGenerationDetection,
+  saveFlatLayGenerationMultiDetection,
 } from "@/services/flat-lay-generations";
 import { processDummyFlatLayGeneration } from "@/services/flat-lay-generations/dummy-flat-lay-generation.service";
 import { toFlatLayGenerationView } from "@/services/flat-lay-generations/flat-lay-generation-view";
@@ -30,7 +35,7 @@ async function uploadImage(userId: string, file: File) {
     contentType: file.type || "image/jpeg",
   });
 
-  return { publicUrl };
+  return publicUrl;
 }
 
 async function resolveFlatLayProject(
@@ -68,7 +73,9 @@ async function failJob(
       ? "Unable to upload photos."
       : errorCode === "validation"
         ? "A product image is required."
-        : "Unable to save generation assets.";
+        : errorCode === "detection"
+          ? "Unable to identify the products."
+          : "Unable to save generation assets.";
   const message = error instanceof AppError ? error.message : fallback;
 
   await markFlatLayGenerationFailed(generationId, message, errorCode);
@@ -82,61 +89,204 @@ async function failJob(
   return toFlatLayGenerationView(failed);
 }
 
-export async function createFlatLayGenerationForUser(
-  userId: string,
-  parsed: CreateFlatLayGenerationActionInput,
-): Promise<FlatLayGenerationView> {
-  const project = await resolveFlatLayProject(userId, parsed);
-  const generation = await createFlatLayGeneration(userId, project.id);
-  let assets: AttachFlatLayGenerationAssetsInput;
-
-  try {
-    const [topFrontUpload, topBackUpload, bottomFrontUpload, bottomBackUpload] =
-      await Promise.all([
-        uploadImage(userId, parsed.topFrontFile),
-        parsed.topBackFile
-          ? uploadImage(userId, parsed.topBackFile)
-          : Promise.resolve(null),
-        parsed.bottomFrontFile
-          ? uploadImage(userId, parsed.bottomFrontFile)
-          : Promise.resolve(null),
-        parsed.bottomBackFile
-          ? uploadImage(userId, parsed.bottomBackFile)
-          : Promise.resolve(null),
-      ]);
-
-    assets = {
-      topFrontUrl: topFrontUpload.publicUrl,
-      ...(topBackUpload ? { topBackUrl: topBackUpload.publicUrl } : {}),
-      ...(bottomFrontUpload
-        ? { bottomFrontUrl: bottomFrontUpload.publicUrl }
-        : {}),
-      ...(bottomBackUpload
-        ? { bottomBackUrl: bottomBackUpload.publicUrl }
-        : {}),
-    };
-  } catch (error) {
-    return failJob(generation.id, userId, error, "upload");
+function scheduleFlatLayJob(generationId: string) {
+  if (getGenerationMode() === "dummy") {
+    return processDummyFlatLayGeneration(generationId);
   }
+
+  after(() => processLiveFlatLayGeneration(generationId));
+  return null;
+}
+
+async function resolveMultiDetection(
+  productImageUrls: string[],
+  provided?: FlatLayMultiProductDetection,
+): Promise<FlatLayMultiProductDetection> {
+  if (provided) {
+    return provided;
+  }
+
+  return detectFlatLayProducts(productImageUrls);
+}
+
+type FlatLayCreateOptions = {
+  generationNote?: string | null;
+  backgroundPreset?: string | null;
+};
+
+async function createSingleJob(
+  userId: string,
+  projectId: string,
+  productImageUrls: string[],
+  options?: FlatLayCreateOptions,
+): Promise<FlatLayGenerationView> {
+  const generation = await createFlatLayGeneration(userId, projectId, options);
 
   let ready: FlatLayGeneration;
 
   try {
     ready = await attachFlatLayGenerationAssets(
       generation.id,
-      assets,
+      {
+        productImageUrls,
+        outputMode: "single",
+      },
       userId,
     );
   } catch (error) {
     return failJob(generation.id, userId, error, "save");
   }
 
-  if (getGenerationMode() === "dummy") {
-    return toFlatLayGenerationView(
-      await processDummyFlatLayGeneration(ready.id),
+  const dummy = await scheduleFlatLayJob(ready.id);
+  if (dummy) {
+    return toFlatLayGenerationView(dummy);
+  }
+
+  return toFlatLayGenerationView(ready);
+}
+
+async function createCombinedJob(
+  userId: string,
+  projectId: string,
+  productImageUrls: string[],
+  multi: FlatLayMultiProductDetection,
+  options?: FlatLayCreateOptions,
+): Promise<FlatLayGenerationView> {
+  const generation = await createFlatLayGeneration(userId, projectId, options);
+
+  let ready: FlatLayGeneration;
+
+  try {
+    ready = await attachFlatLayGenerationAssets(
+      generation.id,
+      {
+        productImageUrls,
+        outputMode: "combined",
+      },
+      userId,
+    );
+    ready = await saveFlatLayGenerationMultiDetection(ready.id, multi);
+  } catch (error) {
+    const code =
+      error instanceof AppError && error.code === "VALIDATION"
+        ? "validation"
+        : "save";
+    return failJob(generation.id, userId, error, code);
+  }
+
+  const dummy = await scheduleFlatLayJob(ready.id);
+  if (dummy) {
+    return toFlatLayGenerationView(dummy);
+  }
+
+  return toFlatLayGenerationView(ready);
+}
+
+async function createSeparateJobs(
+  userId: string,
+  projectId: string,
+  productImageUrls: string[],
+  multi: FlatLayMultiProductDetection,
+  batchId: string,
+  options?: FlatLayCreateOptions,
+): Promise<FlatLayGenerationView> {
+  const views: FlatLayGenerationView[] = [];
+
+  for (const [index, url] of productImageUrls.entries()) {
+    const generation = await createFlatLayGeneration(userId, projectId, options);
+    const slice = detectionSliceFromMulti(multi, index);
+
+    try {
+      let ready = await attachFlatLayGenerationAssets(
+        generation.id,
+        {
+          productImageUrls: [url],
+          outputMode: "separate",
+          batchId,
+        },
+        userId,
+      );
+      ready = await saveFlatLayGenerationDetection(ready.id, slice);
+
+      const dummy = await scheduleFlatLayJob(ready.id);
+      views.push(
+        toFlatLayGenerationView(dummy ?? ready),
+      );
+    } catch (error) {
+      await failJob(generation.id, userId, error, "save");
+      throw error instanceof AppError
+        ? error
+        : new AppError("Unable to start separate Flat Lay jobs.", "INTERNAL", 500);
+    }
+  }
+
+  const first = views[0];
+  if (!first) {
+    throw AppError.validation("At least two product photos are required.");
+  }
+
+  return first;
+}
+
+export async function createFlatLayGenerationForUser(
+  userId: string,
+  parsed: CreateFlatLayGenerationActionInput,
+): Promise<FlatLayGenerationView> {
+  const project = await resolveFlatLayProject(userId, parsed);
+
+  let productImageUrls: string[];
+
+  try {
+    productImageUrls = await Promise.all(
+      parsed.productFiles.map((file) => uploadImage(userId, file)),
+    );
+  } catch (error) {
+    throw error instanceof AppError
+      ? error
+      : new AppError("Unable to upload photos.", "INTERNAL", 500);
+  }
+
+  const options: FlatLayCreateOptions = {
+    generationNote: parsed.generationNote?.trim()
+      ? parsed.generationNote.trim()
+      : null,
+    backgroundPreset: parsed.backgroundPreset ?? null,
+  };
+
+  if (parsed.outputMode === "single") {
+    return createSingleJob(userId, project.id, productImageUrls, options);
+  }
+
+  let multi: FlatLayMultiProductDetection;
+
+  try {
+    multi = await resolveMultiDetection(
+      productImageUrls,
+      parsed.multiDetection,
+    );
+  } catch (error) {
+    throw error instanceof AppError
+      ? error
+      : new AppError("Unable to identify the products.", "INTERNAL", 500);
+  }
+
+  if (parsed.outputMode === "combined") {
+    return createCombinedJob(
+      userId,
+      project.id,
+      productImageUrls,
+      multi,
+      options,
     );
   }
 
-  after(() => processLiveFlatLayGeneration(ready.id));
-  return toFlatLayGenerationView(ready);
+  const batchId = parsed.batchId ?? randomUUID();
+  return createSeparateJobs(
+    userId,
+    project.id,
+    productImageUrls,
+    multi,
+    batchId,
+    options,
+  );
 }

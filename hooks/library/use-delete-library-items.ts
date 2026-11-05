@@ -89,6 +89,11 @@ function removeItemQueries(queryClient: QueryClient, item: LibraryItem) {
     queryClient.removeQueries({
       queryKey: flatLayGenerationKeys.detail(item.id),
     });
+    if (item.generation.batchId) {
+      queryClient.removeQueries({
+        queryKey: flatLayGenerationKeys.batch(item.generation.batchId),
+      });
+    }
     return;
   }
 

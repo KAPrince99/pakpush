@@ -14,7 +14,7 @@ export const ON_MODEL_BACK_DOWNLOAD_FILENAME = "pakpush-on-model-back.jpeg";
 export const ON_MODEL_EMPTY_RESULT_LABEL = "No result yet";
 
 export const ON_MODEL_SETUP_HELPER =
-  "Add a model, a top front, and a bottom front.";
+  "Add a model and at least one garment photo.";
 
 export const ON_MODEL_POLL_INTERVAL_MS = 1000;
 

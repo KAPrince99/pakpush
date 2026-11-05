@@ -1,10 +1,13 @@
 "use client";
 
 import { useIsMutating } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getFlatLayProgressMessage } from "@/features/flat-lay/constants";
 import { buildFlatLayGenerationInput } from "@/features/flat-lay/generation-input";
-import { getFlatLayResultUrl } from "@/features/flat-lay/result-url";
+import {
+  getFlatLayResultUrl,
+  getFlatLayShowGeneratedViews,
+} from "@/features/flat-lay/result-url";
 import {
   selectCanGenerate,
   useFlatLayStore,
@@ -15,70 +18,162 @@ import {
   useCreateFlatLayGeneration,
 } from "@/hooks/flat-lay-generations/use-create-flat-lay-generation";
 import { useFlatLayGeneration } from "@/hooks/flat-lay-generations/use-flat-lay-generation";
+import { useFlatLayGenerationsByBatch } from "@/hooks/flat-lay-generations/use-flat-lay-generations-by-batch";
 import {
   FLAT_LAY_RETRY_MUTATION_KEY,
   useRetryFlatLayGeneration,
 } from "@/hooks/flat-lay-generations/use-retry-flat-lay-generation";
 import { toSafeError } from "@/lib/errors";
+import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 
 export function useFlatLayStudioGenerate() {
   const canGenerate = useFlatLayStore(selectCanGenerate);
-  const top = useFlatLayStore((state) => state.top);
-  const bottom = useFlatLayStore((state) => state.bottom);
+  const productPhotos = useFlatLayStore((state) => state.productPhotos);
+  const outputMode = useFlatLayStore((state) => state.outputMode);
+  const multiDetection = useFlatLayStore((state) => state.multiDetection);
   const projectName = useFlatLayStore((state) => state.projectName);
   const projectId = useFlatLayStore((state) => state.projectId);
+  const generationNote = useFlatLayStore((state) => state.generationNote);
+  const backgroundPreset = useFlatLayStore((state) => state.backgroundPreset);
   const activeGenerationId = useFlatLayStore(
     (state) => state.activeGenerationId,
   );
+  const activeBatchId = useFlatLayStore((state) => state.activeBatchId);
   const setActiveGenerationId = useFlatLayStore(
     (state) => state.setActiveGenerationId,
   );
+  const setActiveBatchId = useFlatLayStore((state) => state.setActiveBatchId);
   const setProjectId = useFlatLayStore((state) => state.setProjectId);
   const setEditorPanel = useFlatLayStore((state) => state.setEditorPanel);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const wasGeneratingRef = useRef(false);
 
   const createGeneration = useCreateFlatLayGeneration();
   const retryGeneration = useRetryFlatLayGeneration();
   const { data: activeGeneration } = useFlatLayGeneration(activeGenerationId);
+  const { data: batchGenerations = [] } =
+    useFlatLayGenerationsByBatch(activeBatchId);
+
   const creating =
     useIsMutating({ mutationKey: FLAT_LAY_CREATE_MUTATION_KEY }) > 0;
   const retrying =
     useIsMutating({ mutationKey: FLAT_LAY_RETRY_MUTATION_KEY }) > 0;
 
-  const status = activeGeneration?.status;
-  const stage = activeGeneration?.stage ?? "preparing";
+  const isBatch = Boolean(activeBatchId);
+  const siblings = isBatch ? batchGenerations : [];
+
+  const batchActive = siblings.some(
+    (generation) =>
+      generation.status && isGenerationActive(generation.status),
+  );
+  const batchFailed = siblings.find(
+    (generation) => generation.status === "failed",
+  );
+  const completedSiblings = siblings.filter(
+    (generation) =>
+      generation.status === "completed" && Boolean(generation.outputUrl),
+  );
+  const batchCompletedUrls = completedSiblings.map(
+    (generation) => generation.outputUrl!,
+  );
+
+  const selectedSibling = isBatch
+    ? (siblings.find((generation) => generation.id === activeGenerationId) ??
+      completedSiblings[0] ??
+      siblings[0] ??
+      null)
+    : null;
+
+  const status = isBatch
+    ? batchActive
+      ? "processing"
+      : batchFailed && batchCompletedUrls.length === 0
+        ? "failed"
+        : batchCompletedUrls.length > 0
+          ? "completed"
+          : activeGeneration?.status
+    : activeGeneration?.status;
+
+  const stage = isBatch
+    ? (siblings.find((generation) => isGenerationActive(generation.status))
+        ?.stage ??
+      activeGeneration?.stage ??
+      "preparing")
+    : (activeGeneration?.stage ?? "preparing");
+
   const isGenerating =
-    creating || retrying || (status ? isGenerationActive(status) : false);
-  const outputUrl = activeGeneration?.outputUrl ?? null;
-  const hasGeneratedResult = status === "completed" && Boolean(outputUrl);
+    creating ||
+    retrying ||
+    (isBatch
+      ? batchActive
+      : status
+        ? isGenerationActive(status)
+        : false);
+
+  const outputUrl = isBatch
+    ? (selectedSibling?.outputUrl ?? completedSiblings[0]?.outputUrl ?? null)
+    : (activeGeneration?.outputUrl ?? null);
+
+  const resultUrls = useMemo(() => {
+    if (isBatch) {
+      return batchCompletedUrls;
+    }
+
+    return outputUrl ? [outputUrl] : [];
+  }, [batchCompletedUrls, isBatch, outputUrl]);
+
+  const hasGeneratedResult = resultUrls.length > 0;
+  const showGeneratedViews = getFlatLayShowGeneratedViews({
+    isBatch,
+    siblingCount: siblings.length,
+    completedCount: completedSiblings.length,
+  });
   const resultUrl = getFlatLayResultUrl({
     status,
     isGenerating,
     outputUrl,
   });
-  const failedUpload = activeGeneration?.errorCode === "upload";
+
+  const failedUpload = isBatch
+    ? batchFailed?.errorCode === "upload"
+    : activeGeneration?.errorCode === "upload";
+
   const canRetryFailedJob =
     status === "failed" && !isGenerating && (failedUpload ? canGenerate : true);
+
   const canStart = isGenerating
     ? false
     : status === "failed"
       ? canRetryFailedJob
       : canGenerate;
+
   const generationError =
     status === "failed"
-      ? (activeGeneration?.error ??
+      ? (batchFailed?.error ??
+        activeGeneration?.error ??
         toSafeError(createGeneration.error ?? retryGeneration.error).message)
       : null;
 
-  function rememberGeneration(generation: {
-    id: string;
-    projectId: string | null;
-  }) {
+  function rememberGeneration(generation: FlatLayGenerationView) {
     setActiveGenerationId(generation.id);
+    setActiveBatchId(generation.batchId);
     if (generation.projectId) {
       setProjectId(generation.projectId);
     }
   }
+
+  useEffect(() => {
+    if (isGenerating) {
+      wasGeneratingRef.current = true;
+      return;
+    }
+
+    if (wasGeneratingRef.current && hasGeneratedResult) {
+      setEditorPanel("result");
+    }
+
+    wasGeneratingRef.current = false;
+  }, [hasGeneratedResult, isGenerating, setEditorPanel]);
 
   function startGeneration() {
     if (!canStart) {
@@ -86,10 +181,13 @@ export function useFlatLayStudioGenerate() {
     }
 
     const input = buildFlatLayGenerationInput({
-      top,
-      bottom,
+      productPhotos,
+      outputMode,
+      multiDetection,
       projectName,
       projectId,
+      generationNote,
+      backgroundPreset,
     });
 
     if (!input) {
@@ -97,7 +195,7 @@ export function useFlatLayStudioGenerate() {
     }
 
     setStartedAt(Date.now());
-    setEditorPanel("result");
+    setEditorPanel("settings");
     createGeneration.mutate(input, {
       onSuccess: rememberGeneration,
     });
@@ -108,18 +206,20 @@ export function useFlatLayStudioGenerate() {
       return;
     }
 
-    if (
-      !activeGeneration ||
-      activeGeneration.status !== "failed" ||
-      failedUpload
-    ) {
+    const failedTarget = isBatch
+      ? batchFailed
+      : activeGeneration?.status === "failed"
+        ? activeGeneration
+        : null;
+
+    if (!failedTarget || failedUpload) {
       startGeneration();
       return;
     }
 
     setStartedAt(Date.now());
-    setEditorPanel("result");
-    retryGeneration.mutate(activeGeneration.id, {
+    setEditorPanel("settings");
+    retryGeneration.mutate(failedTarget.id, {
       onSuccess: rememberGeneration,
     });
   }
@@ -130,20 +230,28 @@ export function useFlatLayStudioGenerate() {
       : status;
 
   return {
+    activeBatchId,
     activeGeneration,
+    batchGenerations: siblings,
     canStart,
     error: createGeneration.error ?? retryGeneration.error,
     generationError,
     hasGeneratedResult,
     isGenerating,
     outputUrl,
-    productCategory: activeGeneration?.productCategory ?? null,
-    productType: activeGeneration?.productType ?? null,
+    productCategory:
+      selectedSibling?.productCategory ??
+      activeGeneration?.productCategory ??
+      null,
+    productType:
+      selectedSibling?.productType ?? activeGeneration?.productType ?? null,
     progressMessage: isGenerating
       ? getFlatLayProgressMessage(progressStatus, stage)
       : "",
     resultUrl,
+    resultUrls,
     retryActiveGeneration,
+    showGeneratedViews,
     stage,
     startGeneration,
     startedAt,

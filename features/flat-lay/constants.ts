@@ -37,6 +37,25 @@ export const FLAT_LAY_GENERATION_ERROR_CODES = [
   "network",
 ] as const;
 
+/** How Flat Lay should turn product inputs into packshot output(s). */
+export const FLAT_LAY_OUTPUT_MODES = [
+  "single",
+  "separate",
+  "combined",
+] as const;
+
+/** Min ordered product fronts for multi-product Flat Lay. */
+export const FLAT_LAY_MIN_PRODUCT_IMAGES = 2;
+
+/** Max ordered product fronts for multi-product Flat Lay. */
+export const FLAT_LAY_MAX_PRODUCT_IMAGES = 4;
+
+/** How multiple detected products should be composed in prompts. */
+export const FLAT_LAY_COMPOSITION_TYPES = [
+  "outfit",
+  "multi_product",
+] as const;
+
 /** Controlled vision categories for Flat Lay V2 (model may not invent others). */
 export const FLAT_LAY_PRODUCT_CATEGORIES = [
   "clothing",

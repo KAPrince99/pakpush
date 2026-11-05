@@ -11,58 +11,118 @@ import {
 } from "@/schemas/flat-lay/flat-lay-generation.schema";
 import { createImageFile } from "@/tests/imageReference/helpers/fixtures";
 
-const TOP_FRONT_URL = "https://example.com/top-front.jpg";
+const PRODUCT_URL = "https://example.com/product.jpg";
+const PRODUCT_URL_2 = "https://example.com/product-2.jpg";
+const BATCH_ID = "b23bc8cc-d878-43ec-8b1f-d7c137f9a856";
 
 function issueMessages(error: { issues: { message: string }[] }) {
   return error.issues.map((issue) => issue.message);
 }
 
 describe("attachFlatLayGenerationAssetsSchema", () => {
-  it("requires a top front url", () => {
-    const missing = attachFlatLayGenerationAssetsSchema.safeParse({});
-
-    expect(missing.success).toBe(false);
+  it("requires product image urls", () => {
+    expect(attachFlatLayGenerationAssetsSchema.safeParse({}).success).toBe(
+      false,
+    );
   });
 
-  it("accepts a top front alone", () => {
+  it("accepts one product url as single", () => {
     const result = attachFlatLayGenerationAssetsSchema.safeParse({
-      topFrontUrl: TOP_FRONT_URL,
-    });
-
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects a garment back without its front", () => {
-    const topBack = attachFlatLayGenerationAssetsSchema.safeParse({
-      topFrontUrl: TOP_FRONT_URL,
-      bottomBackUrl: "https://example.com/bottom-back.jpg",
-    });
-
-    expect(topBack.success).toBe(false);
-    if (!topBack.success) {
-      expect(issueMessages(topBack.error)).toContain(
-        "A bottom back requires a bottom front.",
-      );
-    }
-  });
-});
-
-describe("createFlatLayGenerationActionInputSchema", () => {
-  it("requires a product image file", () => {
-    const missing = createFlatLayGenerationActionInputSchema.safeParse({});
-
-    expect(missing.success).toBe(false);
-  });
-
-  it("accepts a product image alone", () => {
-    const result = createFlatLayGenerationActionInputSchema.safeParse({
-      topFrontFile: createImageFile("product.jpg"),
+      productImageUrls: [PRODUCT_URL],
     });
 
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.projectName).toBe("Project Name");
+      expect(result.data.outputMode).toBe("single");
     }
+  });
+
+  it("accepts a separate sibling with one url and batch id", () => {
+    const result = attachFlatLayGenerationAssetsSchema.safeParse({
+      productImageUrls: [PRODUCT_URL],
+      outputMode: "separate",
+      batchId: BATCH_ID,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects separate sibling without batch id", () => {
+    const result = attachFlatLayGenerationAssetsSchema.safeParse({
+      productImageUrls: [PRODUCT_URL],
+      outputMode: "separate",
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(issueMessages(result.error)).toContain(
+        "Separate Flat Lay jobs need a batch id.",
+      );
+    }
+  });
+
+  it("rejects combined with only one url", () => {
+    const result = attachFlatLayGenerationAssetsSchema.safeParse({
+      productImageUrls: [PRODUCT_URL],
+      outputMode: "combined",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts combined with multiple urls", () => {
+    const result = attachFlatLayGenerationAssetsSchema.safeParse({
+      productImageUrls: [PRODUCT_URL, PRODUCT_URL_2],
+      outputMode: "combined",
+    });
+
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("createFlatLayGenerationActionInputSchema", () => {
+  it("requires at least one product file", () => {
+    expect(createFlatLayGenerationActionInputSchema.safeParse({}).success).toBe(
+      false,
+    );
+  });
+
+  it("accepts one product file as single", () => {
+    const result = createFlatLayGenerationActionInputSchema.safeParse({
+      productFiles: [createImageFile("product.jpg")],
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.outputMode).toBe("single");
+    }
+  });
+
+  it("rejects single outputMode for multiple files", () => {
+    const result = createFlatLayGenerationActionInputSchema.safeParse({
+      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
+      outputMode: "single",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts combined for multiple files without a client batch id", () => {
+    const result = createFlatLayGenerationActionInputSchema.safeParse({
+      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
+      outputMode: "combined",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts separate for multiple files without a client batch id", () => {
+    const result = createFlatLayGenerationActionInputSchema.safeParse({
+      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
+      outputMode: "separate",
+    });
+
+    expect(result.success).toBe(true);
   });
 });
 

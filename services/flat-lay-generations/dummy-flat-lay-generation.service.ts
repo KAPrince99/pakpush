@@ -4,6 +4,7 @@ import {
   DUMMY_FLAT_LAY_GENERATION_DELAY_MS,
   DUMMY_FLAT_LAY_GENERATION_OUTPUT_URL,
 } from "@/features/flat-lay/constants";
+import { hasSavedFlatLayDetection } from "@/lib/ai/flat-lay/detection-from-generation";
 import { logServerError } from "@/lib/errors";
 import type { FlatLayProductDetection } from "@/schemas/flat-lay/product-detection.schema";
 import {
@@ -32,9 +33,17 @@ export async function processDummyFlatLayGeneration(
   generationId: string,
 ): Promise<FlatLayGeneration> {
   try {
-    await markFlatLayGenerationDetecting(generationId);
+    let generation = await markFlatLayGenerationDetecting(generationId);
     await wait(DUMMY_FLAT_LAY_GENERATION_DELAY_MS / 2);
-    await saveFlatLayGenerationDetection(generationId, DUMMY_DETECTION);
+
+    // Combined/separate create may already have saved detection — do not overwrite.
+    if (!hasSavedFlatLayDetection(generation)) {
+      generation = await saveFlatLayGenerationDetection(
+        generationId,
+        DUMMY_DETECTION,
+      );
+    }
+
     await markFlatLayGenerationGenerating(generationId);
     await wait(DUMMY_FLAT_LAY_GENERATION_DELAY_MS);
     await markFlatLayGenerationSaving(generationId);

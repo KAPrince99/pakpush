@@ -29,7 +29,7 @@ export const StudioGenerateButton = memo(function StudioGenerateButton({
       className={cn(
         "h-10 shrink-0 text-sm font-medium text-white",
         isGenerating
-          ? "ml-auto min-w-40 cursor-wait bg-link pointer-events-none opacity-50"
+          ? "min-w-40 cursor-wait bg-link pointer-events-none opacity-50"
           : "min-w-40 bg-link hover:bg-link-hover disabled:cursor-not-allowed disabled:opacity-50",
       )}
     >

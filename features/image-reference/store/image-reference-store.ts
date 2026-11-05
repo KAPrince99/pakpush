@@ -23,11 +23,14 @@ type ImageReferenceStore = {
   bottom: GarmentViews;
   activeGenerationId: string | null;
   changePrompt: string;
+  generationNote: string;
   projectName: string;
   projectId: string | null;
   editorPanel: ImageReferenceEditorPanel;
   settingsSection: ImageReferenceSettingsSection | null;
   settingsScrollId: number;
+  modelSheetOpen: boolean;
+  garmentSheetKind: GarmentKind | null;
   setView: (view: ImageReferenceView) => void;
   setEditorPanel: (panel: ImageReferenceEditorPanel) => void;
   editSettingsSection: (section: ImageReferenceSettingsSection) => void;
@@ -40,8 +43,13 @@ type ImageReferenceStore = {
   setGarmentBack: (kind: GarmentKind, photo: UploadedModel) => void;
   clearGarmentFront: (kind: GarmentKind) => void;
   clearGarmentBack: (kind: GarmentKind) => void;
+  openModelSheet: () => void;
+  closeModelSheet: () => void;
+  openGarmentSheet: (kind: GarmentKind) => void;
+  closeGarmentSheet: () => void;
   setActiveGenerationId: (generationId: string | null) => void;
   setChangePrompt: (prompt: string) => void;
+  setGenerationNote: (generationNote: string) => void;
   setProjectName: (projectName: string) => void;
   setProjectId: (projectId: string | null) => void;
   restoreSavedSession: (session: {
@@ -77,11 +85,14 @@ function createEmptySession() {
     bottom: emptyGarmentViews(),
     activeGenerationId: null,
     changePrompt: "",
+    generationNote: "",
     projectName: IMAGE_REFERENCE_SESSION_TITLE,
     projectId: null,
     editorPanel: "result" as const,
     settingsSection: null,
     settingsScrollId: 0,
+    modelSheetOpen: false,
+    garmentSheetKind: null as GarmentKind | null,
   };
 }
 
@@ -169,9 +180,14 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
       revokeBlobPreview(current.back?.previewUrl);
       set({ [kind]: { ...current, back: null } });
     },
+    openModelSheet: () => set({ modelSheetOpen: true }),
+    closeModelSheet: () => set({ modelSheetOpen: false }),
+    openGarmentSheet: (kind) => set({ garmentSheetKind: kind }),
+    closeGarmentSheet: () => set({ garmentSheetKind: null }),
     setActiveGenerationId: (generationId) =>
       set({ activeGenerationId: generationId }),
     setChangePrompt: (prompt) => set({ changePrompt: prompt }),
+    setGenerationNote: (generationNote) => set({ generationNote }),
     setProjectName: (projectName) => set({ projectName }),
     setProjectId: (projectId) => set({ projectId }),
     restoreSavedSession: (session) => {

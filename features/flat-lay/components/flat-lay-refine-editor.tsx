@@ -17,7 +17,6 @@ export const FlatLayRefineEditor = memo(function FlatLayRefineEditor({
       id="flat-lay-change-prompt"
       value={changePrompt}
       disabled={isGenerating}
-      placeholder="e.g. softer shadows, tighter crop…"
       onChange={setChangePrompt}
     />
   );

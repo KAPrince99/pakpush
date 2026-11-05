@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnModelControls } from "@/features/on-model/components/on-model-controls";
+import { OnModelGarmentSheet } from "@/features/on-model/components/on-model-garment-sheet";
 import { OnModelModelCard } from "@/features/on-model/components/on-model-model-card";
+import { OnModelModelSheet } from "@/features/on-model/components/on-model-model-sheet";
 import { OnModelSessionItems } from "@/features/on-model/components/on-model-session-items";
 import { OnModelSetupEditor } from "@/features/on-model/components/on-model-setup-editor";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
@@ -29,25 +31,22 @@ describe("on-model editor", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps Generate off until a model and both fronts are ready", () => {
-    render(<OnModelControls />);
+  it("keeps Generate off until a model and at least one garment photo are ready", () => {
+    render(
+      <>
+        <OnModelControls />
+      </>,
+    );
     const generate = () => screen.getByRole("button", { name: "Generate" });
 
     expect(generate()).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Select Amani" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select Iris" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Select Malik" })).toBeNull();
     expect(
-      screen.getByText("Add a model, a top front, and a bottom front."),
+      screen.getByRole("button", { name: "Choose model" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Add a front for the top and the bottom. Back views are optional."),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Select Amani" })).toBeNull();
 
     act(() => {
-      const store = useOnModelStore.getState();
-      store.setSelectedModelId("amani");
-      store.setGarmentFront("top", createUploadedGarment("top.jpg"));
+      useOnModelStore.getState().setSelectedModelId("amani");
     });
 
     expect(generate()).toBeDisabled();
@@ -55,11 +54,10 @@ describe("on-model editor", () => {
     act(() => {
       useOnModelStore
         .getState()
-        .setGarmentFront("bottom", createUploadedGarment("bottom.jpg"));
+        .setGarmentFront("top", createUploadedGarment("top.jpg"));
     });
 
     expect(generate()).toBeEnabled();
-    expect(screen.getByText("Ready to generate")).toBeInTheDocument();
 
     fireEvent.click(generate());
     expect(useOnModelStore.getState().activeGenerationId).toBeNull();
@@ -93,21 +91,35 @@ describe("on-model editor", () => {
     useOnModelStore.setState({ activeGenerationId: "gen-1" });
     render(<OnModelControls />);
 
-    expect(screen.getByLabelText("What should change?")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Describe what you want to change"),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Flat lay" })).toBeNull();
     expect(screen.queryByText("The full-body photo is in the center.")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("What should change?"), {
-      target: { value: "warmer light" },
-    });
+    fireEvent.change(
+      screen.getByLabelText("Describe what you want to change"),
+      {
+        target: { value: "warmer light" },
+      },
+    );
     expect(useOnModelStore.getState().changePrompt).toBe("warmer light");
   });
 
-  it("stores an optional back without using it to unlock Generate", () => {
-    render(<OnModelSetupEditor />);
-    const top = document.getElementById("on-model-editor-top");
-    const inputs = top?.querySelectorAll("input[type='file']");
-    const backInput = inputs?.[1];
+  it("stores an optional back from the garment sheet", () => {
+    render(
+      <>
+        <OnModelSetupEditor />
+        <OnModelGarmentSheet />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Top garment" }));
+    expect(useOnModelStore.getState().garmentSheetKind).toBe("top");
+
+    const dialog = screen.getByRole("dialog", { name: "Top garment" });
+    const inputs = dialog.querySelectorAll("input[type='file']");
+    const backInput = inputs[1];
 
     if (!backInput) {
       throw new Error("Missing top back upload");
@@ -121,13 +133,7 @@ describe("on-model editor", () => {
     expect(useOnModelStore.getState().top.front).toBeNull();
   });
 
-  it("scrolls Edit to the matching settings section", () => {
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      configurable: true,
-      value: scrollIntoView,
-    });
-
+  it("opens model and garment sheets from Edit actions", () => {
     const store = useOnModelStore.getState();
     store.setSelectedModelId("amani");
     store.setGarmentFront("top", createUploadedGarment("top.jpg"));
@@ -141,28 +147,46 @@ describe("on-model editor", () => {
       <>
         <OnModelSessionItems />
         <OnModelSetupEditor />
+        <OnModelModelSheet />
+        <OnModelGarmentSheet />
       </>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Model" }));
-    expect(useOnModelStore.getState().settingsSection).toBe("model");
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "on-model-editor-model",
-    );
+    expect(useOnModelStore.getState().modelSheetOpen).toBe(true);
+    expect(screen.getByRole("dialog", { name: "Choose model" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(useOnModelStore.getState().modelSheetOpen).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Top front" }));
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "on-model-editor-top",
+    expect(useOnModelStore.getState().garmentSheetKind).toBe("top");
+    expect(screen.getByRole("dialog", { name: "Top garment" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Bottom back" }));
+    expect(useOnModelStore.getState().garmentSheetKind).toBe("bottom");
+    expect(screen.getByRole("dialog", { name: "Bottom garment" })).toBeInTheDocument();
+  });
+
+  it("lets the user choose a model from the sheet", () => {
+    render(
+      <>
+        <OnModelSetupEditor />
+        <OnModelModelSheet />
+      </>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit Bottom back" }));
-    expect(useOnModelStore.getState().settingsSection).toBe("bottom");
-    expect(scrollIntoView.mock.instances.at(-1)).toHaveAttribute(
-      "id",
-      "on-model-editor-bottom",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Choose model" }));
+    expect(useOnModelStore.getState().modelSheetOpen).toBe(true);
+    expect(screen.getByRole("button", { name: "Select Amani" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select Iris" })).toBeInTheDocument();
+    expect(screen.getByText("Upload custom")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Amani" }));
+    expect(useOnModelStore.getState().selectedModelId).toBe("amani");
+    expect(useOnModelStore.getState().modelSheetOpen).toBe(false);
+    expect(screen.getByRole("button", { name: "Choose model" })).toBeInTheDocument();
   });
 
   it("clears a catalog model when its card is clicked again", () => {
@@ -180,5 +204,30 @@ describe("on-model editor", () => {
     fireEvent.click(card);
     expect(card).toHaveAttribute("aria-pressed", "false");
     expect(useOnModelStore.getState().selectedModelId).toBeNull();
+  });
+
+  it("opens the background sheet and shows a green check after selection", () => {
+    const { rerender } = render(<OnModelSetupEditor />);
+
+    expect(
+      screen.getByRole("button", { name: "Select Background" }),
+    ).toBeInTheDocument();
+    expect(useOnModelStore.getState().backgroundSheetOpen).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Background" }));
+    expect(useOnModelStore.getState().backgroundSheetOpen).toBe(true);
+
+    act(() => {
+      useOnModelStore.getState().setBackgroundPreset("soft_black");
+      useOnModelStore.getState().closeBackgroundSheet();
+    });
+    rerender(<OnModelSetupEditor />);
+
+    expect(useOnModelStore.getState().backgroundChosen).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: "Select Background" })
+        .querySelector("svg"),
+    ).not.toBeNull();
   });
 });

@@ -62,6 +62,9 @@ export async function updateImageReferenceGeneration(
 export async function createImageReferenceGeneration(
   userId: string,
   projectId?: string,
+  options?: {
+    generationNote?: string | null;
+  },
 ): Promise<ImageReferenceGeneration> {
   if (projectId) {
     const project = await getProjectById(projectId, userId);
@@ -83,6 +86,7 @@ export async function createImageReferenceGeneration(
     project_id: projectId ?? null,
     status: "pending",
     stage: "preparing",
+    generation_note: options?.generationNote ?? null,
   };
 
   const { data, error } = await supabase

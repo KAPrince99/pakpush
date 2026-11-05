@@ -67,6 +67,8 @@ export type LibraryFlatLayItem = {
   createdAt: string;
   outputUrl: string;
   generation: FlatLayGenerationView;
+  /** Sibling count for Separate batches; 1 for single/combined. */
+  batchSize: number;
 };
 
 export type LibraryItem =

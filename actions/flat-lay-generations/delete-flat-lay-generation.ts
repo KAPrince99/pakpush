@@ -8,13 +8,13 @@ import type { ActionResult } from "@/lib/actions/result";
 
 export async function deleteFlatLayGenerationAction(
   generationId: string,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<
+  ActionResult<{ id: string; batchId: string | null; deletedIds: string[] }>
+> {
   return runAction(async () => {
     const user = await syncCurrentUser();
     const parsedId = flatLayGenerationIdSchema.parse(generationId);
 
-    await deleteFlatLayGeneration(user.id, parsedId);
-
-    return { id: parsedId };
+    return deleteFlatLayGeneration(user.id, parsedId);
   }, "deleteFlatLayGenerationAction");
 }

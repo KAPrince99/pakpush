@@ -1,4 +1,6 @@
 export {
+  buildCombinedFlatLayPrompt,
+  buildCombinedFlatLayRequest,
   buildFlatLayPrompt,
   buildFlatLayRequest,
   buildFlatLayRequestFromGeneration,
@@ -7,6 +9,7 @@ export {
   detectionFromGeneration,
   getPresentationInstructions,
   listFlatLayImages,
+  listFlatLayProductImages,
   toFlatLayPromptInput,
   type FlatLayPromptImage,
   type FlatLayPromptImageRole,

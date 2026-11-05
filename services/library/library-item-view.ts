@@ -116,6 +116,7 @@ export function toLibraryOnModelItem(
 
 export function toLibraryFlatLayItem(
   generation: FlatLayGeneration,
+  batchSize = 1,
 ): LibraryItem | null {
   if (!generation.output_url) {
     return null;
@@ -127,5 +128,6 @@ export function toLibraryFlatLayItem(
     createdAt: generation.created_at,
     outputUrl: generation.output_url,
     generation: toFlatLayGenerationView(generation),
+    batchSize,
   };
 }

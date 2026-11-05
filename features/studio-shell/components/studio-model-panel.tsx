@@ -16,7 +16,7 @@ export const StudioModelPanel = memo(function StudioModelPanel({
   onSelect,
   uploadZone,
 }: {
-  helperText: string;
+  helperText?: string;
   models: readonly Model[];
   selectedModelId: string | null;
   hasUpload: boolean;
@@ -27,7 +27,7 @@ export const StudioModelPanel = memo(function StudioModelPanel({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted">{helperText}</p>
+      {helperText ? <p className="text-xs text-muted">{helperText}</p> : null}
       <ModelViewTabs value={view} onChange={setView} />
       {view === "models" ? (
         <div className="grid grid-cols-2 gap-2">

@@ -6,6 +6,7 @@ import {
   attachOnModelGenerationAssetsSchema,
   type AttachOnModelGenerationAssetsInput,
 } from "@/schemas/on-model/on-model-generation.schema";
+import { hasOnModelGenerationGarmentUrls } from "@/features/on-model/garment-ready";
 import { isOnModelGenerationReady } from "@/services/on-model-generations/generation-plan";
 import {
   ON_MODEL_ACTIVE_GENERATION_MESSAGE,
@@ -29,16 +30,14 @@ import type {
 
 function hasRequiredAssets(generation: OnModelGeneration) {
   return Boolean(
-    generation.model_image_url &&
-      generation.top_front_url &&
-      generation.bottom_front_url,
+    generation.model_image_url && hasOnModelGenerationGarmentUrls(generation),
   );
 }
 
 export function assertOnModelGenerationHasAssets(generation: OnModelGeneration) {
   if (!hasRequiredAssets(generation)) {
     throw AppError.validation(
-      "A model, a top front, and a bottom front are required.",
+      "A model and at least one garment photo are required.",
     );
   }
 }
@@ -96,6 +95,10 @@ export async function createOnModelGeneration(
   userId: string,
   projectId?: string,
   outputChoice: OnModelGeneration["output_choice"] = "front",
+  options?: {
+    generationNote?: string | null;
+    backgroundPreset?: string | null;
+  },
 ): Promise<OnModelGeneration> {
   if (projectId) {
     const project = await getProjectById(projectId, userId);
@@ -118,6 +121,8 @@ export async function createOnModelGeneration(
     status: "pending",
     stage: "preparing",
     output_choice: outputChoice,
+    generation_note: options?.generationNote ?? null,
+    background_preset: options?.backgroundPreset ?? null,
   };
 
   const { data, error } = await supabase
@@ -153,9 +158,9 @@ export async function attachOnModelGenerationAssets(
       model_source: parsed.modelSource,
       model_ref: parsed.modelRef,
       model_image_url: parsed.modelImageUrl,
-      top_front_url: parsed.topFrontUrl,
+      top_front_url: parsed.topFrontUrl ?? null,
       top_back_url: parsed.topBackUrl ?? null,
-      bottom_front_url: parsed.bottomFrontUrl,
+      bottom_front_url: parsed.bottomFrontUrl ?? null,
       bottom_back_url: parsed.bottomBackUrl ?? null,
       error: null,
       error_code: null,

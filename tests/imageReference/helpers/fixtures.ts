@@ -50,6 +50,7 @@ export function createImageReferenceGeneration(
     output_url: null,
     error: null,
     error_code: null,
+    generation_note: null,
     created_at: "2026-10-22T00:00:00.000Z",
     updated_at: "2026-10-22T00:00:00.000Z",
     completed_at: null,

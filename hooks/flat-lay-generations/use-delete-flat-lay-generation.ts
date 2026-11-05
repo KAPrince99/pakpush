@@ -17,13 +17,29 @@ export function useDeleteFlatLayGeneration() {
 
       return result.data;
     },
-    onSuccess: ({ id }) => {
+    onSuccess: ({ id, batchId, deletedIds }) => {
+      for (const deletedId of deletedIds) {
+        queryClient.removeQueries({
+          queryKey: flatLayGenerationKeys.detail(deletedId),
+        });
+        queryClient.removeQueries({
+          queryKey: libraryKeys.detail("flat-lay", deletedId),
+        });
+      }
+
       queryClient.removeQueries({
         queryKey: flatLayGenerationKeys.detail(id),
       });
       queryClient.removeQueries({
         queryKey: libraryKeys.detail("flat-lay", id),
       });
+
+      if (batchId) {
+        queryClient.removeQueries({
+          queryKey: flatLayGenerationKeys.batch(batchId),
+        });
+      }
+
       queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
     },
   });

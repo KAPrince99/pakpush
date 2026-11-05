@@ -28,6 +28,8 @@ import {
 } from "@/lib/ai/flat-lay/detect-product";
 import {
   FALLBACK_FLAT_LAY_PRODUCT_DETECTION,
+  detectFlatLayProductsActionInputSchema,
+  flatLayMultiProductDetectionSchema,
   flatLayProductDetectionSchema,
 } from "@/schemas/flat-lay/product-detection.schema";
 
@@ -65,6 +67,71 @@ describe("flatLayProductDetectionSchema", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+});
+
+describe("flatLayMultiProductDetectionSchema", () => {
+  const shirt = {
+    category: "clothing" as const,
+    clothingSubtype: "tops" as const,
+    productType: "shirt",
+    recommendedPresentation: "flat lay",
+    confidence: 0.9,
+    imageIndex: 0,
+  };
+  const trousers = {
+    category: "clothing" as const,
+    clothingSubtype: "bottoms" as const,
+    productType: "trousers",
+    recommendedPresentation: "flat lay",
+    confidence: 0.9,
+    imageIndex: 1,
+  };
+
+  it("accepts contiguous multi-product detections", () => {
+    const result = flatLayMultiProductDetectionSchema.safeParse({
+      products: [shirt, trousers],
+      compositionType: "outfit",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects duplicate image indexes", () => {
+    const result = flatLayMultiProductDetectionSchema.safeParse({
+      products: [shirt, { ...trousers, imageIndex: 0 }],
+      compositionType: "outfit",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a single product payload", () => {
+    const result = flatLayMultiProductDetectionSchema.safeParse({
+      products: [shirt],
+      compositionType: "outfit",
+    });
+
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("detectFlatLayProductsActionInputSchema", () => {
+  it("requires two to four image urls", () => {
+    expect(
+      detectFlatLayProductsActionInputSchema.safeParse({
+        imageUrls: ["https://cdn.example.com/a.jpg"],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      detectFlatLayProductsActionInputSchema.safeParse({
+        imageUrls: [
+          "https://cdn.example.com/a.jpg",
+          "https://cdn.example.com/b.jpg",
+        ],
+      }).success,
+    ).toBe(true);
   });
 });
 

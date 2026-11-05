@@ -9,7 +9,7 @@ import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-
 
 export const FlatLayStudioToolbar = memo(function FlatLayStudioToolbar() {
   const resetSession = useFlatLayStore((state) => state.resetSession);
-  const { isGenerating, resultUrl } = useFlatLayStudioGenerate();
+  const { isGenerating, resultUrl, resultUrls } = useFlatLayStudioGenerate();
 
   return (
     <StudioToolbar
@@ -17,6 +17,7 @@ export const FlatLayStudioToolbar = memo(function FlatLayStudioToolbar() {
       isGenerating={isGenerating}
       onNewProject={resetSession}
       resultUrl={resultUrl}
+      postImageUrls={resultUrls.length > 1 ? resultUrls : undefined}
       downloadFilename={FLAT_LAY_DOWNLOAD_FILENAME}
       heading={<FlatLayProjectHeading />}
     />

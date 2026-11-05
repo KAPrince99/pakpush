@@ -1,13 +1,16 @@
 "use client";
 
 import { memo, useCallback, useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { getStudioBackgroundPresetMeta } from "@/features/studio-shell/generation-options";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { StudioSelectionCard } from "@/features/studio-shell/components/studio-selection-card";
 import { StudioSessionList } from "@/features/studio-shell/components/studio-session-list";
 import { StudioSessionThumb } from "@/features/studio-shell/components/studio-session-thumb";
 import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
+import { cn } from "@/lib/utils";
 
 export const OnModelSessionItems = memo(function OnModelSessionItems() {
   const selectedModelId = useOnModelStore((state) => state.selectedModelId);
@@ -17,22 +20,36 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
   );
   const top = useOnModelStore((state) => state.top);
   const bottom = useOnModelStore((state) => state.bottom);
+  const backgroundPreset = useOnModelStore((state) => state.backgroundPreset);
+  const clearBackgroundPreset = useOnModelStore(
+    (state) => state.clearBackgroundPreset,
+  );
+  const openBackgroundSheet = useOnModelStore(
+    (state) => state.openBackgroundSheet,
+  );
+  const openModelSheet = useOnModelStore((state) => state.openModelSheet);
+  const openGarmentSheet = useOnModelStore((state) => state.openGarmentSheet);
   const clearGarmentFront = useOnModelStore((state) => state.clearGarmentFront);
   const clearGarmentBack = useOnModelStore((state) => state.clearGarmentBack);
+  const outputChoice = useOnModelStore((state) => state.outputChoice);
+  const setOutputChoice = useOnModelStore((state) => state.setOutputChoice);
   const editSettingsSection = useOnModelStore(
     (state) => state.editSettingsSection,
   );
   const { hasGeneratedResult, isGenerating } = useOnModelStudioGenerate();
   const showEdit = hasGeneratedResult;
+  const backgroundMeta = getStudioBackgroundPresetMeta(backgroundPreset);
+  const photosChoice =
+    outputChoice === "front_and_back" ? "Front and back" : "Front";
   const editModel = useCallback(() => {
-    editSettingsSection("model");
-  }, [editSettingsSection]);
+    openModelSheet();
+  }, [openModelSheet]);
   const editTop = useCallback(() => {
-    editSettingsSection("top");
-  }, [editSettingsSection]);
+    openGarmentSheet("top");
+  }, [openGarmentSheet]);
   const editBottom = useCallback(() => {
-    editSettingsSection("bottom");
-  }, [editSettingsSection]);
+    openGarmentSheet("bottom");
+  }, [openGarmentSheet]);
   const clearTopFront = useCallback(() => {
     clearGarmentFront("top");
   }, [clearGarmentFront]);
@@ -45,6 +62,15 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
   const clearBottomBack = useCallback(() => {
     clearGarmentBack("bottom");
   }, [clearGarmentBack]);
+  const clearBackground = useCallback(() => {
+    clearBackgroundPreset();
+  }, [clearBackgroundPreset]);
+  const editPhotos = useCallback(() => {
+    editSettingsSection("photos");
+  }, [editSettingsSection]);
+  const clearPhotos = useCallback(() => {
+    setOutputChoice("front");
+  }, [setOutputChoice]);
   const modelCard = useMemo(() => {
     const activeModel = getActiveModel({ selectedModelId, uploadedModel });
 
@@ -161,6 +187,37 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
           onClear={clearBottomBack}
         />
       ) : null}
+      <div className="flex min-h-[5.5rem] items-center gap-4 rounded-xl border border-border bg-surface px-4 py-2 shadow-sm">
+        <p className="shrink-0 text-sm font-medium text-muted">Display</p>
+        <p className="min-w-0 flex-1 text-center text-sm font-medium text-foreground">
+          {photosChoice}
+        </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`${showEdit ? "Edit" : "Clear"} ${photosChoice}`}
+          onClick={showEdit ? editPhotos : clearPhotos}
+          className="shrink-0"
+        >
+          {showEdit ? "Edit" : "Clear"}
+        </Button>
+      </div>
+      <StudioSelectionCard
+        label="Background"
+        name={backgroundMeta.label}
+        detail="Studio backdrop"
+        action={showEdit ? "edit" : "clear"}
+        image={
+          <span
+            aria-hidden="true"
+            className={cn("absolute inset-0 border border-border")}
+            style={{ backgroundColor: backgroundMeta.swatch }}
+          />
+        }
+        onEdit={openBackgroundSheet}
+        onClear={clearBackground}
+      />
     </StudioSessionList>
   );
 });
+

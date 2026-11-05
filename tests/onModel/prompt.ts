@@ -64,6 +64,25 @@ describe("on-model prompt", () => {
       "color, pattern, fabric, texture, waistband, rise, seams",
     );
   });
+
+  it("applies a generation note and background preset", () => {
+    const prompt = buildOnModelPrompt(
+      {
+        modelImageUrl: MODEL_URL,
+        topFrontUrl: TOP_FRONT_URL,
+        bottomFrontUrl: BOTTOM_FRONT_URL,
+      },
+      {
+        generationNote: "show more of the hem",
+        backgroundPreset: "soft_black",
+      },
+    );
+
+    expect(prompt).toContain("User notes");
+    expect(prompt).toContain("show more of the hem");
+    expect(prompt).toContain("soft near-black charcoal studio cyclorama");
+    expect(prompt).not.toContain("warm ivory-cream studio cyclorama");
+  });
 });
 
 describe("on-model back prompt", () => {

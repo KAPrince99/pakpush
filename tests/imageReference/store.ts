@@ -112,7 +112,7 @@ describe("image reference store", () => {
     store.resetSession();
 
     const next = useImageReferenceStore.getState();
-    expect(next.view).toBe("studio");
+    expect(next.view).toBe("results");
     expect(next.reference).toBeNull();
     expect(next.selectedModelId).toBeNull();
     expect(next.uploadedModel).toBeNull();
