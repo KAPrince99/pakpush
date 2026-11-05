@@ -2,12 +2,16 @@
 
 import { memo } from "react";
 import { BufferConnectedNotice } from "@/features/buffer/components/buffer-connected-notice";
+import { BufferDuplicateImageDialog } from "@/features/buffer/components/buffer-duplicate-image-dialog";
+import { BufferFieldError } from "@/features/buffer/components/buffer-field-error";
 import { BufferPostDetails } from "@/features/buffer/components/buffer-post-details";
 import { BufferPostFrame } from "@/features/buffer/components/buffer-post-frame";
+import { BufferPostImagePicker } from "@/features/buffer/components/buffer-post-image-picker";
 import { BufferPostPreview } from "@/features/buffer/components/buffer-post-preview";
 import { BufferPostSchedule } from "@/features/buffer/components/buffer-post-schedule";
 import { BufferReturnNotice } from "@/features/buffer/components/buffer-return-notice";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
+import { cn } from "@/lib/utils";
 
 type BufferPostSheetProps = {
   imageUrls: string[];
@@ -33,9 +37,31 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   return (
     <>
       <BufferPostFrame>
-        <BufferPostPreview imageUrls={imageUrls} />
-        <form className="flex h-full flex-col gap-5" onSubmit={sheet.onSubmit} noValidate>
-          {sheet.pickingTime ? (
+        <div className="min-h-0 space-y-1.5 overflow-y-auto">
+          <BufferPostPreview
+            imageUrls={sheet.imageUrls}
+            onRemoveImage={sheet.removeImageAt}
+            onAddImage={sheet.openAddImagePicker}
+            canAddImage={sheet.canAddImage}
+          />
+          <BufferFieldError message={sheet.imageError} />
+        </div>
+        <form
+          className={cn(
+            "flex min-h-0 flex-col gap-5",
+            sheet.pickingImage ? "overflow-hidden" : "overflow-y-auto",
+          )}
+          onSubmit={sheet.onSubmit}
+          noValidate
+        >
+          {sheet.pickingImage ? (
+            <BufferPostImagePicker
+              empty={sheet.imageUrls.length === 0}
+              remainingSlots={sheet.remainingImageSlots}
+              onCancel={sheet.cancelImagePicker}
+              onConfirm={sheet.addImages}
+            />
+          ) : sheet.pickingTime ? (
             <BufferPostSchedule
               scheduledAt={sheet.scheduledAt}
               onCancel={sheet.cancelSchedule}
@@ -50,6 +76,13 @@ export const BufferPostSheet = memo(function BufferPostSheet({
         <BufferConnectedNotice
           message={sheet.addedMessage}
           onDone={sheet.dismissAddedMessage}
+        />
+      ) : null}
+      {sheet.pendingImageUrls ? (
+        <BufferDuplicateImageDialog
+          imageUrls={sheet.duplicateImageUrls}
+          onCancel={sheet.cancelDuplicateImage}
+          onConfirm={sheet.confirmDuplicateImage}
         />
       ) : null}
     </>

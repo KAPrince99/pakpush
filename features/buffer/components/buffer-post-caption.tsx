@@ -1,28 +1,54 @@
-import type { UseFormRegisterReturn } from "react-hook-form";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+"use client";
+
 import { BufferFieldError } from "@/features/buffer/components/buffer-field-error";
+import { StudioPromptInput } from "@/features/studio-shell/components/studio-prompt-input";
+import { BUFFER_CAPTION_MAX_LENGTH } from "@/lib/buffer/caption";
+import { cn } from "@/lib/utils";
 
 export function BufferPostCaption({
+  value,
   disabled,
+  edited,
   error,
-  field,
+  onChange,
 }: {
+  value: string;
   disabled: boolean;
+  edited: boolean;
   error?: string;
-  field: UseFormRegisterReturn;
+  onChange: (value: string) => void;
 }) {
+  const length = value.length;
+  const overLimit = length > BUFFER_CAPTION_MAX_LENGTH;
+
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="buffer-caption">Caption</Label>
-      <Textarea
+      <div className="flex items-center gap-2">
+        <p className="text-sm font-medium text-foreground">Caption</p>
+        {edited ? (
+          <span className="text-xs font-medium text-muted">Edited</span>
+        ) : null}
+      </div>
+      <StudioPromptInput
         id="buffer-caption"
-        rows={5}
+        value={value}
         disabled={disabled}
-        className="min-h-28"
-        {...field}
+        maxLength={BUFFER_CAPTION_MAX_LENGTH}
+        placeholder="Write a caption…"
+        label="Caption"
+        onChange={onChange}
       />
-      <BufferFieldError message={error} />
+      <div className="flex items-start justify-between gap-3">
+        <BufferFieldError message={error} />
+        <p
+          className={cn(
+            "ml-auto shrink-0 text-xs tabular-nums",
+            overLimit ? "text-red-600" : "text-muted",
+          )}
+        >
+          {length} / {BUFFER_CAPTION_MAX_LENGTH}
+        </p>
+      </div>
     </div>
   );
 }

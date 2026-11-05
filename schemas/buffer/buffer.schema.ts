@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BUFFER_CAPTION_MAX_LENGTH } from "@/lib/buffer/caption";
 import {
   BUFFER_POST_IMAGE_LIMIT,
   bufferPublishImageKey,
@@ -147,7 +148,10 @@ export function isBufferScheduleInPast(
 
 export const queueBufferPostInputSchema = z
   .object({
-    caption: z.string().trim().max(2200, "Caption is too long."),
+    caption: z
+      .string()
+      .trim()
+      .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
     channelId: z.string().min(1, "Choose a channel."),
     imageUrls: bufferImageUrlsSchema,
     mode: z.enum(["queue", "schedule"]),
@@ -157,7 +161,10 @@ export const queueBufferPostInputSchema = z
 
 export const publishBufferPostInputSchema = z
   .object({
-    caption: z.string().trim().max(2200, "Caption is too long."),
+    caption: z
+      .string()
+      .trim()
+      .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
     channelIds: z.array(z.string().min(1)).min(1, "Choose a channel."),
     imageUrls: bufferImageUrlsSchema,
     mode: z.enum(["queue", "schedule"]),

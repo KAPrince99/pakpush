@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BufferPostPreview } from "@/features/buffer/components/buffer-post-preview";
 import {
   bufferImageAssets,
@@ -24,12 +24,52 @@ describe("Buffer post preview", () => {
   it("shows one photo and hides the slider for a front-only post", () => {
     render(<BufferPostPreview imageUrls={[front]} />);
 
-    expect(screen.getByRole("img", { name: "Generated image to post" })).toHaveAttribute(
-      "src",
-      front,
-    );
+    const photo = screen.getByRole("img", { name: "Generated image to post" });
+    fireEvent.load(photo);
+
+    expect(photo).toHaveAttribute("src", front);
     expect(screen.queryByText("2 images")).toBeNull();
     expect(screen.queryByRole("button", { name: "Show the next photo" })).toBeNull();
+  });
+
+  it("shows a skeleton while the image is loading", () => {
+    render(<BufferPostPreview imageUrls={[front]} />);
+
+    expect(screen.getByRole("status", { name: "Loading image" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Generated image to post" })).toBeInTheDocument();
+  });
+
+  it("hides the skeleton after the image loads", () => {
+    render(<BufferPostPreview imageUrls={[front]} />);
+
+    fireEvent.load(screen.getByRole("img", { name: "Generated image to post" }));
+
+    expect(screen.queryByRole("status", { name: "Loading image" })).toBeNull();
+  });
+
+  it("shows an error when the image fails to load", () => {
+    render(<BufferPostPreview imageUrls={[front]} />);
+
+    fireEvent.error(screen.getByRole("img", { name: "Generated image to post" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Image failed to load");
+    expect(screen.queryByRole("status", { name: "Loading image" })).toBeNull();
+  });
+
+  it("resets loading when sliding to the next photo after an error", () => {
+    render(<BufferPostPreview imageUrls={[front, back]} />);
+
+    fireEvent.error(screen.getByRole("img", { name: "Front photo to post" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Image failed to load");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show the next photo" }));
+
+    expect(screen.getByRole("status", { name: "Loading image" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("img", { name: "Back photo to post" })).toHaveAttribute(
+      "src",
+      back,
+    );
   });
 
   it("slides from the front photo to the back photo", () => {
@@ -37,6 +77,7 @@ describe("Buffer post preview", () => {
 
     const label = screen.getByText("2 images");
     const photo = screen.getByRole("img", { name: "Front photo to post" });
+    fireEvent.load(photo);
 
     expect(label).toBeInTheDocument();
     expect(photo.parentElement).not.toContainElement(label);
@@ -44,14 +85,85 @@ describe("Buffer post preview", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show the next photo" }));
 
-    expect(screen.getByRole("img", { name: "Back photo to post" })).toHaveAttribute(
+    const nextPhoto = screen.getByRole("img", { name: "Back photo to post" });
+    fireEvent.load(nextPhoto);
+
+    expect(nextPhoto).toHaveAttribute("src", back);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show the previous photo" }));
+    fireEvent.load(screen.getByRole("img", { name: "Front photo to post" }));
+
+    expect(screen.getByRole("img", { name: "Front photo to post" })).toBeInTheDocument();
+  });
+
+  it("calls onRemoveImage with the current index", () => {
+    const onRemoveImage = vi.fn();
+    render(<BufferPostPreview imageUrls={[front, back]} onRemoveImage={onRemoveImage} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /remove image/i }));
+
+    expect(onRemoveImage).toHaveBeenCalledWith(0);
+  });
+
+  it("calls onRemoveImage with the visible slide index", () => {
+    const onRemoveImage = vi.fn();
+    render(<BufferPostPreview imageUrls={[front, back]} onRemoveImage={onRemoveImage} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show the next photo" }));
+    fireEvent.click(screen.getByRole("button", { name: /remove image/i }));
+
+    expect(onRemoveImage).toHaveBeenCalledWith(1);
+  });
+
+  it("keeps the remaining photo after the parent removes one", () => {
+    const { rerender } = render(
+      <BufferPostPreview imageUrls={[front, back]} onRemoveImage={vi.fn()} />,
+    );
+
+    rerender(<BufferPostPreview imageUrls={[back]} onRemoveImage={vi.fn()} />);
+    fireEvent.load(screen.getByRole("img", { name: "Generated image to post" }));
+
+    expect(screen.getByRole("img", { name: "Generated image to post" })).toHaveAttribute(
       "src",
       back,
     );
+    expect(screen.queryByText("2 images")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show the next photo" })).toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Show the previous photo" }));
+  it("shows an empty state when no images remain", () => {
+    render(<BufferPostPreview imageUrls={[]} onRemoveImage={vi.fn()} />);
 
-    expect(screen.getByRole("img", { name: "Front photo to post" })).toBeInTheDocument();
+    expect(screen.getByText("No image selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remove image/i })).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("calls onAddImage when Choose image is clicked while empty", () => {
+    const onAddImage = vi.fn();
+    render(
+      <BufferPostPreview imageUrls={[]} onAddImage={onAddImage} canAddImage />,
+    );
+
+    expect(screen.getByText("No image selected")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /choose image/i }));
+
+    expect(onAddImage).toHaveBeenCalled();
+  });
+
+  it("calls onAddImage when Add image is clicked", () => {
+    const onAddImage = vi.fn();
+    render(
+      <BufferPostPreview
+        imageUrls={[front]}
+        onAddImage={onAddImage}
+        canAddImage
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /add image/i }));
+
+    expect(onAddImage).toHaveBeenCalled();
   });
 
   it("accepts both photos for one Buffer post", () => {
