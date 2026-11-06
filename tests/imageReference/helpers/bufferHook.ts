@@ -86,7 +86,7 @@ export type BufferQueueCall = {
   channelIds: string[];
   caption: string;
   imageUrls: string[];
-  mode: "queue" | "schedule";
+  mode: "now" | "schedule";
   scheduledAt?: string;
 };
 
@@ -114,7 +114,7 @@ function mockPublishResult(channelIds: string[]) {
         channelId,
         status: status as "unknown" | "failed" | "succeeded",
         bufferPostId: status === "succeeded" ? "post-1" : null,
-        errorMessage: failed ? "Buffer could not queue that post." : null,
+        errorMessage: failed ? "Buffer could not post that." : null,
       };
     }),
   };
@@ -125,7 +125,7 @@ function recordQueueCall(input: {
   channelId?: string;
   caption?: string;
   imageUrls?: string[];
-  mode?: "queue" | "schedule";
+  mode?: "now" | "schedule";
   scheduledAt?: string;
 }) {
   const channelIds = input.channelIds ?? (input.channelId ? [input.channelId] : []);
@@ -134,7 +134,7 @@ function recordQueueCall(input: {
     channelIds,
     caption: input.caption ?? "",
     imageUrls: input.imageUrls ?? [],
-    mode: input.mode ?? "queue",
+    mode: input.mode ?? "now",
     scheduledAt: input.scheduledAt,
   });
   return channelIds;
@@ -145,7 +145,7 @@ export const bufferLatestPublishState: {
     id: string;
     imageKey: string;
     caption: string;
-    mode: "queue" | "schedule";
+    mode: "now" | "schedule";
     scheduledAt: string | null;
     channels: {
       id: string;
@@ -194,7 +194,7 @@ export function useMockQueueBufferPost() {
       channelId?: string;
       caption?: string;
       imageUrls?: string[];
-      mode?: "queue" | "schedule";
+      mode?: "now" | "schedule";
       scheduledAt?: string;
     }) => {
       const channelIds = recordQueueCall(input);
@@ -204,7 +204,7 @@ export function useMockQueueBufferPost() {
           bufferQueueState.throwChannelIds.includes(channelId),
         )
       ) {
-        return Promise.reject(new Error("Buffer could not queue that post."));
+        return Promise.reject(new Error("Buffer could not post that."));
       }
 
       if (!bufferQueueState.hold) {
@@ -214,6 +214,64 @@ export function useMockQueueBufferPost() {
       return new Promise<ReturnType<typeof mockPublishResult>>((resolve) => {
         releaseHeldQueue = () => resolve(mockPublishResult(channelIds));
       });
+    },
+    isPending: false,
+    data: undefined,
+  };
+}
+
+export function useMockPublishPreparedBufferPosts() {
+  return {
+    mutateAsync: async (input: {
+      posts: {
+        channelId: string;
+        caption: string;
+        imageUrls: string[];
+        mode: "now" | "schedule";
+        scheduledAt?: string;
+      }[];
+    }) => {
+      const channels: ReturnType<typeof mockPublishResult>["channels"] = [];
+      let mode: "now" | "schedule" = "now";
+
+      for (const post of input.posts) {
+        if (post.mode === "schedule") {
+          mode = "schedule";
+        }
+
+        const channelIds = recordQueueCall({
+          channelIds: [post.channelId],
+          caption: post.caption,
+          imageUrls: post.imageUrls,
+          mode: post.mode,
+          scheduledAt: post.scheduledAt,
+        });
+
+        if (bufferQueueState.hold) {
+          await new Promise<void>((resolve) => {
+            releaseHeldQueue = () => resolve();
+          });
+        }
+
+        if (
+          channelIds.some((channelId) =>
+            bufferQueueState.throwChannelIds.includes(channelId),
+          )
+        ) {
+          channels.push({
+            id: post.channelId,
+            channelId: post.channelId,
+            status: "failed",
+            bufferPostId: null,
+            errorMessage: "Buffer could not post that.",
+          });
+          continue;
+        }
+
+        channels.push(...mockPublishResult(channelIds).channels);
+      }
+
+      return { mode, channels };
     },
     isPending: false,
     data: undefined,
@@ -249,7 +307,7 @@ export type MockPrepareContentDraft = {
       music: boolean;
       firstComment: string;
       collaborators: string;
-      mode: "queue" | "schedule";
+      mode: "now" | "schedule";
       scheduledAt: string;
     }
   >;

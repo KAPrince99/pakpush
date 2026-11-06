@@ -12,7 +12,7 @@ export type BufferChannelDraft = {
   music: boolean;
   firstComment: string;
   collaborators: string;
-  mode: "queue" | "schedule";
+  mode: "now" | "schedule";
   scheduledAt: string;
 };
 
@@ -26,7 +26,7 @@ export function createBufferChannelDraft(
     music: partial?.music ?? false,
     firstComment: partial?.firstComment ?? "",
     collaborators: partial?.collaborators ?? "",
-    mode: partial?.mode ?? "queue",
+    mode: partial?.mode === "schedule" ? "schedule" : "now",
     scheduledAt: partial?.scheduledAt ?? "",
   };
 }

@@ -322,15 +322,17 @@ describe("Phase 3 Step 8 workflow", () => {
       expect.objectContaining({
         channelIds: [defaultBufferChannel.id],
         caption: "Instagram caption",
-        mode: "queue",
+        mode: "now",
       }),
       expect.objectContaining({
         channelIds: [facebookChannel.id],
         caption: "Facebook caption",
-        mode: "queue",
+        mode: "now",
       }),
     ]);
-    expect(result.current.postedMessage).toBe("Queued on Buffer Successfully");
+    expect(result.current.postedMessage).toBe(
+      "2 posts successful",
+    );
   });
 
   it("keeps other channel results accurate when one channel fails", async () => {
@@ -376,7 +378,15 @@ describe("Phase 3 Step 8 workflow", () => {
       }),
     ]);
     expect(result.current.postedMessage).toBeNull();
-    expect(result.current.postError).toMatch(/Instagram was queued/);
-    expect(result.current.postError).toMatch(/Facebook could not be posted/);
+    expect(result.current.publishOutcomes).toEqual([
+      expect.objectContaining({
+        channelId: defaultBufferChannel.id,
+        status: "succeeded",
+      }),
+      expect.objectContaining({
+        channelId: facebookChannel.id,
+        status: "failed",
+      }),
+    ]);
   });
 });

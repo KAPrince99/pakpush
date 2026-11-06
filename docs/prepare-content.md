@@ -46,7 +46,7 @@ Complete these six phases before moving on to more advanced features.
 | 3 | Platform-specific captions | High · Next |
 | 4 | Platform previews | High |
 | 5 | Save as draft | High · Done |
-| 6 | Connect to existing Queue/Schedule flow | High |
+| 6 | Connect Post now + Schedule (no Buffer queue) | High · Done |
 
 ---
 
@@ -177,22 +177,21 @@ There should also be a place where users can find their prepared drafts.
 
 ---
 
-## Phase 6 — Connect Prepare Content to Schedule
+## Phase 6 — Connect Prepare Content to Post now / Schedule
 
 **Goal:** Make the workflow continuous.
 
 Once a user has finished preparing their content, they should be able to:
 
-- Publish now
-- Add to Buffer queue
-- Schedule for a specific date and time
-- Save as draft
+- **Post now** — Buffer `shareNow` (instant publish to each selected channel)
+- **Schedule** — Buffer `customScheduled` + `dueAt`
+- **Save as draft** — Pakpush only (Phase 5)
 
-Queue and Schedule already exist — do not rebuild them. Extend the existing publishing flow to accept the richer prepared-content data.
+Buffer **queue** (`addToQueue`) is not a product action. One prepared `posts[]` structure routes to Post now, Schedule, or draft.
 
 **Result:** Everything prepared in the push sheet can move directly into publishing.
 
-**Status:** Not started
+**Status:** Implemented (V1) — prepared `posts[]` publish, `queue`→`now` / `shareNow`, partial-failure retry keeps only failed channels selected, draft reuse unchanged.
 
 ---
 
@@ -221,8 +220,7 @@ Instagram · Preview
 Facebook · Preview
 
 Save as draft
-Queue / Schedule
-Continue to publishing
+Post now / Schedule
 ```
 
 ---

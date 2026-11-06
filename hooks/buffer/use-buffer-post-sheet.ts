@@ -17,6 +17,7 @@ import {
   bufferChannelAddedMessage,
   bufferChannelLabel,
 } from "@/features/buffer/lib/buffer-channel-label";
+import { buildPreparedContentPosts } from "@/features/buffer/lib/prepared-content";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
 import {
@@ -24,9 +25,13 @@ import {
   usePrepareContentDrafts,
   useSavePrepareContentDraft,
 } from "@/hooks/buffer/use-prepare-content-drafts";
-import { usePublishBufferPost } from "@/hooks/buffer/use-publish-buffer-post";
+import { usePublishPreparedBufferPosts } from "@/hooks/buffer/use-publish-buffer-post";
 import { canPostBufferChannelsAgain } from "@/lib/buffer/publish-save";
-import { bufferPublishChannelLine, bufferPublishResult } from "@/lib/buffer/publish-result";
+import {
+  bufferPublishChannelLine,
+  bufferPublishResult,
+  type BufferPublishResultChannel,
+} from "@/lib/buffer/publish-result";
 import { AppError, toSafeError } from "@/lib/errors";
 import { BUFFER_POST_IMAGE_LIMIT } from "@/lib/buffer/image-assets";
 import {
@@ -48,7 +53,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const [collaborators, setCollaboratorsState] = useState("");
   const channels = useBufferChannels(true);
   const latestPublish = useLatestBufferPublish(imageUrls);
-  const publishPost = usePublishBufferPost();
+  const publishPrepared = usePublishPreparedBufferPosts();
   const saveDraftMutation = useSavePrepareContentDraft();
   const deleteDraftMutation = useDeletePrepareContentDraft();
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
@@ -67,7 +72,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       caption: "",
       channelId: "",
       imageUrls: initialImageUrls,
-      mode: "queue",
+      mode: "now",
       scheduledAt: "",
     },
   });
@@ -78,6 +83,13 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const [addedIds, setAddedIds] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [postError, setPostError] = useState<string | null>(null);
+  const [publishOutcomes, setPublishOutcomes] = useState<
+    BufferPublishResultChannel[] | null
+  >(null);
+  const [publishOutcomeMode, setPublishOutcomeMode] = useState<"now" | "schedule">(
+    "now",
+  );
+  const [retryingChannelId, setRetryingChannelId] = useState<string | null>(null);
   const [postedMessage, setPostedMessage] = useState<string | null>(null);
   const [addedMessage, setAddedMessage] = useState<string | null>(null);
   const [pickingTime, setPickingTime] = useState(false);
@@ -134,7 +146,10 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const canPostAgain = savedPublish
     ? canPostBufferChannelsAgain(savedPublish.channels)
     : false;
-  const isSubmitting = form.formState.isSubmitting || publishPost.isPending;
+  const isSubmitting =
+    form.formState.isSubmitting ||
+    publishPrepared.isPending ||
+    retryingChannelId != null;
   const imageError = !hasImages
     ? "Add an image before publishing."
     : !imageIsPublic
@@ -154,8 +169,8 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
         ? "Schedule again"
         : "Schedule"
       : canPostAgain
-        ? "Queue again"
-        : "Queue in Buffer";
+        ? "Post again"
+        : "Post now";
   const submitDisabled =
     isSubmitting ||
     !hasImages ||
@@ -330,7 +345,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   );
 
   const setPostMode = useCallback(
-    (value: "queue" | "schedule") => {
+    (value: "now" | "schedule") => {
       markDirty();
       form.setValue("mode", value);
       patchActiveChannelDraft({ mode: value });
@@ -428,6 +443,11 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
 
   const dismissPostError = useCallback(() => {
     setPostError(null);
+  }, []);
+
+  const dismissPublishOutcomes = useCallback(() => {
+    setPublishOutcomes(null);
+    setRetryingChannelId(null);
   }, []);
 
   const syncImages = useCallback(
@@ -676,7 +696,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     setPickingTime(false);
 
     if (!form.getValues("scheduledAt")) {
-      setPostMode("queue");
+      setPostMode("now");
     }
   }, [form, setPostMode]);
 
@@ -898,7 +918,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     [saveDraft],
   );
 
-  const publish = publishPost.mutateAsync;
+  const publish = publishPrepared.mutateAsync;
   const publishSelection = useCallback(
     async (values: QueueBufferPostInput) => {
       if (selectedIds.length === 0) {
@@ -910,12 +930,21 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       const drafts: Record<string, BufferChannelDraft> = {
         ...draftsRef.current,
       };
+      const customise = editSeparatelyRef.current;
 
-      if (editSeparatelyRef.current && activeChannelId) {
+      if (customise && activeChannelId) {
         drafts[activeChannelId] = cloneBufferChannelDraft(view);
       } else {
+        const shared = createBufferChannelDraft({
+          ...view,
+          caption: values.caption,
+          mode: values.mode,
+          scheduledAt: values.scheduledAt || scheduledAt || view.scheduledAt,
+          imageUrls:
+            values.imageUrls.length > 0 ? values.imageUrls : imageUrls,
+        });
         for (const id of selectedIds) {
-          drafts[id] = cloneBufferChannelDraft(view);
+          drafts[id] = cloneBufferChannelDraft(shared);
         }
       }
 
@@ -927,70 +956,71 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
 
       setDraftsByChannelId(drafts);
 
-      const publishedChannels: {
+      const sharedView = customise
+        ? view
+        : (drafts[selectedIds[0]] ?? view);
+      const posts = buildPreparedContentPosts({
+        selectedChannelIds: selectedIds,
+        draftsByChannelId: drafts,
+        sharedView,
+        editSeparately: customise,
+      });
+
+      const localFailures: {
         channelId: string;
-        status: "succeeded" | "failed" | "unknown" | "pending";
-        errorMessage: string | null;
+        status: "failed";
+        errorMessage: string;
       }[] = [];
-      let resultMode: "queue" | "schedule" = values.mode;
-      const customise = editSeparatelyRef.current;
 
-      for (const channelId of selectedIds) {
-        const draft = customise
-          ? (drafts[channelId] ?? view)
-          : {
-              ...view,
-              caption: values.caption,
-              mode: values.mode,
-              scheduledAt: values.scheduledAt || scheduledAt || view.scheduledAt,
-              imageUrls:
-                values.imageUrls.length > 0 ? values.imageUrls : imageUrls,
-            };
-
+      for (const post of posts) {
         if (
-          draft.imageUrls.length === 0 ||
-          !draft.imageUrls.every(isPublicImageUrl)
+          post.imageUrls.length === 0 ||
+          !post.imageUrls.every(isPublicImageUrl)
         ) {
-          publishedChannels.push({
-            channelId,
+          localFailures.push({
+            channelId: post.channelId,
             status: "failed",
             errorMessage: customise
               ? "Each customised channel needs a public image before publishing."
               : "Add a public image before publishing.",
           });
-          continue;
         }
+      }
 
-        if (draft.mode === "schedule") {
-          resultMode = "schedule";
-        }
+      const validPosts = posts.filter(
+        (post) =>
+          !localFailures.some((failure) => failure.channelId === post.channelId),
+      );
 
-        const scheduled = draft.mode === "schedule";
-        const chosenTime = draft.scheduledAt;
+      let publishedChannels: {
+        channelId: string;
+        status: "succeeded" | "failed" | "unknown" | "pending";
+        errorMessage: string | null;
+      }[] = [...localFailures];
+      let resultMode: "now" | "schedule" = values.mode;
 
+      if (validPosts.some((post) => post.mode === "schedule")) {
+        resultMode = "schedule";
+      }
+
+      if (validPosts.length > 0) {
         try {
-          const published = await publish({
-            caption: draft.caption,
-            channelIds: [channelId],
-            imageUrls: draft.imageUrls,
-            mode: draft.mode,
-            scheduledAt:
-              scheduled && chosenTime
-                ? new Date(chosenTime).toISOString()
-                : undefined,
-          });
-          publishedChannels.push(...published.channels);
+          const published = await publish({ posts: validPosts });
+          publishedChannels = [...publishedChannels, ...published.channels];
+          resultMode = published.mode;
         } catch (error) {
-          publishedChannels.push({
-            channelId,
-            status: "failed",
-            errorMessage:
-              error instanceof AppError
-                ? toSafeError(error).message
-                : scheduled
-                  ? "Buffer could not schedule that post."
-                  : "Buffer could not queue that post.",
-          });
+          for (const post of validPosts) {
+            publishedChannels.push({
+              channelId: post.channelId,
+              status: "failed",
+              errorMessage:
+                error instanceof AppError
+                  ? toSafeError(error).message
+                  : post.mode === "schedule"
+                    ? "Buffer could not schedule that post."
+                    : "Buffer could not post that.",
+            });
+          }
         }
       }
 
@@ -999,18 +1029,21 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
         return;
       }
 
+      const resultChannels = publishedChannels.map((channel) => {
+        const match = channelOptions.find(
+          (item) => item.id === channel.channelId,
+        );
+        return {
+          channelId: channel.channelId,
+          label: match ? bufferChannelLabel(match) : "A channel",
+          status: channel.status,
+          errorMessage: channel.errorMessage,
+        };
+      });
+
       const result = bufferPublishResult({
         mode: resultMode,
-        channels: publishedChannels.map((channel) => {
-          const match = channelOptions.find(
-            (item) => item.id === channel.channelId,
-          );
-          return {
-            label: match ? bufferChannelLabel(match) : "A channel",
-            status: channel.status,
-            errorMessage: channel.errorMessage,
-          };
-        }),
+        channels: resultChannels,
       });
 
       if (result.kind === "success") {
@@ -1024,13 +1057,17 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
           }
         }
         setIsDirty(false);
+        setPublishOutcomes(null);
         setPostedMessage(result.message);
         return;
       }
 
-      setPostError(result.message);
+      setPublishOutcomeMode(resultMode);
+      setPublishOutcomes(result.channels);
+      setPostError(null);
     },
     [
+      activeChannelId,
       channelOptions,
       deleteDraftMutation,
       form,
@@ -1042,8 +1079,153 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     ],
   );
 
+  const retryFailedChannel = useCallback(
+    async (channelId: string) => {
+      const customise = editSeparatelyRef.current;
+      const view = snapshotViewDraft();
+      const drafts = { ...draftsRef.current };
+
+      if (customise && activeChannelIdRef.current) {
+        drafts[activeChannelIdRef.current] = cloneBufferChannelDraft(view);
+        setDraftsByChannelId(drafts);
+      }
+
+      const draft = customise
+        ? (drafts[channelId] ?? view)
+        : createBufferChannelDraft({
+            ...view,
+            caption: form.getValues("caption") ?? "",
+            mode: form.getValues("mode"),
+            scheduledAt: form.getValues("scheduledAt") ?? "",
+            imageUrls:
+              (form.getValues("imageUrls")?.length ?? 0) > 0
+                ? form.getValues("imageUrls")
+                : imageUrlsRef.current,
+          });
+
+      if (
+        draft.imageUrls.length === 0 ||
+        !draft.imageUrls.every(isPublicImageUrl)
+      ) {
+        setPublishOutcomes((current) =>
+          (current ?? []).map((channel) =>
+            channel.channelId === channelId
+              ? {
+                  ...channel,
+                  status: "failed",
+                  errorMessage: "Add a public image before publishing.",
+                }
+              : channel,
+          ),
+        );
+        return;
+      }
+
+      const posts = buildPreparedContentPosts({
+        selectedChannelIds: [channelId],
+        draftsByChannelId: { [channelId]: draft },
+        sharedView: draft,
+        editSeparately: false,
+      });
+
+      setRetryingChannelId(channelId);
+
+      try {
+        const published = await publish({ posts });
+        const match = channelOptions.find((item) => item.id === channelId);
+        const label = match ? bufferChannelLabel(match) : "A channel";
+        const channelResult = published.channels[0];
+        const nextOutcome: BufferPublishResultChannel = {
+          channelId,
+          label,
+          status: channelResult?.status ?? "failed",
+          errorMessage:
+            channelResult?.errorMessage ??
+            (channelResult ? null : "Buffer could not post that."),
+        };
+
+        const base = publishOutcomes ?? [];
+        const merged = base.some((item) => item.channelId === channelId)
+          ? base.map((item) =>
+              item.channelId === channelId ? nextOutcome : item,
+            )
+          : [...base, nextOutcome];
+
+        const result = bufferPublishResult({
+          mode: published.mode,
+          channels: merged,
+        });
+
+        setPublishOutcomeMode(published.mode);
+
+        if (result.kind === "success") {
+          const draftId = activeDraftIdRef.current;
+          if (draftId) {
+            try {
+              await deleteDraftMutation.mutateAsync(draftId);
+              setActiveDraftId(null);
+            } catch {
+              // Publish already succeeded; draft cleanup can fail quietly.
+            }
+          }
+          setIsDirty(false);
+          setPublishOutcomes(null);
+          setPostedMessage(result.message);
+          return;
+        }
+
+        setPublishOutcomes(result.channels);
+      } catch (error) {
+        const message =
+          error instanceof AppError
+            ? toSafeError(error).message
+            : "Buffer could not post that.";
+        setPublishOutcomes((current) =>
+          (current ?? []).map((channel) =>
+            channel.channelId === channelId
+              ? {
+                  ...channel,
+                  status: "failed",
+                  errorMessage: message,
+                }
+              : channel,
+          ),
+        );
+      } finally {
+        setRetryingChannelId(null);
+      }
+    },
+    [
+      channelOptions,
+      deleteDraftMutation,
+      form,
+      publish,
+      publishOutcomes,
+      snapshotViewDraft,
+    ],
+  );
+
+  const retryAllFailedChannels = useCallback(async () => {
+    const failedIds = (publishOutcomes ?? [])
+      .filter(
+        (channel) =>
+          channel.status === "failed" || channel.status === "unknown",
+      )
+      .map((channel) => channel.channelId);
+
+    if (failedIds.length === 0) {
+      return;
+    }
+
+    for (const channelId of failedIds) {
+      await retryFailedChannel(channelId);
+    }
+  }, [publishOutcomes, retryFailedChannel]);
+
   const onSubmit = form.handleSubmit(async (values) => {
     form.clearErrors("root");
+    setPublishOutcomes(null);
+    setPostedMessage(null);
     await publishSelection(values);
   });
 
@@ -1104,6 +1286,12 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     confirmSchedule,
     postError,
     dismissPostError,
+    publishOutcomes,
+    publishOutcomeMode,
+    retryingChannelId,
+    retryFailedChannel,
+    retryAllFailedChannels,
+    dismissPublishOutcomes,
     postedMessage,
     addedMessage,
     dismissAddedMessage,

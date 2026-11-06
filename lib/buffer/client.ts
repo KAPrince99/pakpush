@@ -108,16 +108,55 @@ export class BufferHttpError extends Error {
   }
 }
 
+function isBufferNetworkError(error: unknown) {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const message = error.message.toLowerCase();
+  const cause =
+    "cause" in error && error.cause instanceof Error ? error.cause : null;
+  const causeCode =
+    cause && "code" in cause && typeof cause.code === "string"
+      ? cause.code
+      : "";
+  const causeName = cause?.name ?? "";
+
+  return (
+    message.includes("fetch failed") ||
+    message.includes("timeout") ||
+    message.includes("network") ||
+    causeCode.includes("TIMEOUT") ||
+    causeCode.includes("CONNECT") ||
+    causeName.includes("Timeout")
+  );
+}
+
 async function bufferGraphql(accessToken: string, query: string, variables?: object) {
-  const response = await fetch(BUFFER_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ query, variables }),
-    cache: "no-store",
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(BUFFER_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query, variables }),
+      cache: "no-store",
+    });
+  } catch (error) {
+    logServerError(error, "buffer.graphql");
+    if (isBufferNetworkError(error)) {
+      throw new AppError(
+        "Buffer didn't respond. Check your connection and try again.",
+        "INTERNAL",
+        503,
+      );
+    }
+    throw new AppError("Buffer could not complete that request.", "INTERNAL", 500);
+  }
+
   const body: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -213,7 +252,7 @@ export async function createBufferPost(
     caption: string;
     channelId: string;
     imageUrls: string[];
-    mode: "queue" | "schedule";
+    mode: "now" | "schedule";
     scheduledAt?: string;
     service?: string;
   },
@@ -233,7 +272,7 @@ export async function createBufferPost(
         channelId: input.channelId,
         schedulingType: "automatic",
         needsApproval: false,
-        mode: input.mode === "schedule" ? "customScheduled" : "addToQueue",
+        mode: input.mode === "schedule" ? "customScheduled" : "shareNow",
         ...(input.mode === "schedule" ? { dueAt: input.scheduledAt } : {}),
         ...(metadata ? { metadata } : {}),
         assets: bufferImageAssets(input.imageUrls),
@@ -243,7 +282,13 @@ export async function createBufferPost(
   const parsed = bufferCreatePostResponseSchema.safeParse(body);
 
   if (!parsed.success) {
-    throw new AppError("Buffer could not queue that post.", "INTERNAL", 500);
+    throw new AppError(
+      input.mode === "schedule"
+        ? "Buffer could not schedule that post."
+        : "Buffer could not post that.",
+      "INTERNAL",
+      500,
+    );
   }
 
   const result = parsed.data.data.createPost;

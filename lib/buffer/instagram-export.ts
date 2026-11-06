@@ -48,7 +48,8 @@ export async function toInstagramFeedImage(
   const image = await pipeline.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
 
   return {
-    imageBuffer: image,
+    // Copy off sharp's wasm SharedArrayBuffer heap before upload/fetch.
+    imageBuffer: Buffer.from(image),
     contentType: "image/jpeg",
   };
 }

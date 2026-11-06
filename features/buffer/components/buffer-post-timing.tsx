@@ -17,7 +17,7 @@ function formatScheduledAt(value: string) {
 }
 
 const OPTIONS = [
-  { value: "queue", label: "Post now" },
+  { value: "now", label: "Post now" },
   { value: "schedule", label: "Schedule post" },
 ] as const;
 
@@ -30,10 +30,10 @@ export function BufferPostTiming({
   onSchedule,
 }: {
   disabled: boolean;
-  mode: "queue" | "schedule";
+  mode: "now" | "schedule";
   scheduledAt: string;
   modeField: UseFormRegisterReturn;
-  onModeChange?: (mode: "queue" | "schedule") => void;
+  onModeChange?: (mode: "now" | "schedule") => void;
   onSchedule: () => void;
 }) {
   const scheduledLabel =

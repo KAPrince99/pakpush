@@ -282,9 +282,9 @@ describe("Buffer phase lock", () => {
         caption: "Look 1",
         channelId: "channel-1",
         imageUrls: ["/dummy/front.jpeg"],
-        mode: "queue",
+        mode: "now",
       }).success,
     ).toBe(false);
-    expect(screen.getByRole("button", { name: "Queue in Buffer" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Post now" })).toBeDisabled();
   });
 });
