@@ -8,7 +8,7 @@ describe("Buffer post caption", () => {
     cleanup();
   });
 
-  it("reuses the Studio prompt text box", () => {
+  it("keeps the caption text box with Post selected inside it", () => {
     render(
       <BufferPostCaption
         value=""
@@ -19,9 +19,17 @@ describe("Buffer post caption", () => {
     );
 
     const field = screen.getByRole("textbox", { name: "Caption" });
-    expect(field.className).toContain("rounded-2xl");
     expect(field).toHaveAttribute("placeholder", "Write a caption…");
+    expect(screen.getByRole("button", { name: "Post" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Reel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Story" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add emoji" })).toBeInTheDocument();
+    expect(screen.queryByText("Caption", { selector: "p" })).not.toBeInTheDocument();
   });
+
 
   it("shows the character count", () => {
     render(

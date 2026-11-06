@@ -197,6 +197,23 @@ describe("Buffer post preview", () => {
     }
   });
 
+  it("scopes a single-channel publish image key to that channel", () => {
+    const parsed = publishBufferPostInputSchema.safeParse({
+      caption: "Look 1",
+      channelIds: ["instagram"],
+      imageUrls: [front, back],
+      mode: "queue",
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.imageKey).toBe(
+        bufferPublishImageKey([front, back], { channelId: "instagram" }),
+      );
+      expect(parsed.data.imageKey).not.toBe(bufferPublishImageKey([front, back]));
+    }
+  });
+
   it("gives Buffer one attachment for every photo", () => {
     const third = "https://cdn.example.com/detail.jpg";
 

@@ -11,6 +11,7 @@ import {
   bufferLatestPublishState,
   bufferPostAgainCalls,
   bufferQueueCalls,
+  bufferQueuePayloads,
   bufferQueueState,
   defaultBufferChannel,
   notifyBufferMocks,
@@ -52,11 +53,13 @@ describe("Buffer button", () => {
     bufferQueueState.hold = false;
     bufferQueueState.failChannelIds = [];
     bufferQueueState.unknownChannelIds = [];
+    bufferQueueState.throwChannelIds = [];
     bufferLatestPublishState.publish = null;
     bufferLatestPublishState.isPending = false;
     bufferLatestPublishState.isError = false;
     bufferPostAgainCalls.length = 0;
     bufferQueueCalls.length = 0;
+    bufferQueuePayloads.length = 0;
     releaseBufferQueue();
     bufferChannelsState.channels = [defaultBufferChannel];
     bufferChannelsState.isPending = false;
@@ -448,15 +451,14 @@ describe("Buffer button", () => {
     expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
     expect(screen.getByLabelText("Caption")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Generated image to post" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Instagram" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     expect(
-      screen.getByRole("button", { name: "+ Add more channels" }),
+      screen.getByRole("button", { name: "Instagram · Instagram" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Add more channels" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Add more channels" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add more channels" }));
     expect(open).toHaveBeenCalledWith(BUFFER_CHANNELS_URL, "_blank");
     expect(
       screen.queryByRole("dialog", { name: "Twitter (x) was added successfully" }),
@@ -471,7 +473,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "+ Add more channels" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add more channels" }));
 
     bufferChannelsState.channels = [
       defaultBufferChannel,
@@ -488,10 +490,9 @@ describe("Buffer button", () => {
     expect(
       screen.getByRole("dialog", { name: "Twitter (x) was added successfully" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Twitter (x)" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Twitter (x) · pakstudios" }),
+    ).toHaveAttribute("aria-pressed", "true");
 
     act(() => {
       vi.advanceTimersByTime(2000);
@@ -721,7 +722,7 @@ describe("Buffer button", () => {
     bufferQueueState.hold = true;
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Schedule" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Schedule post" }));
     fireEvent.change(screen.getByLabelText("Date and time"), {
       target: { value: "2027-11-02T15:30" },
     });
@@ -742,7 +743,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Schedule" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Schedule post" }));
 
     expect(screen.getByRole("img", { name: "Generated image to post" })).toBeInTheDocument();
     expect(screen.getByLabelText("Date and time")).toHaveAttribute(

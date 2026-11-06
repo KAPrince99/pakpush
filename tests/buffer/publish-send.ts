@@ -385,7 +385,7 @@ describe("Buffer publish send", () => {
       caption: "Second caption",
       channelIds: ["channel-instagram"],
       mode: "schedule",
-      scheduledAt: "2026-11-04T18:00:00.000Z",
+      scheduledAt: "2099-11-04T18:00:00.000Z",
     });
     const sent = await sendPendingBufferPublish("user-1", second.id);
 
@@ -397,7 +397,7 @@ describe("Buffer publish send", () => {
         id: second.id,
         caption: "Second caption",
         mode: "schedule",
-        scheduled_at: "2026-11-04T18:00:00.000Z",
+        scheduled_at: "2099-11-04T18:00:00.000Z",
       }),
     );
     expect(publishTables.createBufferPost).toHaveBeenCalledTimes(1);
@@ -406,7 +406,7 @@ describe("Buffer publish send", () => {
         channelId: "channel-instagram",
         caption: "Second caption",
         mode: "schedule",
-        scheduledAt: "2026-11-04T18:00:00.000Z",
+        scheduledAt: "2099-11-04T18:00:00.000Z",
       }),
     );
     expect(sent.channels).toEqual([

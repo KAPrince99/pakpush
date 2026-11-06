@@ -41,9 +41,9 @@ Complete these six phases before moving on to more advanced features.
 
 | Order | Feature | Priority |
 | --- | --- | --- |
-| 1 | Improve existing image and caption editing | High |
-| 2 | AI caption generation and alternatives | High |
-| 3 | Platform-specific captions | High |
+| 1 | Improve existing image and caption editing | High · Done |
+| 2 | AI caption generation and alternatives | Deferred · [parked](ai-caption-parked.md) |
+| 3 | Platform-specific captions | High · Next |
 | 4 | Platform previews | High |
 | 5 | Save as draft | High |
 | 6 | Connect to existing Queue/Schedule flow | High |
@@ -72,28 +72,13 @@ Complete these six phases before moving on to more advanced features.
 
 ## Phase 2 — Add AI caption generation
 
-**Goal:** Help sellers write better product captions.
+**Status:** Deferred
 
-**Add:**
+AI caption needs resolve/detect (Flat Lay metadata vs On-Model / Image Reference image-first), refresh when images change in the sheet, selling-focused prompts, and Route Handlers. That is too large to build mid–Prepare Content.
 
-- Generate caption
-- Regenerate caption
-- Generate alternative captions
-- Edit caption manually
-- Copy caption
+Continue with **manual** captions for Phases 3–6. Full parked steps, input mapping, and checklist: [ai-caption-parked.md](ai-caption-parked.md).
 
-**AI should use:**
-
-- Product name
-- Product description, if available
-- Selected product image
-- Relevant product details already available in Pakpush
-
-**Important:** AI must **not** invent product prices, materials, discounts, or product features.
-
-**Result:** Users can create and edit captions before publishing.
-
-**Status:** Not started
+**Original goal (unchanged when resumed):** Help sellers write better product captions (Generate / Regenerate / Alternatives / Edit / Copy) without inventing prices, materials, discounts, or unsupported features. When resumed, also support a `platform` parameter so one caption service can generate for the active Buffer channel (Phase 3 Step 5).
 
 ---
 
@@ -132,7 +117,7 @@ Each platform's caption should be independently editable. Changing Instagram's c
 
 **Result:** One campaign can produce different posts for different platforms.
 
-**Status:** Not started
+**Status:** Steps 1–4 and 6–8 done. **Step 5 (AI caption per channel) parked** with Phase 2 — see [ai-caption-parked.md](ai-caption-parked.md) Step 9. Manual customise-each-channel tabs, independent drafts/captions keyed by Buffer channel id, V1 seed, avatar + platform badge, caption header, and always-on per-channel publish fan-out are live. Publish sends one Buffer post per selected channel (correct caption/images/timing), continues after per-channel failure, and scopes single-channel save reuse via `imageKey` + channel coverage so one channel cannot reuse another’s operation. Adding/removing a channel seeds or deselects without wiping other drafts; re-adding in the same session restores the prior caption. **Step 8** automated in `tests/buffer/phase-3-workflow.tsx` (select/edit isolation, add LinkedIn, remove/re-add Facebook, multi-account Instagram, queue per caption, partial failure). Generate caption / alternatives rows deferred with parked AI caption. First comment / collaborators / music not sent to Buffer yet.
 
 ---
 
@@ -234,4 +219,4 @@ Continue to publishing
 
 ## Recommendation
 
-Complete these six phases before moving on to more advanced features. That gives Pakpush a proper content-preparation workflow without throwing away the publishing work already done.
+Complete Phase 1 and Phases 3–6 with manual captions first. Resume Phase 2 from [ai-caption-parked.md](ai-caption-parked.md) afterward. That gives Pakpush a proper content-preparation workflow without blocking on AI caption complexity.
