@@ -79,7 +79,23 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
             Selected channels
           </p>
           {pending ? (
-            <p className="text-sm text-muted">Loading channels...</p>
+            <div
+              className="flex flex-wrap items-center gap-2"
+              aria-busy="true"
+              aria-label="Loading channels"
+            >
+              {Array.from({ length: 3 }, (_, index) => (
+                <div
+                  key={index}
+                  className="size-10 shrink-0 animate-pulse border border-border bg-hover"
+                  aria-hidden="true"
+                />
+              ))}
+              <div
+                className="size-10 shrink-0 animate-pulse border border-dashed border-border bg-hover"
+                aria-hidden="true"
+              />
+            </div>
           ) : null}
           {failed ? (
             <p className="text-sm text-red-600">
@@ -91,7 +107,7 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
               Connect a social channel in Buffer first.
             </p>
           ) : null}
-          {channels.length > 0 ? (
+          {!pending && channels.length > 0 ? (
             <div
               className="flex flex-wrap items-center gap-2"
               role="group"

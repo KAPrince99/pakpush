@@ -45,7 +45,7 @@ Complete these six phases before moving on to more advanced features.
 | 2 | AI caption generation and alternatives | Deferred · [parked](ai-caption-parked.md) |
 | 3 | Platform-specific captions | High · Next |
 | 4 | Platform previews | High |
-| 5 | Save as draft | High |
+| 5 | Save as draft | High · Done |
 | 6 | Connect to existing Queue/Schedule flow | High |
 
 ---
@@ -163,7 +163,17 @@ There should also be a place where users can find their prepared drafts.
 
 **Result:** Preparing content and publishing content become separate activities.
 
-**Status:** Not started
+**Status:** Implemented (V1)
+
+**Product rule:** Studio starts the sheet. The sheet prepares the post. A draft remembers the sheet — not the studio.
+
+**UX locked:**
+- Explicit **Save as draft** (caption optional; image-only allowed; blank sheet blocked).
+- Opening Post to socials and closing with only the Studio handoff does **not** autosave.
+- Dirty close → Save draft / Discard / Cancel.
+- Drafts are user-global and studio-agnostic; reopen hydrates the same push sheet on the current route.
+- Successful Queue/Schedule deletes the active draft.
+- Stored separately from `buffer_publish_operations` in `prepare_content_drafts`.
 
 ---
 

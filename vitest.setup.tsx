@@ -3,9 +3,12 @@ import { vi } from "vitest";
 import {
   useMockBufferChannels,
   useMockBufferConnection,
+  useMockDeletePrepareContentDraft,
   useMockLatestBufferPublish,
   useMockPostBufferPublishAgain,
+  useMockPrepareContentDrafts,
   useMockQueueBufferPost,
+  useMockSavePrepareContentDraft,
 } from "@/tests/imageReference/helpers/bufferHook";
 import { useMockFlatLayStudioGenerate } from "@/tests/flatLay/helpers/generateHook";
 import { useMockImageReferenceStudioGenerate } from "@/tests/imageReference/helpers/generateHook";
@@ -82,6 +85,18 @@ vi.mock("@/hooks/buffer/use-publish-buffer-post", () => ({
 vi.mock("@/hooks/buffer/use-latest-buffer-publish", () => ({
   useLatestBufferPublish() {
     return useMockLatestBufferPublish();
+  },
+}));
+
+vi.mock("@/hooks/buffer/use-prepare-content-drafts", () => ({
+  usePrepareContentDrafts(enabled = true) {
+    return useMockPrepareContentDrafts(enabled);
+  },
+  useSavePrepareContentDraft() {
+    return useMockSavePrepareContentDraft();
+  },
+  useDeletePrepareContentDraft() {
+    return useMockDeletePrepareContentDraft();
   },
 }));
 

@@ -7,6 +7,9 @@ import {
   captionsByChannelIdFromDrafts,
   cloneBufferChannelDraft,
   createBufferChannelDraft,
+  draftsByChannelIdFromPrepare,
+  sharedViewFromPrepareChannels,
+  snapshotPrepareContentChannels,
   type BufferChannelDraft,
   type BufferChannelPostFormat,
 } from "@/features/buffer/lib/buffer-channel-draft";
@@ -16,6 +19,11 @@ import {
 } from "@/features/buffer/lib/buffer-channel-label";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
+import {
+  useDeletePrepareContentDraft,
+  usePrepareContentDrafts,
+  useSavePrepareContentDraft,
+} from "@/hooks/buffer/use-prepare-content-drafts";
 import { usePublishBufferPost } from "@/hooks/buffer/use-publish-buffer-post";
 import { canPostBufferChannelsAgain } from "@/lib/buffer/publish-save";
 import { bufferPublishChannelLine, bufferPublishResult } from "@/lib/buffer/publish-result";
@@ -27,6 +35,10 @@ import {
   queueBufferPostInputSchema,
   type QueueBufferPostInput,
 } from "@/schemas/buffer/buffer.schema";
+import {
+  canSavePrepareContentDraft,
+  type PrepareContentDraft,
+} from "@/schemas/buffer/prepare-content-draft.schema";
 
 export function useBufferPostSheet(initialImageUrls: string[]) {
   const [imageUrls, setImageUrls] = useState(initialImageUrls);
@@ -37,6 +49,16 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const channels = useBufferChannels(true);
   const latestPublish = useLatestBufferPublish(imageUrls);
   const publishPost = usePublishBufferPost();
+  const saveDraftMutation = useSavePrepareContentDraft();
+  const deleteDraftMutation = useDeletePrepareContentDraft();
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const [viewingDrafts, setViewingDrafts] = useState(false);
+  const [draftSavedMessage, setDraftSavedMessage] = useState<string | null>(null);
+  const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
+  // Prefetch while the sheet is open so Drafts rarely starts from an empty flash.
+  const draftsQuery = usePrepareContentDrafts(true);
   const hasImages = imageUrls.length > 0;
   const imageIsPublic = hasImages && imageUrls.every(isPublicImageUrl);
   const form = useForm<QueueBufferPostInput>({
@@ -89,6 +111,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const musicRef = useRef(music);
   const firstCommentRef = useRef(firstComment);
   const collaboratorsRef = useRef(collaborators);
+  const activeDraftIdRef = useRef(activeDraftId);
   const sharedDraftRef = useRef<BufferChannelDraft | null>(null);
   const [channelsTouched, setChannelsTouched] = useState(false);
   selectedIdsRef.current = selectedIds;
@@ -101,6 +124,12 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   musicRef.current = music;
   firstCommentRef.current = firstComment;
   collaboratorsRef.current = collaborators;
+  activeDraftIdRef.current = activeDraftId;
+
+  const markDirty = useCallback(() => {
+    hasUserDraft.current = true;
+    setIsDirty(true);
+  }, []);
   const savedPublish = latestPublish.data ?? null;
   const canPostAgain = savedPublish
     ? canPostBufferChannelsAgain(savedPublish.channels)
@@ -257,56 +286,56 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
 
   const setCaption = useCallback(
     (value: string) => {
-      hasUserDraft.current = true;
+      markDirty();
       form.setValue("caption", value, { shouldDirty: true, shouldValidate: true });
       patchActiveChannelDraft({ caption: value });
     },
-    [form, patchActiveChannelDraft],
+    [form, markDirty, patchActiveChannelDraft],
   );
 
   const setFormat = useCallback(
     (value: BufferChannelPostFormat) => {
-      hasUserDraft.current = true;
+      markDirty();
       setFormatState(value);
       patchActiveChannelDraft({ format: value });
     },
-    [patchActiveChannelDraft],
+    [markDirty, patchActiveChannelDraft],
   );
 
   const setMusic = useCallback(
     (value: boolean) => {
-      hasUserDraft.current = true;
+      markDirty();
       setMusicState(value);
       patchActiveChannelDraft({ music: value });
     },
-    [patchActiveChannelDraft],
+    [markDirty, patchActiveChannelDraft],
   );
 
   const setFirstComment = useCallback(
     (value: string) => {
-      hasUserDraft.current = true;
+      markDirty();
       setFirstCommentState(value);
       patchActiveChannelDraft({ firstComment: value });
     },
-    [patchActiveChannelDraft],
+    [markDirty, patchActiveChannelDraft],
   );
 
   const setCollaborators = useCallback(
     (value: string) => {
-      hasUserDraft.current = true;
+      markDirty();
       setCollaboratorsState(value);
       patchActiveChannelDraft({ collaborators: value });
     },
-    [patchActiveChannelDraft],
+    [markDirty, patchActiveChannelDraft],
   );
 
   const setPostMode = useCallback(
     (value: "queue" | "schedule") => {
-      hasUserDraft.current = true;
+      markDirty();
       form.setValue("mode", value);
       patchActiveChannelDraft({ mode: value });
     },
-    [form, patchActiveChannelDraft],
+    [form, markDirty, patchActiveChannelDraft],
   );
 
   useEffect(() => {
@@ -412,11 +441,11 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
 
   const removeImageAt = useCallback(
     (index: number) => {
-      hasUserDraft.current = true;
+      markDirty();
       const next = imageUrlsRef.current.filter((_, itemIndex) => itemIndex !== index);
       syncImages(next);
     },
-    [syncImages],
+    [markDirty, syncImages],
   );
 
   const openAddImagePicker = useCallback(() => {
@@ -440,7 +469,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
         return;
       }
 
-      hasUserDraft.current = true;
+      markDirty();
       const current = imageUrlsRef.current;
       const room = BUFFER_POST_IMAGE_LIMIT - current.length;
       const next = room > 0 ? [...current, ...urls.slice(0, room)] : current;
@@ -448,7 +477,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       setPendingImageUrls(null);
       setPickingImage(false);
     },
-    [syncImages],
+    [markDirty, syncImages],
   );
 
   const addImages = useCallback(
@@ -517,6 +546,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const toggleChannel = useCallback(
     (channelId: string) => {
       setChannelsTouched(true);
+      markDirty();
 
       if (editSeparately && selectedIds.includes(channelId)) {
         if (activeChannelId === channelId) {
@@ -582,6 +612,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       editSeparately,
       form,
       loadChannelDraft,
+      markDirty,
       persistViewToDrafts,
       selectedIds,
       snapshotViewDraft,
@@ -589,6 +620,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   );
 
   const toggleEditSeparately = useCallback(() => {
+    markDirty();
     if (editSeparately) {
       // Save the active channel, then restore the shared post from before customise.
       if (activeChannelId) {
@@ -628,16 +660,17 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     applyDraftToView,
     editSeparately,
     form,
+    markDirty,
     persistViewToDrafts,
     snapshotViewDraft,
   ]);
 
   const openSchedule = useCallback(() => {
-    hasUserDraft.current = true;
+    markDirty();
     setPostMode("schedule");
     setPickingImage(false);
     setPickingTime(true);
-  }, [setPostMode]);
+  }, [markDirty, setPostMode]);
 
   const cancelSchedule = useCallback(() => {
     setPickingTime(false);
@@ -649,13 +682,220 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
 
   const confirmSchedule = useCallback(
     (value: string) => {
-      hasUserDraft.current = true;
+      markDirty();
       form.setValue("mode", "schedule");
       form.setValue("scheduledAt", value, { shouldValidate: true });
       patchActiveChannelDraft({ mode: "schedule", scheduledAt: value });
       setPickingTime(false);
     },
-    [form, patchActiveChannelDraft],
+    [form, markDirty, patchActiveChannelDraft],
+  );
+
+  const buildSaveDraftInput = useCallback(() => {
+    const view = snapshotViewDraft();
+    const drafts: Record<string, BufferChannelDraft> = {
+      ...draftsRef.current,
+    };
+
+    if (editSeparatelyRef.current && activeChannelIdRef.current) {
+      drafts[activeChannelIdRef.current] = cloneBufferChannelDraft(view);
+    }
+
+    const channels = snapshotPrepareContentChannels(
+      drafts,
+      selectedIdsRef.current,
+      view,
+      editSeparatelyRef.current,
+    );
+
+    return {
+      id: activeDraftIdRef.current ?? undefined,
+      selectedChannelIds: [...selectedIdsRef.current],
+      editSeparately: editSeparatelyRef.current,
+      channels,
+      productId: null as string | null,
+    };
+  }, [snapshotViewDraft]);
+
+  const canSaveDraft = useMemo(() => {
+    const view = createBufferChannelDraft({
+      imageUrls,
+      caption,
+      format,
+      music,
+      firstComment,
+      collaborators,
+      mode,
+      scheduledAt,
+    });
+    const drafts =
+      editSeparately && activeChannelId
+        ? {
+            ...draftsByChannelId,
+            [activeChannelId]: view,
+          }
+        : draftsByChannelId;
+    const channels = snapshotPrepareContentChannels(
+      drafts,
+      selectedIds,
+      view,
+      editSeparately,
+    );
+    return canSavePrepareContentDraft({
+      selectedChannelIds: selectedIds,
+      channels,
+    });
+  }, [
+    activeChannelId,
+    caption,
+    collaborators,
+    draftsByChannelId,
+    editSeparately,
+    firstComment,
+    format,
+    imageUrls,
+    mode,
+    music,
+    scheduledAt,
+    selectedIds,
+  ]);
+
+  const saveDraft = useCallback(async () => {
+    const input = buildSaveDraftInput();
+    if (!canSavePrepareContentDraft(input)) {
+      form.setError("root", {
+        message: "Add an image or a caption before saving a draft.",
+      });
+      return false;
+    }
+
+    form.clearErrors("root");
+    try {
+      const saved = await saveDraftMutation.mutateAsync(input);
+      setActiveDraftId(saved.id);
+      setDraftsByChannelId(draftsByChannelIdFromPrepare(saved.channels));
+      setIsDirty(false);
+      setConfirmingClose(false);
+      setDraftSavedMessage("Draft saved.");
+      return true;
+    } catch (error) {
+      form.setError("root", {
+        message:
+          error instanceof AppError
+            ? toSafeError(error).message
+            : "Unable to save that draft.",
+      });
+      return false;
+    }
+  }, [buildSaveDraftInput, form, saveDraftMutation]);
+
+  const hydrateFromDraft = useCallback(
+    (draft: PrepareContentDraft) => {
+      const nextDrafts = draftsByChannelIdFromPrepare(draft.channels);
+      const view = sharedViewFromPrepareChannels(
+        draft.channels,
+        draft.selectedChannelIds,
+      );
+      setDraftsByChannelId(nextDrafts);
+      setSelectedIds(draft.selectedChannelIds);
+      setAddedIds((current) => {
+        const merged = [...current];
+        for (const id of draft.selectedChannelIds) {
+          if (!merged.includes(id)) {
+            merged.push(id);
+          }
+        }
+        return merged;
+      });
+      setEditSeparately(draft.editSeparately);
+      setActiveDraftId(draft.id);
+      hasUserDraft.current = true;
+      setIsDirty(false);
+      setViewingDrafts(false);
+      setPickingImage(false);
+      setPickingTime(false);
+      setCaptionBaseline(view.caption);
+
+      if (draft.editSeparately && draft.selectedChannelIds[0]) {
+        const firstId = draft.selectedChannelIds[0];
+        const first = nextDrafts[firstId] ?? view;
+        applyDraftToView(first);
+        setActiveChannelId(firstId);
+        form.setValue("channelId", firstId, { shouldValidate: true });
+      } else {
+        applyDraftToView(view);
+        setActiveChannelId(null);
+        sharedDraftRef.current = cloneBufferChannelDraft(view);
+        form.setValue("channelId", draft.selectedChannelIds[0] ?? "", {
+          shouldValidate: true,
+        });
+      }
+    },
+    [applyDraftToView, form],
+  );
+
+  const openDrafts = useCallback(() => {
+    setPickingImage(false);
+    setPickingTime(false);
+    setViewingDrafts(true);
+  }, []);
+
+  const closeDrafts = useCallback(() => {
+    setViewingDrafts(false);
+  }, []);
+
+  const deleteDraftFromList = useCallback(
+    async (draftId: string) => {
+      setDeletingDraftId(draftId);
+      try {
+        await deleteDraftMutation.mutateAsync(draftId);
+        if (activeDraftIdRef.current === draftId) {
+          setActiveDraftId(null);
+        }
+      } catch (error) {
+        form.setError("root", {
+          message:
+            error instanceof AppError
+              ? toSafeError(error).message
+              : "Unable to delete that draft.",
+        });
+      } finally {
+        setDeletingDraftId(null);
+      }
+    },
+    [deleteDraftMutation, form],
+  );
+
+  const requestClose = useCallback(() => {
+    if (viewingDrafts) {
+      setViewingDrafts(false);
+      return "stay" as const;
+    }
+
+    if (!isDirty) {
+      return "close" as const;
+    }
+
+    setConfirmingClose(true);
+    return "confirm" as const;
+  }, [isDirty, viewingDrafts]);
+
+  const cancelDirtyClose = useCallback(() => {
+    setConfirmingClose(false);
+  }, []);
+
+  const dismissDraftSavedMessage = useCallback(() => {
+    setDraftSavedMessage(null);
+  }, []);
+
+  const saveDraftAndClose = useCallback(
+    async (onClose: () => void) => {
+      const saved = await saveDraft();
+      if (saved) {
+        onClose();
+      }
+    },
+    [saveDraft],
   );
 
   const publish = publishPost.mutateAsync;
@@ -774,6 +1014,16 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       });
 
       if (result.kind === "success") {
+        const draftId = activeDraftIdRef.current;
+        if (draftId) {
+          try {
+            await deleteDraftMutation.mutateAsync(draftId);
+            setActiveDraftId(null);
+          } catch {
+            // Publish already succeeded; draft cleanup can fail quietly.
+          }
+        }
+        setIsDirty(false);
         setPostedMessage(result.message);
         return;
       }
@@ -781,8 +1031,8 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       setPostError(result.message);
     },
     [
-      activeChannelId,
       channelOptions,
+      deleteDraftMutation,
       form,
       imageUrls,
       publish,
@@ -857,6 +1107,33 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     postedMessage,
     addedMessage,
     dismissAddedMessage,
+    activeDraftId,
+    isDirty,
+    canSaveDraft,
+    draftSaving: saveDraftMutation.isPending,
+    saveDraft,
+    confirmingClose,
+    requestClose,
+    cancelDirtyClose,
+    saveDraftAndClose,
+    viewingDrafts,
+    openDrafts,
+    closeDrafts,
+    drafts: draftsQuery.data ?? [],
+    // Skeleton while first load, or while refetching an empty cache (avoids
+    // "No saved drafts yet" flashing before the real list arrives).
+    draftsPending:
+      viewingDrafts &&
+      !draftsQuery.isError &&
+      (draftsQuery.isLoading ||
+        draftsQuery.data === undefined ||
+        (draftsQuery.isFetching && draftsQuery.data.length === 0)),
+    draftsFailed: draftsQuery.isError,
+    hydrateFromDraft,
+    deleteDraftFromList,
+    deletingDraftId,
+    draftSavedMessage,
+    dismissDraftSavedMessage,
   };
 }
 

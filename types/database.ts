@@ -400,6 +400,50 @@ export type Database = {
           },
         ];
       };
+      prepare_content_drafts: {
+        Row: {
+          id: string;
+          user_id: string;
+          status: "draft";
+          selected_channel_ids: string[];
+          edit_separately: boolean;
+          channels: Json;
+          product_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          status?: "draft";
+          selected_channel_ids?: string[];
+          edit_separately?: boolean;
+          channels?: Json;
+          product_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          status?: "draft";
+          selected_channel_ids?: string[];
+          edit_separately?: boolean;
+          channels?: Json;
+          product_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "prepare_content_drafts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           id: string;
