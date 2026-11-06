@@ -179,6 +179,29 @@ body {
   animation: apps-tab-out 300ms ease both;
 }
 
+@keyframes buffer-customise-border-sparkle {
+  0%,
+  100% {
+    border-color: #f97316;
+    box-shadow:
+      0 0 0 1px rgba(249, 115, 22, 0.55),
+      0 0 14px rgba(249, 115, 22, 0.35),
+      0 0 28px rgba(251, 146, 60, 0.2);
+  }
+
+  50% {
+    border-color: #fdba74;
+    box-shadow:
+      0 0 0 1px rgba(253, 186, 116, 0.85),
+      0 0 22px rgba(249, 115, 22, 0.55),
+      0 0 40px rgba(251, 146, 60, 0.35);
+  }
+}
+
+.buffer-post-frame-customise {
+  animation: buffer-customise-border-sparkle 1.6s ease-in-out infinite;
+}
+
 @keyframes buffer-connected-pop {
   from {
     opacity: 0;
@@ -301,6 +324,24 @@ body {
   animation: studio-generation-status-ash 2.2s linear infinite;
 }
 
+.buffer-caption-channel-feed {
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    var(--muted) 28%,
+    color-mix(in srgb, var(--muted) 35%, white) 42%,
+    color-mix(in srgb, var(--foreground) 55%, white) 50%,
+    color-mix(in srgb, var(--muted) 35%, white) 58%,
+    var(--muted) 72%,
+    var(--muted) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: studio-generation-status-ash 2.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .apps-arrive,
   .apps-tab-in,
@@ -310,11 +351,18 @@ body {
 
   .studio-generation-status,
   .studio-generation-status-text,
+  .buffer-caption-channel-feed,
   .buffer-connected-pop,
   .buffer-connected-check-circle,
   .buffer-connected-check-mark,
-  .buffer-error-mark {
+  .buffer-error-mark,
+  .buffer-post-frame-customise {
     animation: none;
+  }
+
+  .buffer-caption-channel-feed {
+    color: var(--muted);
+    background: none;
   }
 
   .buffer-connected-check-circle,

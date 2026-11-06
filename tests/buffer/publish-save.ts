@@ -105,6 +105,45 @@ describe("Buffer publish save", () => {
     ).toBe("retry");
   });
 
+  it("does not reuse a publish for a different channel", () => {
+    const instagramFailed = {
+      id: "ig-fail",
+      channels: [
+        {
+          channelId: "channel-instagram",
+          status: "failed" as const,
+        },
+      ],
+    };
+
+    expect(
+      operationToReuse([instagramFailed], ["channel-twitter"]),
+    ).toBeNull();
+    expect(
+      operationToReuse([instagramFailed], ["channel-instagram"])?.id,
+    ).toBe("ig-fail");
+  });
+
+  it("does not block a new channel on another channel's pending publish", () => {
+    const pendingInstagram = {
+      id: "ig-pending",
+      channels: [
+        {
+          channelId: "channel-instagram",
+          status: "pending" as const,
+        },
+      ],
+    };
+
+    expect(
+      blockingBufferPublishOperation([pendingInstagram], ["channel-twitter"]),
+    ).toBeNull();
+    expect(
+      blockingBufferPublishOperation([pendingInstagram], ["channel-instagram"])
+        ?.id,
+    ).toBe("ig-pending");
+  });
+
   it("returns the newest click for these photos", () => {
     expect(latestPublishOperation([])).toBeNull();
     expect(

@@ -228,10 +228,12 @@ async function insertBufferPublish(userId: string, input: PublishInput) {
 export async function saveBufferPublish(userId: string, input: unknown) {
   const parsed = await parsedPublish(userId, input);
   const existing = await readOperationsForPhotos(userId, parsed.imageKey);
-  const reuse = operationToReuse(existing);
+  const reuse = operationToReuse(existing, parsed.channelIds);
 
   if (reuse) {
-    const failedIds = retryablePublishChannels(reuse.channels).map((channel) => channel.id);
+    const failedIds = retryablePublishChannels(reuse.channels)
+      .filter((channel) => parsed.channelIds.includes(channel.channelId))
+      .map((channel) => channel.id);
 
     if (failedIds.length > 0) {
       const supabase = createAdminSupabaseClient();

@@ -69,10 +69,36 @@ export function canPostBufferPublishAgain<
   return blockingBufferPublishOperation(operationsNewestFirst) == null;
 }
 
+export function operationCoversChannels<
+  T extends { channels: readonly { channelId?: string }[] },
+>(operation: T, channelIds: readonly string[]) {
+  if (channelIds.length === 0) {
+    return true;
+  }
+
+  const ids = new Set(
+    operation.channels
+      .map((channel) => channel.channelId)
+      .filter((id): id is string => Boolean(id)),
+  );
+  return channelIds.every((id) => ids.has(id));
+}
+
 export function operationToReuse<
-  T extends { channels: readonly { status: BufferPublishChannelStatus }[] },
->(operationsNewestFirst: readonly T[]) {
-  const blocking = blockingBufferPublishOperation(operationsNewestFirst);
+  T extends {
+    channels: readonly {
+      status: BufferPublishChannelStatus;
+      channelId?: string;
+    }[];
+  },
+>(
+  operationsNewestFirst: readonly T[],
+  channelIds?: readonly string[],
+) {
+  const blocking = blockingBufferPublishOperation(
+    operationsNewestFirst,
+    channelIds,
+  );
 
   if (blocking) {
     return blocking;
@@ -84,17 +110,39 @@ export function operationToReuse<
     return null;
   }
 
+  if (channelIds && !operationCoversChannels(latest, channelIds)) {
+    return null;
+  }
+
   return latest;
 }
 
 export function blockingBufferPublishOperation<
-  T extends { channels: readonly { status: BufferPublishChannelStatus }[] },
->(operationsNewestFirst: readonly T[]) {
+  T extends {
+    channels: readonly {
+      status: BufferPublishChannelStatus;
+      channelId?: string;
+    }[];
+  },
+>(
+  operationsNewestFirst: readonly T[],
+  channelIds?: readonly string[],
+) {
   return (
     operationsNewestFirst.find((operation) =>
-      operation.channels.some(
-        (channel) => channel.status === "pending" || channel.status === "unknown",
-      ),
+      operation.channels.some((channel) => {
+        if (channel.status !== "pending" && channel.status !== "unknown") {
+          return false;
+        }
+
+        if (!channelIds || channelIds.length === 0) {
+          return true;
+        }
+
+        return (
+          channel.channelId != null && channelIds.includes(channel.channelId)
+        );
+      }),
     ) ?? null
   );
 }

@@ -193,6 +193,7 @@ export async function listBufferChannelsForOrganization(
         id
         name
         service
+        avatar
       }
     }`,
     { organizationId },

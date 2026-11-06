@@ -1,6 +1,7 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { BufferFieldError } from "@/features/buffer/components/buffer-field-error";
 import { isBufferScheduleInPast } from "@/schemas/buffer/buffer.schema";
+import { cn } from "@/lib/utils";
 
 function formatScheduledAt(value: string) {
   const date = new Date(value);
@@ -15,17 +16,24 @@ function formatScheduledAt(value: string) {
   });
 }
 
+const OPTIONS = [
+  { value: "queue", label: "Post now" },
+  { value: "schedule", label: "Schedule post" },
+] as const;
+
 export function BufferPostTiming({
   disabled,
   mode,
   scheduledAt,
   modeField,
+  onModeChange,
   onSchedule,
 }: {
   disabled: boolean;
   mode: "queue" | "schedule";
   scheduledAt: string;
   modeField: UseFormRegisterReturn;
+  onModeChange?: (mode: "queue" | "schedule") => void;
   onSchedule: () => void;
 }) {
   const scheduledLabel =
@@ -33,34 +41,18 @@ export function BufferPostTiming({
   const scheduleIsPast = isBufferScheduleInPast(mode, scheduledAt);
 
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">When to Post</legend>
-      <div className="flex flex-wrap items-center gap-6">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="radio" value="queue" disabled={disabled} {...modeField} />
-          Queue
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            value="schedule"
-            disabled={disabled}
-            {...modeField}
-            onClick={() => {
-              if (!disabled) {
-                onSchedule();
-              }
-            }}
-            onChange={(event) => {
-              modeField.onChange(event);
-              onSchedule();
-            }}
-          />
-          Schedule
-        </label>
-      </div>
+    <fieldset className="min-w-0 space-y-1.5">
+      <legend className="sr-only">When to post</legend>
+      <input
+        type="hidden"
+        name={modeField.name}
+        ref={modeField.ref}
+        onBlur={modeField.onBlur}
+        value={mode}
+        readOnly
+      />
       {scheduledLabel ? (
-        <p className="text-sm text-muted">Posts on {scheduledLabel}.</p>
+        <p className="text-xs text-muted sm:text-sm">Posts on {scheduledLabel}.</p>
       ) : null}
       <BufferFieldError
         message={
@@ -69,6 +61,51 @@ export function BufferPostTiming({
             : undefined
         }
       />
+      <div
+        role="tablist"
+        aria-label="When to post"
+        className="inline-flex rounded-lg border border-border bg-hover p-0.5"
+      >
+        {OPTIONS.map((option) => {
+          const selected = mode === option.value;
+
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              disabled={disabled}
+              className={cn(
+                "h-8 rounded-md px-3 text-xs font-medium transition-colors sm:px-4 sm:text-sm",
+                selected
+                  ? "bg-accent text-white shadow-sm"
+                  : "bg-transparent text-muted hover:text-foreground",
+                disabled && "cursor-not-allowed opacity-60",
+              )}
+              onClick={() => {
+                if (disabled) {
+                  return;
+                }
+
+                onModeChange?.(option.value);
+                void modeField.onChange({
+                  target: {
+                    name: modeField.name,
+                    value: option.value,
+                  },
+                });
+
+                if (option.value === "schedule") {
+                  onSchedule();
+                }
+              }}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
     </fieldset>
   );
 }

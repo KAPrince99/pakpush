@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  bufferCaptionPlaceholder,
   bufferChannelAddedMessage,
   bufferChannelLabel,
+  bufferServiceDisplayName,
 } from "@/features/buffer/lib/buffer-channel-label";
 
 describe("Buffer channel label", () => {
@@ -31,5 +33,15 @@ describe("Buffer channel label", () => {
       "Instagram and Twitter (x) were added successfully",
     );
     expect(bufferChannelAddedMessage([])).toBeNull();
+  });
+
+  it("builds a service-specific caption placeholder", () => {
+    expect(bufferServiceDisplayName("instagram")).toBe("Instagram");
+    expect(bufferServiceDisplayName("twitter")).toBe("Twitter");
+    expect(bufferCaptionPlaceholder(null)).toBe("Write a caption…");
+    expect(bufferCaptionPlaceholder("instagram")).toBe(
+      "Write a caption for Instagram…",
+    );
+    expect(bufferCaptionPlaceholder("x")).toBe("Write a caption for Twitter…");
   });
 });

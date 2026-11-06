@@ -3,6 +3,10 @@
 Later work. Current behavior stays until an item is picked up.
 
 - Let the user choose Instagram post, story, or reel in the post sheet. Until then, an Instagram channel is always queued as a feed post.
+- Wire First Comment and Collaborators in the post sheet (UI shells exist; disabled).
+- Wire Choose Music in the post sheet caption bar (music icon shell exists beside emoji; disabled).
+- **AI captions for Prepare Content** — deferred until Phases 3–6 (platform captions, previews, drafts, schedule) are done. Full parked plan: [ai-caption-parked.md](ai-caption-parked.md).
+- **Buffer channel brand icons** — list every social network Buffer supports, then add a colored brand logo for each `service` so any newly connected channel gets the right icon automatically (unknown services currently fall back to a gray generic icon).
 
 Feature write-ups: [On-Model](on-model-feature.md) · [Flat Lay](flat-lay-feature.md)
 

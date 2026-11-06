@@ -85,6 +85,21 @@ vi.mock("@/hooks/buffer/use-latest-buffer-publish", () => ({
   },
 }));
 
+vi.mock("@/hooks/studio/use-studio-publish-images", () => ({
+  STUDIO_PUBLISH_IMAGE_PAGE_SIZE: 24,
+  useStudioPublishImages() {
+    return {
+      data: { pages: [{ items: [], hasMore: false }] },
+      isListLoading: false,
+      isPending: false,
+      isError: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: vi.fn(),
+    };
+  },
+}));
+
 vi.mock("@/hooks/use-download-image", () => ({
   useDownloadImage: () => ({
     download: vi.fn(),

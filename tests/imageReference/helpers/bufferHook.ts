@@ -77,9 +77,20 @@ export const bufferQueueState = {
   hold: false,
   failChannelIds: [] as string[],
   unknownChannelIds: [] as string[],
+  throwChannelIds: [] as string[],
 };
 
 export const bufferQueueCalls: string[] = [];
+
+export type BufferQueueCall = {
+  channelIds: string[];
+  caption: string;
+  imageUrls: string[];
+  mode: "queue" | "schedule";
+  scheduledAt?: string;
+};
+
+export const bufferQueuePayloads: BufferQueueCall[] = [];
 
 let releaseHeldQueue: (() => void) | null = null;
 
@@ -107,6 +118,26 @@ function mockPublishResult(channelIds: string[]) {
       };
     }),
   };
+}
+
+function recordQueueCall(input: {
+  channelIds?: string[];
+  channelId?: string;
+  caption?: string;
+  imageUrls?: string[];
+  mode?: "queue" | "schedule";
+  scheduledAt?: string;
+}) {
+  const channelIds = input.channelIds ?? (input.channelId ? [input.channelId] : []);
+  bufferQueueCalls.push(...channelIds);
+  bufferQueuePayloads.push({
+    channelIds,
+    caption: input.caption ?? "",
+    imageUrls: input.imageUrls ?? [],
+    mode: input.mode ?? "queue",
+    scheduledAt: input.scheduledAt,
+  });
+  return channelIds;
 }
 
 export const bufferLatestPublishState: {
@@ -158,9 +189,23 @@ export function useMockPostBufferPublishAgain() {
 
 export function useMockQueueBufferPost() {
   return {
-    mutateAsync: (input: { channelIds?: string[]; channelId?: string }) => {
-      const channelIds = input.channelIds ?? (input.channelId ? [input.channelId] : []);
-      bufferQueueCalls.push(...channelIds);
+    mutateAsync: (input: {
+      channelIds?: string[];
+      channelId?: string;
+      caption?: string;
+      imageUrls?: string[];
+      mode?: "queue" | "schedule";
+      scheduledAt?: string;
+    }) => {
+      const channelIds = recordQueueCall(input);
+
+      if (
+        channelIds.some((channelId) =>
+          bufferQueueState.throwChannelIds.includes(channelId),
+        )
+      ) {
+        return Promise.reject(new Error("Buffer could not queue that post."));
+      }
 
       if (!bufferQueueState.hold) {
         return Promise.resolve(mockPublishResult(channelIds));

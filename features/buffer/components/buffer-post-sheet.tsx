@@ -36,7 +36,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
 
   return (
     <>
-      <BufferPostFrame>
+      <BufferPostFrame customiseActive={sheet.editSeparately}>
         <div className="min-h-0 space-y-1.5 overflow-y-auto">
           <BufferPostPreview
             imageUrls={sheet.imageUrls}

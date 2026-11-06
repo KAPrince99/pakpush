@@ -50,6 +50,7 @@ export const bufferChannelSchema = z.object({
   name: z.string().min(1),
   service: z.string().min(1),
   organizationName: z.string().min(1),
+  avatar: z.string().optional().nullable(),
 });
 
 export const bufferOrganizationsResponseSchema = z.object({
@@ -72,6 +73,7 @@ export const bufferChannelsResponseSchema = z.object({
         id: z.union([z.string().min(1), z.number().int()]).transform(String),
         name: z.string().min(1),
         service: z.string().min(1),
+        avatar: z.string().optional().nullable(),
       }),
     ),
   }),
@@ -183,7 +185,12 @@ export const publishBufferPostInputSchema = z
   })
   .transform((value) => ({
     ...value,
-    imageKey: bufferPublishImageKey(value.imageUrls),
+    imageKey: bufferPublishImageKey(
+      value.imageUrls,
+      value.channelIds.length === 1
+        ? { channelId: value.channelIds[0] }
+        : undefined,
+    ),
   }));
 
 export type BufferChannel = z.infer<typeof bufferChannelSchema>;

@@ -1,7 +1,11 @@
 export const BUFFER_POST_IMAGE_LIMIT = 20;
 
-export function bufferPublishImageKey(imageUrls: readonly string[]) {
-  return JSON.stringify([...imageUrls].sort());
+export function bufferPublishImageKey(
+  imageUrls: readonly string[],
+  options?: { channelId?: string },
+) {
+  const base = JSON.stringify([...imageUrls].sort());
+  return options?.channelId ? `${base}::${options.channelId}` : base;
 }
 
 export function bufferImageAssets(imageUrls: readonly string[]) {

@@ -34,6 +34,16 @@ function useBufferPublishMutation(
     },
     onSuccess: (_data, input) => {
       void queryClient.invalidateQueries({
+        queryKey: bufferKeys.latestPublish(
+          bufferPublishImageKey(
+            input.imageUrls,
+            input.channelIds.length === 1
+              ? { channelId: input.channelIds[0] }
+              : undefined,
+          ),
+        ),
+      });
+      void queryClient.invalidateQueries({
         queryKey: bufferKeys.latestPublish(bufferPublishImageKey(input.imageUrls)),
       });
     },
