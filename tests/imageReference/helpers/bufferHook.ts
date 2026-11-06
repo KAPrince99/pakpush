@@ -231,3 +231,111 @@ export function useMockBufferChannels() {
     refetch: bufferChannelsRefetch,
   };
 }
+
+export type MockPrepareContentDraft = {
+  id: string;
+  userId: string;
+  status: "draft";
+  createdAt: string;
+  updatedAt: string;
+  selectedChannelIds: string[];
+  editSeparately: boolean;
+  channels: Record<
+    string,
+    {
+      imageUrls: string[];
+      caption: string;
+      format: "post" | "reel" | "story";
+      music: boolean;
+      firstComment: string;
+      collaborators: string;
+      mode: "queue" | "schedule";
+      scheduledAt: string;
+    }
+  >;
+  productId: string | null;
+};
+
+export const prepareContentDraftsState: {
+  drafts: MockPrepareContentDraft[];
+  isPending: boolean;
+  isError: boolean;
+} = {
+  drafts: [],
+  isPending: false,
+  isError: false,
+};
+
+export const prepareContentDraftSaveCalls: unknown[] = [];
+export const prepareContentDraftDeleteCalls: string[] = [];
+
+let prepareContentDraftSeq = 1;
+
+export function useMockPrepareContentDrafts(enabled = true) {
+  useBufferMockRevision();
+
+  const pending = enabled && prepareContentDraftsState.isPending;
+  const data =
+    !enabled || pending ? undefined : prepareContentDraftsState.drafts;
+
+  return {
+    data,
+    isPending: pending || data === undefined,
+    isLoading: pending,
+    isFetching: pending,
+    isError: enabled && prepareContentDraftsState.isError,
+  };
+}
+
+export function useMockSavePrepareContentDraft() {
+  return {
+    mutateAsync: async (input: {
+      id?: string;
+      selectedChannelIds: string[];
+      editSeparately: boolean;
+      channels: MockPrepareContentDraft["channels"];
+      productId?: string | null;
+    }) => {
+      prepareContentDraftSaveCalls.push(input);
+      const now = new Date().toISOString();
+      const saved: MockPrepareContentDraft = {
+        id: input.id ?? `draft-${prepareContentDraftSeq++}`,
+        userId: "user-1",
+        status: "draft",
+        createdAt: now,
+        updatedAt: now,
+        selectedChannelIds: input.selectedChannelIds,
+        editSeparately: input.editSeparately,
+        channels: input.channels,
+        productId: input.productId ?? null,
+      };
+
+      const existingIndex = prepareContentDraftsState.drafts.findIndex(
+        (draft) => draft.id === saved.id,
+      );
+      if (existingIndex >= 0) {
+        prepareContentDraftsState.drafts[existingIndex] = saved;
+      } else {
+        prepareContentDraftsState.drafts = [saved, ...prepareContentDraftsState.drafts];
+      }
+
+      notifyBufferMocks();
+      return saved;
+    },
+    isPending: false,
+  };
+}
+
+export function useMockDeletePrepareContentDraft() {
+  return {
+    mutateAsync: async (draftId: string) => {
+      prepareContentDraftDeleteCalls.push(draftId);
+      prepareContentDraftsState.drafts = prepareContentDraftsState.drafts.filter(
+        (draft) => draft.id !== draftId,
+      );
+      notifyBufferMocks();
+      return { id: draftId };
+    },
+    isPending: false,
+  };
+}

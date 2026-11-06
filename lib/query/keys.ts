@@ -74,6 +74,10 @@ export const bufferKeys = {
   latestPublish: (imageKey: string) =>
     [...bufferKeys.all, "latest-publish", imageKey] as const,
   studioImages: () => [...bufferKeys.all, "studio-images"] as const,
+  prepareContentDrafts: () =>
+    [...bufferKeys.all, "prepare-content-drafts"] as const,
+  prepareContentDraft: (draftId: string) =>
+    [...bufferKeys.all, "prepare-content-draft", draftId] as const,
 };
 
 export const applyAiKeys = {

@@ -1,10 +1,12 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { BufferConnectedNotice } from "@/features/buffer/components/buffer-connected-notice";
 import { BufferDuplicateImageDialog } from "@/features/buffer/components/buffer-duplicate-image-dialog";
 import { BufferFieldError } from "@/features/buffer/components/buffer-field-error";
 import { BufferPostDetails } from "@/features/buffer/components/buffer-post-details";
+import { BufferPostDirtyCloseDialog } from "@/features/buffer/components/buffer-post-dirty-close-dialog";
+import { BufferPostDraftsList } from "@/features/buffer/components/buffer-post-drafts-list";
 import { BufferPostFrame } from "@/features/buffer/components/buffer-post-frame";
 import { BufferPostImagePicker } from "@/features/buffer/components/buffer-post-image-picker";
 import { BufferPostPreview } from "@/features/buffer/components/buffer-post-preview";
@@ -24,6 +26,18 @@ export const BufferPostSheet = memo(function BufferPostSheet({
 }: BufferPostSheetProps) {
   const sheet = useBufferPostSheet(imageUrls);
 
+  const handleClose = useCallback(() => {
+    const result = sheet.requestClose();
+    if (result === "close") {
+      onClose();
+    }
+  }, [onClose, sheet]);
+
+  const handleDiscardClose = useCallback(() => {
+    sheet.cancelDirtyClose();
+    onClose();
+  }, [onClose, sheet]);
+
   if (sheet.postedMessage) {
     return <BufferConnectedNotice message={sheet.postedMessage} onDone={onClose} />;
   }
@@ -37,24 +51,39 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   return (
     <>
       <BufferPostFrame customiseActive={sheet.editSeparately}>
-        <div className="min-h-0 space-y-1.5 overflow-y-auto">
-          <BufferPostPreview
-            imageUrls={sheet.imageUrls}
-            onRemoveImage={sheet.removeImageAt}
-            onAddImage={sheet.openAddImagePicker}
-            canAddImage={sheet.canAddImage}
-          />
-          <BufferFieldError message={sheet.imageError} />
-        </div>
+        {!sheet.viewingDrafts ? (
+          <div className="min-h-0 space-y-1.5 overflow-y-auto">
+            <BufferPostPreview
+              imageUrls={sheet.imageUrls}
+              onRemoveImage={sheet.removeImageAt}
+              onAddImage={sheet.openAddImagePicker}
+              canAddImage={sheet.canAddImage}
+            />
+            <BufferFieldError message={sheet.imageError} />
+          </div>
+        ) : null}
         <form
           className={cn(
             "flex min-h-0 flex-col gap-5",
-            sheet.pickingImage ? "overflow-hidden" : "overflow-y-auto",
+            sheet.pickingImage || sheet.viewingDrafts
+              ? "overflow-hidden"
+              : "overflow-y-auto",
+            sheet.viewingDrafts ? "sm:col-span-2" : null,
           )}
           onSubmit={sheet.onSubmit}
           noValidate
         >
-          {sheet.pickingImage ? (
+          {sheet.viewingDrafts ? (
+            <BufferPostDraftsList
+              drafts={sheet.drafts}
+              pending={sheet.draftsPending}
+              failed={sheet.draftsFailed}
+              onBack={sheet.closeDrafts}
+              onOpen={sheet.hydrateFromDraft}
+              onDelete={sheet.deleteDraftFromList}
+              deletingId={sheet.deletingDraftId}
+            />
+          ) : sheet.pickingImage ? (
             <BufferPostImagePicker
               empty={sheet.imageUrls.length === 0}
               remainingSlots={sheet.remainingImageSlots}
@@ -68,7 +97,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
               onDone={sheet.confirmSchedule}
             />
           ) : (
-            <BufferPostDetails sheet={sheet} onClose={onClose} />
+            <BufferPostDetails sheet={sheet} onClose={handleClose} />
           )}
         </form>
       </BufferPostFrame>
@@ -78,11 +107,28 @@ export const BufferPostSheet = memo(function BufferPostSheet({
           onDone={sheet.dismissAddedMessage}
         />
       ) : null}
+      {sheet.draftSavedMessage ? (
+        <BufferConnectedNotice
+          message={sheet.draftSavedMessage}
+          onDone={sheet.dismissDraftSavedMessage}
+        />
+      ) : null}
       {sheet.pendingImageUrls ? (
         <BufferDuplicateImageDialog
           imageUrls={sheet.duplicateImageUrls}
           onCancel={sheet.cancelDuplicateImage}
           onConfirm={sheet.confirmDuplicateImage}
+        />
+      ) : null}
+      {sheet.confirmingClose ? (
+        <BufferPostDirtyCloseDialog
+          saving={sheet.draftSaving}
+          canSave={sheet.canSaveDraft}
+          onCancel={sheet.cancelDirtyClose}
+          onDiscard={handleDiscardClose}
+          onSave={() => {
+            void sheet.saveDraftAndClose(onClose);
+          }}
         />
       ) : null}
     </>
