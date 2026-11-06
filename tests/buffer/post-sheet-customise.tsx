@@ -117,7 +117,7 @@ describe("Buffer post sheet customise each channel", () => {
     expect(result.current.activeChannelId).toBe(twitterChannel.id);
     expect(result.current.caption).toBe("Shared seed");
     expect(result.current.firstComment).toBe("");
-    expect(result.current.mode).toBe("queue");
+    expect(result.current.mode).toBe("now");
     expect(result.current.imageUrls).toEqual([IMAGE_A]);
 
     act(() => {

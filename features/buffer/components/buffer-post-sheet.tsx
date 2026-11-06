@@ -11,6 +11,7 @@ import { BufferPostFrame } from "@/features/buffer/components/buffer-post-frame"
 import { BufferPostImagePicker } from "@/features/buffer/components/buffer-post-image-picker";
 import { BufferPostPreview } from "@/features/buffer/components/buffer-post-preview";
 import { BufferPostSchedule } from "@/features/buffer/components/buffer-post-schedule";
+import { BufferPublishMixedNotice } from "@/features/buffer/components/buffer-publish-mixed-notice";
 import { BufferReturnNotice } from "@/features/buffer/components/buffer-return-notice";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,23 @@ export const BufferPostSheet = memo(function BufferPostSheet({
 
   if (sheet.postedMessage) {
     return <BufferConnectedNotice message={sheet.postedMessage} onDone={onClose} />;
+  }
+
+  if (sheet.publishOutcomes && sheet.publishOutcomes.length > 0) {
+    return (
+      <BufferPublishMixedNotice
+        mode={sheet.publishOutcomeMode}
+        channels={sheet.publishOutcomes}
+        retryingChannelId={sheet.retryingChannelId}
+        onRetry={(channelId) => {
+          void sheet.retryFailedChannel(channelId);
+        }}
+        onRetryAll={() => {
+          void sheet.retryAllFailedChannels();
+        }}
+        onClose={sheet.dismissPublishOutcomes}
+      />
+    );
   }
 
   if (sheet.postError) {

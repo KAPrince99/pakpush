@@ -225,7 +225,7 @@ const publishInput = {
   caption: "Studio look",
   channelIds: ["channel-instagram", "channel-twitter"],
   imageUrls,
-  mode: "queue" as const,
+  mode: "now" as const,
 };
 
 describe("Buffer publish send", () => {
@@ -418,11 +418,11 @@ describe("Buffer publish send", () => {
     ]);
   });
 
-  it("does not send an unreadable reply again", async () => {
+  it("retries a failed INTERNAL Buffer error without resending succeeded channels", async () => {
     publishTables.createBufferPost.mockImplementation(
       async (_accessToken: string, input: { channelId: string }) => {
         if (input.channelId === "channel-twitter") {
-          throw new AppError("Buffer could not queue that post.", "INTERNAL", 500);
+          throw new AppError("Buffer could not post that.", "INTERNAL", 500);
         }
 
         return { id: "post-instagram" };
@@ -442,9 +442,9 @@ describe("Buffer publish send", () => {
         }),
         expect.objectContaining({
           channelId: "channel-twitter",
-          status: "unknown",
+          status: "failed",
           bufferPostId: null,
-          errorMessage: BUFFER_PUBLISH_UNKNOWN_MESSAGE,
+          errorMessage: "Buffer could not post that.",
         }),
       ]),
     );
@@ -453,28 +453,31 @@ describe("Buffer publish send", () => {
     publishTables.createBufferPost.mockResolvedValue({ id: "post-twitter-again" });
 
     const again = await saveBufferPublish("user-1", publishInput);
-    await sendPendingBufferPublish("user-1", again.id);
+    const resent = await sendPendingBufferPublish("user-1", again.id);
 
     expect(again.id).toBe(saved.id);
     expect(publishTables.operations).toHaveLength(1);
-    expect(publishTables.createBufferPost).not.toHaveBeenCalled();
-    expect(publishTables.attempts).toEqual(
+    expect(publishTables.createBufferPost).toHaveBeenCalledTimes(1);
+    expect(publishTables.createBufferPost.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ channelId: "channel-twitter" }),
+    );
+    expect(resent.channels).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          channel_id: "channel-twitter",
-          status: "unknown",
-          buffer_post_id: null,
-          error_message: BUFFER_PUBLISH_UNKNOWN_MESSAGE,
+          channelId: "channel-instagram",
+          status: "succeeded",
+          bufferPostId: "post-instagram",
+        }),
+        expect.objectContaining({
+          channelId: "channel-twitter",
+          status: "succeeded",
+          bufferPostId: "post-twitter-again",
         }),
       ]),
     );
-    await expect(saveBufferPublishAgain("user-1", publishInput)).rejects.toThrow(
-      "Post again is unavailable while a channel is still unconfirmed.",
-    );
-    expect(publishTables.operations).toHaveLength(1);
   });
 
-  it("stores unknown when the post id cannot be saved", async () => {
+  it("stores unknown when the post id cannot be saved, then allows retry", async () => {
     const oneChannel = {
       ...publishInput,
       channelIds: ["channel-instagram"],
@@ -504,13 +507,18 @@ describe("Buffer publish send", () => {
     ]);
 
     publishTables.createBufferPost.mockClear();
+    publishTables.createBufferPost.mockResolvedValue({ id: "post-instagram-retry" });
     const again = await saveBufferPublish("user-1", oneChannel);
-    await sendPendingBufferPublish("user-1", again.id);
+    const resent = await sendPendingBufferPublish("user-1", again.id);
 
-    expect(publishTables.createBufferPost).not.toHaveBeenCalled();
-    expect(publishTables.operations).toHaveLength(1);
-    await expect(saveBufferPublishAgain("user-1", oneChannel)).rejects.toThrow(
-      "Post again is unavailable while a channel is still unconfirmed.",
-    );
+    expect(again.id).toBe(saved.id);
+    expect(publishTables.createBufferPost).toHaveBeenCalledTimes(1);
+    expect(resent.channels).toEqual([
+      expect.objectContaining({
+        channelId: "channel-instagram",
+        status: "succeeded",
+        bufferPostId: "post-instagram-retry",
+      }),
+    ]);
   });
 });

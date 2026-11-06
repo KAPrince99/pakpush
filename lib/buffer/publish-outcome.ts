@@ -1,10 +1,11 @@
 import { AppError } from "@/lib/errors/app-error";
 
 export const BUFFER_PUBLISH_UNKNOWN_MESSAGE =
-  "We couldn't confirm whether this post was added to Buffer. Check Buffer before trying again.";
+  "We couldn't confirm whether this post went through. Check before trying again.";
 
 export function bufferPublishChannelOutcome(error: unknown) {
-  if (error instanceof AppError && error.code === "VALIDATION") {
+  // Known app failures (validation, prep/upload, timeouts) — not "unconfirmed".
+  if (error instanceof AppError) {
     return {
       status: "failed" as const,
       errorMessage: error.message.slice(0, 200),

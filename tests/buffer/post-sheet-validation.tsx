@@ -123,7 +123,7 @@ describe("Buffer post sheet validation", () => {
       caption: "",
       channelId: defaultBufferChannel.id,
       imageUrls: [PUBLIC_IMAGE],
-      mode: "queue",
+      mode: "now",
       scheduledAt: "",
     });
 
@@ -135,7 +135,7 @@ describe("Buffer post sheet validation", () => {
       caption: "x".repeat(BUFFER_CAPTION_MAX_LENGTH + 1),
       channelId: defaultBufferChannel.id,
       imageUrls: [PUBLIC_IMAGE],
-      mode: "queue",
+      mode: "now",
       scheduledAt: "",
     });
 

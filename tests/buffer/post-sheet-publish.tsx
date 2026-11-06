@@ -66,16 +66,18 @@ describe("Buffer post sheet per-channel publish", () => {
         channelIds: [defaultBufferChannel.id],
         caption: "Instagram only",
         imageUrls: [IMAGE_A],
-        mode: "queue",
+        mode: "now",
       }),
       expect.objectContaining({
         channelIds: [twitterChannel.id],
         caption: "Twitter only",
         imageUrls: [IMAGE_A],
-        mode: "queue",
+        mode: "now",
       }),
     ]);
-    expect(result.current.postedMessage).toBe("Queued on Buffer Successfully");
+    expect(result.current.postedMessage).toBe(
+      "2 posts successful",
+    );
   });
 
   it("fans out shared-mode captions one channel at a time", async () => {
@@ -126,8 +128,16 @@ describe("Buffer post sheet per-channel publish", () => {
       twitterChannel.id,
     ]);
     expect(result.current.postedMessage).toBeNull();
-    expect(result.current.postError).toMatch(/Instagram could not be posted/);
-    expect(result.current.postError).toMatch(/Twitter \(x\) was queued/);
+    expect(result.current.publishOutcomes).toEqual([
+      expect.objectContaining({
+        channelId: defaultBufferChannel.id,
+        status: "failed",
+      }),
+      expect.objectContaining({
+        channelId: twitterChannel.id,
+        status: "succeeded",
+      }),
+    ]);
   });
 
   it("continues publishing after a channel returns failed", async () => {
@@ -150,7 +160,15 @@ describe("Buffer post sheet per-channel publish", () => {
       defaultBufferChannel.id,
       twitterChannel.id,
     ]);
-    expect(result.current.postError).toMatch(/Instagram could not be posted/);
-    expect(result.current.postError).toMatch(/Twitter \(x\) was queued/);
+    expect(result.current.publishOutcomes).toEqual([
+      expect.objectContaining({
+        channelId: defaultBufferChannel.id,
+        status: "failed",
+      }),
+      expect.objectContaining({
+        channelId: twitterChannel.id,
+        status: "succeeded",
+      }),
+    ]);
   });
 });

@@ -20,7 +20,9 @@ export function pendingPublishChannels<
 export function retryablePublishChannels<
   T extends { status: BufferPublishChannelStatus },
 >(channels: readonly T[]) {
-  return channels.filter((channel) => channel.status === "failed");
+  return channels.filter(
+    (channel) => channel.status === "failed" || channel.status === "unknown",
+  );
 }
 
 export function channelAfterRetry<
@@ -30,7 +32,7 @@ export function channelAfterRetry<
     errorMessage: string | null;
   },
 >(channel: T): T {
-  if (channel.status !== "failed") {
+  if (channel.status !== "failed" && channel.status !== "unknown") {
     return channel;
   }
 

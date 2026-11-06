@@ -73,7 +73,12 @@ describe("Buffer publish save", () => {
         bufferPostId: null,
         errorMessage: null,
       },
-      operation.channels[2],
+      {
+        id: "unsure",
+        status: "pending",
+        bufferPostId: null,
+        errorMessage: null,
+      },
     ]);
   });
 
@@ -184,7 +189,7 @@ describe("Buffer publish save", () => {
     expect(canPostBufferPublishAgain([])).toBe(false);
   });
 
-  it("lets only a failed channel be sent again", () => {
+  it("lets failed and unknown channels be sent again", () => {
     expect(
       retryablePublishChannels([
         { id: "a", status: "failed" as const },
@@ -192,7 +197,7 @@ describe("Buffer publish save", () => {
         { id: "c", status: "unknown" as const },
         { id: "d", status: "pending" as const },
       ]).map((channel) => channel.id),
-    ).toEqual(["a"]);
+    ).toEqual(["a", "c"]);
   });
 
   it("sends only channels that are still pending", () => {
@@ -208,39 +213,56 @@ describe("Buffer publish save", () => {
 
   it("tells the user to check Buffer when a channel is unknown", () => {
     const result = bufferPublishResult({
-      mode: "queue",
+      mode: "now",
       channels: [
-        { label: "Instagram", status: "succeeded", errorMessage: null },
-        { label: "Twitter (x)", status: "unknown", errorMessage: null },
+        {
+          channelId: "ig",
+          label: "Instagram",
+          status: "succeeded",
+          errorMessage: null,
+        },
+        {
+          channelId: "tw",
+          label: "Twitter (x)",
+          status: "unknown",
+          errorMessage: null,
+        },
       ],
     });
 
     expect(result.kind).toBe("mixed");
     expect(result.message).toBe(
-      `Instagram was queued. Twitter (x): ${BUFFER_PUBLISH_UNKNOWN_MESSAGE}`,
+      `Instagram was posted. Twitter (x): ${BUFFER_PUBLISH_UNKNOWN_MESSAGE}`,
     );
-    expect(result.message).not.toContain("Twitter (x) was queued");
+    expect(result.failedChannelIds).toEqual(["tw"]);
+    expect(result.message).not.toContain("Twitter (x) was posted");
   });
 
   it("names every channel when one could not be posted", () => {
     expect(
       bufferPublishResult({
-        mode: "queue",
+        mode: "now",
         channels: [
           {
+            channelId: "ig",
             label: "Instagram",
             status: "failed",
-            errorMessage: "Buffer could not queue that post.",
+            errorMessage: "Buffer could not post that.",
           },
-          { label: "Twitter (x)", status: "succeeded", errorMessage: null },
+          {
+            channelId: "tw",
+            label: "Twitter (x)",
+            status: "succeeded",
+            errorMessage: null,
+          },
         ],
       }).message,
     ).toBe(
-      "Instagram could not be posted. Buffer could not queue that post. Twitter (x) was queued.",
+      "Instagram could not be posted. Buffer could not post that. Twitter (x) was posted.",
     );
   });
 
-  it("stores Buffer's own refusal separately from an unreadable reply", () => {
+  it("maps known AppErrors to failed and unexpected errors to unknown", () => {
     expect(
       bufferPublishChannelOutcome(
         new AppError("Invalid post: Instagram posts require a type.", "VALIDATION", 400),
@@ -251,9 +273,16 @@ describe("Buffer publish save", () => {
     });
     expect(
       bufferPublishChannelOutcome(
-        new AppError("Buffer could not queue that post.", "INTERNAL", 500),
-      ).status,
-    ).toBe("unknown");
+        new AppError("Buffer could not post that.", "INTERNAL", 500),
+      ),
+    ).toEqual({
+      status: "failed",
+      errorMessage: "Buffer could not post that.",
+    });
+    expect(bufferPublishChannelOutcome(new Error("boom"))).toEqual({
+      status: "unknown",
+      errorMessage: BUFFER_PUBLISH_UNKNOWN_MESSAGE.slice(0, 200),
+    });
   });
 
   it("starts another click when every channel is finished", () => {

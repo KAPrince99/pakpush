@@ -27,7 +27,7 @@ function savedPublish(overrides?: {
     id: overrides?.id ?? "publish-1",
     imageKey: overrides?.imageKey ?? "photos",
     caption: overrides?.caption ?? "Saved caption",
-    mode: "queue" as const,
+    mode: "now" as const,
     scheduledAt: null,
     channels: [
       {

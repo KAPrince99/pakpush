@@ -20,6 +20,7 @@ import {
   retryablePublishChannels,
 } from "@/lib/buffer/publish-save";
 import { publishBufferPostInputSchema } from "@/schemas/buffer/buffer.schema";
+import { publishPreparedBufferPostsInputSchema } from "@/schemas/buffer/prepared-content.schema";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import {
   listBufferChannels,
@@ -47,8 +48,9 @@ type OperationRow = {
   image_key: string;
   caption: string;
   image_urls: string[];
-  mode: "queue" | "schedule";
+  mode: "now" | "schedule";
   scheduled_at: string | null;
+  created_at?: string;
 };
 
 type AttemptRow = {
@@ -70,26 +72,21 @@ function toChannel(row: AttemptRow): SavedBufferPublishChannel {
   };
 }
 
-async function readOperationsForPhotos(userId: string, imageKey: string) {
-  const supabase = createAdminSupabaseClient();
-  const { data, error } = await supabase
-    .from("buffer_publish_operations")
-    .select("id, image_key, caption, mode, scheduled_at")
-    .eq("user_id", userId)
-    .eq("image_key", imageKey)
-    .order("created_at", { ascending: false });
+type OperationWithChannels = {
+  id: string;
+  imageKey: string;
+  caption: string;
+  mode: "now" | "schedule";
+  scheduledAt: string | null;
+  channels: SavedBufferPublishChannel[];
+};
 
-  if (error) {
-    logServerError(error, "bufferPublish.read");
-    throw new AppError("Unable to save that post.", "INTERNAL", 500);
-  }
-
-  const operations = (data ?? []) as OperationRow[];
-
+async function attachAttempts(operations: OperationRow[]) {
   if (operations.length === 0) {
-    return [];
+    return [] as OperationWithChannels[];
   }
 
+  const supabase = createAdminSupabaseClient();
   const { data: attempts, error: attemptError } = await supabase
     .from("buffer_publish_channel_attempts")
     .select("id, operation_id, channel_id, status, buffer_post_id, error_message")
@@ -115,11 +112,56 @@ async function readOperationsForPhotos(userId: string, imageKey: string) {
   }));
 }
 
+async function readOperationsForPhotos(userId: string, imageKey: string) {
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("buffer_publish_operations")
+    .select("id, image_key, caption, mode, scheduled_at, created_at")
+    .eq("user_id", userId)
+    .eq("image_key", imageKey)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    logServerError(error, "bufferPublish.read");
+    throw new AppError("Unable to save that post.", "INTERNAL", 500);
+  }
+
+  return attachAttempts((data ?? []) as OperationRow[]);
+}
+
+/** Exact image key plus per-channel scoped keys (`base::channelId`). */
+async function readOperationsForPhotoSet(
+  userId: string,
+  imageUrls: readonly string[],
+) {
+  const baseKey = bufferPublishImageKey(imageUrls);
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("buffer_publish_operations")
+    .select("id, image_key, caption, mode, scheduled_at, created_at, image_urls")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    logServerError(error, "bufferPublish.read");
+    throw new AppError("Unable to save that post.", "INTERNAL", 500);
+  }
+
+  const operations = ((data ?? []) as OperationRow[]).filter(
+    (operation) =>
+      operation.image_key === baseKey ||
+      operation.image_key.startsWith(`${baseKey}::`),
+  );
+
+  return attachAttempts(operations);
+}
+
 export type LatestBufferPublish = {
   id: string;
   imageKey: string;
   caption: string;
-  mode: "queue" | "schedule";
+  mode: "now" | "schedule";
   scheduledAt: string | null;
   channels: SavedBufferPublishChannel[];
 };
@@ -128,12 +170,20 @@ export async function readLatestBufferPublish(
   userId: string,
   imageUrls: readonly string[],
 ) {
-  const latest = latestPublishOperation(
-    await readOperationsForPhotos(userId, bufferPublishImageKey(imageUrls)),
-  );
+  const operations = await readOperationsForPhotoSet(userId, imageUrls);
+  const latest = latestPublishOperation(operations);
 
   if (!latest) {
     return null;
+  }
+
+  const channelsById = new Map<string, SavedBufferPublishChannel>();
+  for (const operation of operations) {
+    for (const channel of operation.channels) {
+      if (!channelsById.has(channel.channelId)) {
+        channelsById.set(channel.channelId, channel);
+      }
+    }
   }
 
   return {
@@ -142,7 +192,7 @@ export async function readLatestBufferPublish(
     caption: latest.caption,
     mode: latest.mode,
     scheduledAt: latest.scheduledAt,
-    channels: latest.channels,
+    channels: [...channelsById.values()],
   } satisfies LatestBufferPublish;
 }
 
@@ -151,7 +201,7 @@ type PublishInput = {
   channelIds: string[];
   imageUrls: string[];
   imageKey: string;
-  mode: "queue" | "schedule";
+  mode: "now" | "schedule";
   scheduledAt?: string;
 };
 
@@ -231,11 +281,11 @@ export async function saveBufferPublish(userId: string, input: unknown) {
   const reuse = operationToReuse(existing, parsed.channelIds);
 
   if (reuse) {
-    const failedIds = retryablePublishChannels(reuse.channels)
+    const retryIds = retryablePublishChannels(reuse.channels)
       .filter((channel) => parsed.channelIds.includes(channel.channelId))
       .map((channel) => channel.id);
 
-    if (failedIds.length > 0) {
+    if (retryIds.length > 0) {
       const supabase = createAdminSupabaseClient();
       const { error: retryError } = await supabase
         .from("buffer_publish_channel_attempts")
@@ -244,8 +294,8 @@ export async function saveBufferPublish(userId: string, input: unknown) {
           buffer_post_id: null,
           error_message: null,
         })
-        .in("id", failedIds)
-        .eq("status", "failed");
+        .in("id", retryIds)
+        .in("status", ["failed", "unknown"]);
 
       if (retryError) {
         logServerError(retryError, "bufferPublish.retry");
@@ -269,7 +319,7 @@ export async function saveBufferPublishAgain(userId: string, input: unknown) {
   const existing = await readOperationsForPhotos(userId, parsed.imageKey);
 
   if (!latestPublishOperation(existing)) {
-    throw new AppError("Queue this post before posting it again.", "VALIDATION", 400);
+    throw new AppError("Post this once before posting it again.", "VALIDATION", 400);
   }
 
   if (!canPostBufferPublishAgain(existing)) {
@@ -406,6 +456,7 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
           await writeChannelResult(channel.id, unknown);
           return { ...channel, ...unknown };
         } catch (sendError) {
+          logServerError(sendError, "bufferPublish.send.channel");
           const outcome = bufferPublishChannelOutcome(sendError);
           await writeChannelResult(channel.id, {
             status: outcome.status,
@@ -445,4 +496,100 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
     reused: false,
     channels: channels.map((channel) => sentById.get(channel.id) ?? channel),
   } satisfies SavedBufferPublish;
+}
+
+export type PreparedBufferPublishResult = {
+  mode: "now" | "schedule";
+  channels: SavedBufferPublishChannel[];
+};
+
+function channelPublishFailure(
+  channelId: string,
+  error: unknown,
+): SavedBufferPublishChannel {
+  const message =
+    error instanceof AppError
+      ? error.message.slice(0, 200)
+      : "Buffer could not post that.";
+
+  return {
+    id: channelId,
+    channelId,
+    status: "failed",
+    bufferPostId: null,
+    errorMessage: message,
+  };
+}
+
+/**
+ * Publish prepared posts: one Buffer operation per channel.
+ * Deliberate re-posts of the same images always send again (new op after prior success).
+ * Failed/unknown attempts on an existing op are still retried via saveBufferPublish reuse.
+ */
+export async function publishPreparedBufferPosts(
+  userId: string,
+  input: unknown,
+): Promise<PreparedBufferPublishResult> {
+  const parsed = publishPreparedBufferPostsInputSchema.safeParse(input);
+
+  if (!parsed.success) {
+    throw new AppError(
+      parsed.error.issues[0]?.message ?? "Check the post and try again.",
+      "VALIDATION",
+      400,
+    );
+  }
+
+  let connectedIds: Set<string> | null = null;
+  try {
+    const connected = await listBufferChannels(userId);
+    connectedIds = new Set(connected.map((channel) => channel.id));
+  } catch (error) {
+    // Don't abort the action as a single generic failure — surface it per channel.
+    const failed = parsed.data.posts.map((post) =>
+      channelPublishFailure(post.channelId, error),
+    );
+    return {
+      mode: parsed.data.posts.some((post) => post.mode === "schedule")
+        ? "schedule"
+        : "now",
+      channels: failed,
+    };
+  }
+
+  const channels: SavedBufferPublishChannel[] = [];
+  let resultMode: "now" | "schedule" = "now";
+
+  for (const post of parsed.data.posts) {
+    if (post.mode === "schedule") {
+      resultMode = "schedule";
+    }
+
+    if (!connectedIds.has(post.channelId)) {
+      channels.push({
+        id: post.channelId,
+        channelId: post.channelId,
+        status: "failed",
+        bufferPostId: null,
+        errorMessage: "Choose a connected channel.",
+      });
+      continue;
+    }
+
+    try {
+      const saved = await saveBufferPublish(userId, {
+        caption: post.caption,
+        channelIds: [post.channelId],
+        imageUrls: post.imageUrls,
+        mode: post.mode,
+        scheduledAt: post.scheduledAt,
+      });
+      const sent = await sendPendingBufferPublish(userId, saved.id);
+      channels.push(...sent.channels);
+    } catch (error) {
+      channels.push(channelPublishFailure(post.channelId, error));
+    }
+  }
+
+  return { mode: resultMode, channels };
 }

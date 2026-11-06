@@ -110,8 +110,10 @@ const bufferImageUrlsSchema = z
   .min(1, "Buffer needs a public image link.")
   .max(BUFFER_POST_IMAGE_LIMIT, "A post can include up to 20 photos.");
 
+export type BufferPublishMode = "now" | "schedule";
+
 function requireScheduleTime(
-  value: { mode: "queue" | "schedule"; scheduledAt?: string },
+  value: { mode: BufferPublishMode; scheduledAt?: string },
   context: z.RefinementCtx,
 ) {
   if (value.mode !== "schedule") {
@@ -137,7 +139,7 @@ function requireScheduleTime(
 }
 
 export function isBufferScheduleInPast(
-  mode: "queue" | "schedule",
+  mode: BufferPublishMode,
   scheduledAt: string,
 ) {
   if (mode !== "schedule" || !scheduledAt) {
@@ -156,7 +158,7 @@ export const queueBufferPostInputSchema = z
       .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
     channelId: z.string().min(1, "Choose a channel."),
     imageUrls: bufferImageUrlsSchema,
-    mode: z.enum(["queue", "schedule"]),
+    mode: z.enum(["now", "schedule"]),
     scheduledAt: z.string().optional(),
   })
   .superRefine(requireScheduleTime);
@@ -169,7 +171,7 @@ export const publishBufferPostInputSchema = z
       .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
     channelIds: z.array(z.string().min(1)).min(1, "Choose a channel."),
     imageUrls: bufferImageUrlsSchema,
-    mode: z.enum(["queue", "schedule"]),
+    mode: z.enum(["now", "schedule"]),
     scheduledAt: z.string().optional(),
   })
   .superRefine((value, context) => {

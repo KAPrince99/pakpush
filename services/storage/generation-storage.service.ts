@@ -13,9 +13,14 @@ type UploadOptions = {
   fileName?: string;
 };
 
+/**
+ * Always copy into an ArrayBuffer-backed Buffer.
+ * sharp's wasm runtime can return SharedArrayBuffer-backed views; Supabase
+ * storage / fetch reject those ("SharedArrayBuffer is not allowed").
+ */
 function toBuffer(body: UploadBody): Buffer {
   if (Buffer.isBuffer(body)) {
-    return body;
+    return Buffer.from(body);
   }
 
   if (body instanceof ArrayBuffer) {

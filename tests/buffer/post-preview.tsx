@@ -171,7 +171,7 @@ describe("Buffer post preview", () => {
       caption: "Look 1",
       channelId: "channel-1",
       imageUrls: [front, back],
-      mode: "queue",
+      mode: "now",
     });
 
     expect(parsed.success).toBe(true);
@@ -187,7 +187,7 @@ describe("Buffer post preview", () => {
       caption: "Look 1",
       channelIds: ["instagram", "twitter"],
       imageUrls: [back, front],
-      mode: "queue",
+      mode: "now",
     });
 
     expect(parsed.success).toBe(true);
@@ -202,7 +202,7 @@ describe("Buffer post preview", () => {
       caption: "Look 1",
       channelIds: ["instagram"],
       imageUrls: [front, back],
-      mode: "queue",
+      mode: "now",
     });
 
     expect(parsed.success).toBe(true);

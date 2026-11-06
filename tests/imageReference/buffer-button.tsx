@@ -522,15 +522,16 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Post now" }));
     });
 
     expect(bufferQueueCalls).toEqual(["channel-1", "channel-2"]);
     expect(
-      screen.getByRole("dialog", {
-        name: /Instagram could not be posted\. Buffer could not queue that post\. Twitter \(x\) was queued\./,
-      }),
+      screen.getByRole("dialog", { name: "Publish results" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Instagram could not be posted")).toBeInTheDocument();
+    expect(screen.getByText("Twitter (x) posted successfully")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
 
   it("tells the user to check Buffer when a channel cannot be confirmed", async () => {
@@ -551,15 +552,19 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Post now" }));
     });
 
     expect(
-      screen.getByRole("dialog", {
-        name: /Twitter \(x\): We couldn't confirm whether this post was added to Buffer\. Check Buffer before trying again\./,
-      }),
+      screen.getByRole("dialog", { name: "Publish results" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Twitter \(x\) was queued/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Twitter \(x\): We couldn't confirm whether this post went through\. Check before trying again\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Instagram posted successfully")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
 
   it("shows the saved post when the sheet opens without sending it again", async () => {
@@ -583,7 +588,7 @@ describe("Buffer button", () => {
       id: "operation-1",
       imageKey: "photos",
       caption: "Studio look",
-      mode: "queue",
+      mode: "now",
       scheduledAt: null,
       channels: [
         {
@@ -605,7 +610,7 @@ describe("Buffer button", () => {
           channelId: "channel-3",
           status: "failed",
           bufferPostId: null,
-          errorMessage: "Buffer could not queue that post.",
+          errorMessage: "Buffer could not post that.",
         },
       ],
     };
@@ -615,33 +620,33 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
     expect(screen.getByLabelText("Caption")).toHaveValue("Studio look");
-    expect(screen.getByText("Instagram was queued.")).toBeInTheDocument();
+    expect(screen.getByText("Instagram was posted.")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Twitter (x): We couldn't confirm whether this post was added to Buffer. Check Buffer before trying again.",
+        "Twitter (x): We couldn't confirm whether this post went through. Check before trying again.",
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Facebook could not be posted. Buffer could not queue that post.",
+        "Facebook could not be posted. Buffer could not post that.",
       ),
     ).toBeInTheDocument();
     expect(bufferQueueCalls).toEqual([]);
     expect(screen.queryByRole("button", { name: "Post again" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Queue in Buffer" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Post now" })).toBeEnabled();
     expect(
-      screen.queryByRole("dialog", { name: "Queued on Buffer Successfully" }),
+      screen.queryByRole("dialog", { name: "Post successful" }),
     ).not.toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Post now" }));
     });
 
     expect(bufferQueueCalls).toEqual(["channel-1", "channel-2", "channel-3"]);
     expect(bufferPostAgainCalls).toEqual([]);
   });
 
-  it("uses the green Queue again button after a settled prior publish", async () => {
+  it("uses the green Post again button after a settled prior publish", async () => {
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [
       defaultBufferChannel,
@@ -656,7 +661,7 @@ describe("Buffer button", () => {
       id: "operation-1",
       imageKey: "photos",
       caption: "Studio look",
-      mode: "queue",
+      mode: "now",
       scheduledAt: null,
       channels: [
         {
@@ -671,7 +676,7 @@ describe("Buffer button", () => {
           channelId: "channel-2",
           status: "failed",
           bufferPostId: null,
-          errorMessage: "Buffer could not queue that post.",
+          errorMessage: "Buffer could not post that.",
         },
       ],
     };
@@ -680,21 +685,23 @@ describe("Buffer button", () => {
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
-    expect(screen.queryByRole("button", { name: "Post again" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Queue again" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Post now" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Post again" })).toBeEnabled();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Queue again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Post again" }));
     });
 
     expect(bufferQueueCalls).toEqual(["channel-1", "channel-2"]);
     expect(bufferPostAgainCalls).toEqual([]);
     expect(
-      screen.getByRole("dialog", { name: "Queued on Buffer Successfully" }),
+      screen.getByRole("dialog", {
+        name: "2 posts successful",
+      }),
     ).toBeInTheDocument();
   });
 
-  it("shows a spinner beside Schedule and Queue in Buffer while sending", async () => {
+  it("shows a spinner beside Schedule and Post now while sending", async () => {
     bufferConnectionState.connected = true;
     bufferQueueState.hold = true;
     setCompletedImageReferenceLook();
@@ -703,19 +710,19 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Queue in Buffer" }));
+      fireEvent.click(screen.getByRole("button", { name: "Post now" }));
     });
 
-    const queueButton = screen.getByRole("button", { name: "Queue in Buffer" });
+    const queueButton = screen.getByRole("button", { name: "Post now" });
     expect(queueButton.querySelector(".animate-spin")).toBeInTheDocument();
-    expect(queueButton).toHaveTextContent("Queue in Buffer");
+    expect(queueButton).toHaveTextContent("Post now");
 
     await act(async () => {
       releaseBufferQueue();
     });
 
     expect(
-      screen.getByRole("dialog", { name: "Queued on Buffer Successfully" }),
+      screen.getByRole("dialog", { name: "Post successful" }),
     ).toBeInTheDocument();
 
     cleanup();
@@ -768,7 +775,7 @@ describe("Buffer button", () => {
     });
 
     expect(
-      screen.getByRole("dialog", { name: "Scheduled on Buffer Successfully" }),
+      screen.getByRole("dialog", { name: "Scheduled successfully" }),
     ).toBeInTheDocument();
 
     act(() => {
@@ -776,7 +783,7 @@ describe("Buffer button", () => {
     });
 
     expect(
-      screen.queryByRole("dialog", { name: "Scheduled on Buffer Successfully" }),
+      screen.queryByRole("dialog", { name: "Scheduled successfully" }),
     ).not.toBeInTheDocument();
   });
 
@@ -1039,6 +1046,6 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
     expect(screen.getByText(/public image link/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Queue in Buffer" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Post now" })).toBeDisabled();
   });
 });

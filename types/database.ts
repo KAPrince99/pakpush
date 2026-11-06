@@ -366,7 +366,7 @@ export type Database = {
           caption: string;
           image_urls: string[];
           image_key: string;
-          mode: "queue" | "schedule";
+          mode: "now" | "schedule";
           scheduled_at: string | null;
           created_at: string;
         };
@@ -376,7 +376,7 @@ export type Database = {
           caption: string;
           image_urls: string[];
           image_key: string;
-          mode: "queue" | "schedule";
+          mode: "now" | "schedule";
           scheduled_at?: string | null;
           created_at?: string;
         };
@@ -386,7 +386,7 @@ export type Database = {
           caption?: string;
           image_urls?: string[];
           image_key?: string;
-          mode?: "queue" | "schedule";
+          mode?: "now" | "schedule";
           scheduled_at?: string | null;
           created_at?: string;
         };

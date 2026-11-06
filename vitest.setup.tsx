@@ -7,6 +7,7 @@ import {
   useMockLatestBufferPublish,
   useMockPostBufferPublishAgain,
   useMockPrepareContentDrafts,
+  useMockPublishPreparedBufferPosts,
   useMockQueueBufferPost,
   useMockSavePrepareContentDraft,
 } from "@/tests/imageReference/helpers/bufferHook";
@@ -79,6 +80,9 @@ vi.mock("@/hooks/buffer/use-publish-buffer-post", () => ({
   },
   usePostBufferPublishAgain() {
     return useMockPostBufferPublishAgain();
+  },
+  usePublishPreparedBufferPosts() {
+    return useMockPublishPreparedBufferPosts();
   },
 }));
 

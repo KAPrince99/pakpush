@@ -14,7 +14,9 @@ export const prepareContentDraftChannelSchema = z.object({
   music: z.boolean(),
   firstComment: z.string().max(BUFFER_CAPTION_MAX_LENGTH, "First comment is too long."),
   collaborators: z.string().max(500, "Collaborators text is too long."),
-  mode: z.enum(["queue", "schedule"]),
+  mode: z
+    .enum(["now", "schedule", "queue"])
+    .transform((value) => (value === "queue" ? "now" : value)),
   scheduledAt: z.string(),
 });
 

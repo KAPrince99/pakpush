@@ -24,7 +24,7 @@ export function AppHeader({
             className="flex cursor-pointer items-center gap-1 text-base font-semibold tracking-tight text-foreground sm:text-lg"
           >
             <Image
-              src="/pakpush-mark.png"
+              src="/pakpush-mark-v3.png"
               alt=""
               width={32}
               height={30}
