@@ -4,6 +4,7 @@ export const STUDIO_BACKGROUND_PRESET_IDS = [
   "white",
   "soft_grey",
   "ivory",
+  "terracotta",
   "soft_black",
 ] as const;
 
@@ -35,6 +36,12 @@ export const STUDIO_BACKGROUND_PRESETS: ReadonlyArray<{
     label: "Ivory",
     promptPhrase: "warm ivory-cream",
     swatch: "#f3ede3",
+  },
+  {
+    id: "terracotta",
+    label: "Terracotta",
+    promptPhrase: "warm burnt-orange terracotta earth",
+    swatch: "#a34f25",
   },
   {
     id: "soft_black",

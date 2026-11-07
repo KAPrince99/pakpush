@@ -26,12 +26,11 @@ describe("on-model app catalog", () => {
     expect(GENERATION_APPS.some((item) => item.id === "on-model")).toBe(true);
   });
 
-  it("shows an On-Model link on All Tools", () => {
+  it("shows an On-Model link on the apps page", () => {
     render(<AppsPage />);
 
-    expect(screen.getByRole("tab", { name: "All Tools" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("searchbox", { name: /search tools/i }),
+      screen.queryByRole("tab", { name: "All Tools" }),
     ).not.toBeInTheDocument();
 
     const links = screen.getAllByRole("link", { name: /on-model/i });

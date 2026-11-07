@@ -26,14 +26,11 @@ describe("flat-lay app catalog", () => {
     expect(GENERATION_APPS[0]?.id).toBe("flat-lay");
   });
 
-  it("shows a Flat Lay link on All Tools", () => {
+  it("shows a Flat Lay link on the apps page", () => {
     render(<AppsPage />);
 
     expect(
-      screen.getByRole("tab", { name: "All Tools" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("searchbox", { name: /search tools/i }),
+      screen.queryByRole("tab", { name: "All Tools" }),
     ).not.toBeInTheDocument();
 
     const links = screen.getAllByRole("link", { name: /flat lay/i });

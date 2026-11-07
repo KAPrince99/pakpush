@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppsPage } from "@/features/apps/components/apps-page";
 
@@ -25,52 +25,68 @@ describe("apps tool filters", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows image and career sections on All Tools", () => {
+  it("shows three showcase rows", () => {
     render(<AppsPage />);
 
     expect(
-      screen.getByRole("heading", { name: "Image Tools" }),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Create Flat lay products, sell instantly",
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Career Tools" }),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "See the fit on a model, sell the look",
+      }),
     ).toBeInTheDocument();
-  });
-
-  it("hides career tools on the Image Tools tab", () => {
-    render(<AppsPage />);
-
-    fireEvent.click(screen.getByRole("tab", { name: "Image Tools" }));
-
-    expect(screen.getByRole("tab", { name: "Image Tools" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
     expect(
-      screen.queryByRole("heading", { name: "Career Tools" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Image Tools" }),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Keep the scene, change the model and clothes",
+      }),
     ).toBeInTheDocument();
-  });
-
-  it("shows the coming-soon message on the Video Tools tab", () => {
-    render(<AppsPage />);
-
-    fireEvent.click(screen.getByRole("tab", { name: "Video Tools" }));
-
-    expect(screen.getByText("Video Tools are coming Soon")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link").filter((link) =>
+        link.getAttribute("href")?.startsWith("/flat-lay"),
+      ),
+    ).toHaveLength(3);
+    expect(
+      screen.getAllByRole("link").filter((link) =>
+        link.getAttribute("href")?.startsWith("/on-model"),
+      ),
+    ).toHaveLength(3);
+    expect(
+      screen.getAllByRole("link").filter((link) =>
+        link.getAttribute("href")?.startsWith("/image-reference"),
+      ),
+    ).toHaveLength(2);
   });
 
   it("filters tools by the q search param", () => {
-    navigation.searchParams = new URLSearchParams("q=resume");
+    navigation.searchParams = new URLSearchParams("q=flat");
     render(<AppsPage />);
 
-    expect(screen.getByRole("link", { name: /applyai/i })).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /on-model/i }),
+      screen.getAllByRole("link", { name: /flat lay/i }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Create Flat lay products, sell instantly",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", {
+        level: 2,
+        name: "See the fit on a model, sell the look",
+      }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Image Tools" }),
+      screen.queryByRole("heading", {
+        level: 2,
+        name: "Keep the scene, change the model and clothes",
+      }),
     ).not.toBeInTheDocument();
   });
 

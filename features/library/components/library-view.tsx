@@ -121,7 +121,7 @@ export function LibraryView({
         : null;
 
   return (
-    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain">
+    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-white">
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
