@@ -41,9 +41,7 @@ export const StudioResultCanvas = memo(function StudioResultCanvas({
         ) : (
           <div className="flex h-full w-full items-center justify-center px-6 text-center">
             {isGenerating ? (
-              <div className="flex flex-col items-center gap-4">
-                <StudioGenerationProgress message={progressMessage} />
-              </div>
+              <StudioGenerationProgress message={progressMessage} />
             ) : (
               <div>
                 <p className="text-base font-medium text-foreground">

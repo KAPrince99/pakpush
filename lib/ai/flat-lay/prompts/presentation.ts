@@ -25,14 +25,21 @@ function buildSharedPolishInstructions(): string {
 export function buildProductFidelityInstructions(
   detection: FlatLayProductDetection,
 ): string {
-  return [
+  const parts = [
     `Transform the provided product image into a premium commercial product photograph of a ${detection.productType}.`,
     "Use the first image as the exact product reference. Preserve the exact product shown, including its original color, silhouette, proportions, materials, texture, stitching, hardware, closures, patterns, brand logos, labels, tags, printed or embroidered text, and all distinctive design details.",
     "Keep every logo, brand mark, label, and product text exactly as shown. Do not omit, blur, simplify, or rewrite them.",
     "If the reference includes a person, mannequin, hanger, props, packaging clutter, or a busy background, use only the product's appearance.",
     "Do not redesign, recolor, embellish, simplify, or invent details for the product.",
-    buildSharedPolishInstructions(),
-  ].join(" ");
+  ];
+
+  // Shared soft-polish language hurts clothing (keeps drapey/puffy volume).
+  // Clothing gets its own straightened presentation block instead.
+  if (detection.category !== "clothing") {
+    parts.push(buildSharedPolishInstructions());
+  }
+
+  return parts.join(" ");
 }
 
 function buildCombinedProductFidelityInstructions(
@@ -115,60 +122,64 @@ export function buildCombinedFlatLayPrompt(
   return parts.join(" ");
 }
 
-/** Shared by all clothing subtypes — same anti-crumple / pressed catalog bar as tops. */
-function clothingSharedPresentation(): string {
+/**
+ * One clothing presentation for tops, jackets, dresses, bottoms, shorts, trousers.
+ * Target: professionally reconstructed catalogue packshot (vertical, balanced, invisible mannequin).
+ */
+function buildClothingPresentationInstructions(
+  subtype: FlatLayClothingSubtype,
+): string {
+  const shared = [
+    "PRIMARY OBJECTIVE: Transform the uploaded clothing item into a professionally arranged, premium e-commerce catalogue product photograph. Reconstruct the garment into its ideal, clean presentation regardless of how crumpled, wrinkled, folded, compressed, distorted, or poorly arranged it appears in the original reference. Use the reference to preserve the garment's identity and design, not to copy its original arrangement.",
+
+    "1) VERTICAL ALIGNMENT: The garment must be upright, centered, and vertically aligned. Keep the neckline, collar, waistband, center body, and hem naturally aligned along a straight vertical axis. Do not tilt, rotate, sway, or arrange the garment diagonally.",
+
+    "2) CLEAN AND STRAIGHTENED PRESENTATION: Professionally arrange and straighten the garment as if it has been carefully prepared by a clothing photographer. Remove unwanted wrinkles, accidental creases, compression marks, bunching, messy folds, and distorted fabric caused by poor storage or photography. Restore the garment's intended silhouette. Do not reproduce the crumpled or disorganized arrangement of the reference.",
+
+    "3) BALANCED SYMMETRY: Keep the garment visually balanced. Corresponding shoulders, sleeves, arm openings, legs, pockets, and hems should have consistent positioning, height, and alignment wherever the original design allows. Do not create uneven shoulders, randomly positioned sleeves, twisted sections, or unnecessarily asymmetrical arrangements. Preserve intentional asymmetrical garment designs.",
+
+    "4) STRUCTURED NATURAL SHAPE: Give the garment a clean, defined, naturally three-dimensional silhouette. Restore the intended shape of shoulders, collars, sleeves, body panels, waistlines, and hems. Remove unwanted sagging, collapsed areas, and messy billowing. Retain realistic garment volume and natural structure. Do not flatten, deflate, or remove the intended volume of padded, quilted, oversized, thick, or structured clothing.",
+
+    "5) FABRIC AND WRINKLE TREATMENT: Remove unwanted wrinkles and accidental creases, but preserve intentional garment construction and material characteristics. Retain designed pleats, gathers, ruching, quilting, ribbing, distressing, and natural fabric texture. Preserve realistic material properties such as leather grain, nylon sheen, satin reflections, wool texture, denim structure, and natural fabric draping. The result should look professionally prepared, not artificially smooth or plastic.",
+
+    "6) EXACT GARMENT PRESERVATION: Preserve the exact identity, design, proportions, colors, patterns, prints, material, and construction of the original garment. Maintain all original seams, stitching, panels, buttons, zippers, pockets, straps, collars, cuffs, labels, logos, fasteners, and distinctive details. Do not add, remove, duplicate, simplify, redesign, or invent garment features. Do not change the original garment into a different style.",
+
+    "7) INVISIBLE MANNEQUIN PRESENTATION: Present the garment as if it were naturally worn by an invisible mannequin. Create a clean, structured, hollow form with realistic three-dimensional shape and natural garment volume. The garment should appear properly shaped and supported without showing a person, mannequin, body, hanger, hands, or supporting equipment.",
+
+    "8) PRODUCT COMPOSITION: Show the entire garment, centered and upright, with all its edges, sleeves, straps, legs, and hems fully visible. Use a balanced product scale with sufficient negative space around the garment. Keep clear separation from the image boundaries. Do not crop any part of the garment, let it touch the frame edges, or make it unnecessarily small.",
+
+    "9) LIGHTING AND SCENE: Apply soft, even professional product photography lighting that clearly reveals the garment's original colors, material, texture, and construction. Use only subtle, realistic shadows. No props, decorations, additional objects, text, borders, or background patterns.",
+
+    "FINAL RESULT: The output must look like a professionally prepared premium fashion e-commerce catalogue photograph. Prioritize accurate garment reconstruction, clean alignment, balanced positioning, natural structure, and preservation of the original garment over reproducing the original photograph's wrinkles, folds, or arrangement.",
+  ];
+
+  if (subtype === "bottoms") {
+    return [
+      ...shared,
+      "BOTTOMS-SPECIFIC PRESENTATION:",
+      "Position the waistband horizontally, naturally level, and clearly visible. Keep the garment upright with both legs extending downward.",
+      "Arrange both legs straight, open, and visually balanced, with consistent positioning and natural spacing. Preserve the original leg width, cut, taper, silhouette, and length. Do not force identical shapes if the original garment has an intentional asymmetric design.",
+      "Keep the crotch area naturally shaped and properly defined. Do not merge the legs, overlap them unnecessarily, or create unnatural gaps.",
+      "Clearly preserve and display the waistband, belt loops, fly, buttons, zippers, pockets, seams, stitching, and other original construction details.",
+      "Show the complete garment, including the waistband and both leg openings. Do not crop the hems, invent sleeves, or add an upper-body section.",
+    ].join(" ");
+  }
+
   return [
-    "Do not copy a crooked, crumpled, or casually folded pose from the reference. Restyle the garment into a standard catalog flat-lay pose.",
-    "Make the garment look well straightened and pressed, with clean edges, a smooth polished finish, and minimal casual wrinkles, while keeping realistic fabric texture.",
-    "Place the complete garment clearly centered in the frame at a medium product scale, about 55 percent of the frame height.",
-    "Do not make the garment fill the frame or touch the edges. Leave clear breathing room on all sides so the product feels centered, not oversized.",
+    ...shared,
+    "TOPS, DRESSES AND OUTERWEAR-SPECIFIC PRESENTATION:",
+    "Keep the main body panel centered, upright, and naturally straight. Position the neckline or collar level and restore the garment's original shoulder shape. Keep the hem naturally aligned without changing its original design or shape.",
+
+    "SLEEVES AND ARMS: If the garment has sleeves or arms, arrange both sides in a balanced, naturally extended position. Keep corresponding sleeves at approximately the same height and angle, extending outward from the shoulders with a slight natural downward angle where appropriate. Straighten twisted, folded, tangled, or crumpled sleeves. Preserve their original length, width, cut, cuffs, and shape. Do not tuck sleeves into the body, fold them unnecessarily, curl them, or position one sleeve significantly higher than the other.",
+
+    "SLEEVELESS GARMENTS: If the garment is sleeveless, keep both arm openings clean, naturally shaped, clearly visible, and balanced. Do not fill the openings with invented fabric or alter their original shape.",
+
+    "DRESSES: Preserve the complete dress silhouette, including the neckline, straps, bodice, waistline, skirt, and hem. Arrange the skirt naturally and evenly, removing unwanted bunching and messy folds while preserving intentional pleats, gathers, and natural draping. Keep the full dress length visible.",
+
+    "JACKETS AND OUTERWEAR: Restore the original shoulder structure, collar shape, lapels, sleeves, cuffs, front panels, and hem. Retain the natural volume of padded, insulated, oversized, or structured jackets. Keep collars and lapels properly arranged and preserve the original position of zippers, buttons, pockets, and closures.",
+
+    "Show the complete garment with clear space above the neckline or collar, below the hem, and beside both outer edges. Do not crop sleeves, straps, or any other part of the garment.",
   ].join(" ");
-}
-
-function clothingTopsPose(): string {
-  return [
-    "Lay the front body panel flat, centered, and straight, with a straight horizontal hem and a neat collar.",
-    "Extend both sleeves symmetrically out to the sides, angled slightly downward, with matching length and angle on left and right.",
-    "Keep the sleeves straightened and open away from the torso. Do not tuck, fold, or curl the sleeves into the body.",
-    "Smooth the front body panel over the inner sleeve edges so the sleeves emerge from under the front, like a classic e-commerce flat lay.",
-    "Leave clear breathing room above the collar, below the hem, and beside both sleeve cuffs.",
-  ].join(" ");
-}
-
-function clothingBottomsPose(): string {
-  return [
-    "Lay the waistband square and level across the top. Keep both legs parallel, open, and evenly shaped with matching length and angle.",
-    "Show the complete waistband, fly or fastening, pockets, and both leg openings. Do not invent sleeves or an upper-body panel.",
-    "Leave clear breathing room above the waistband, below the hems, and beside both outer edges.",
-  ].join(" ");
-}
-
-function clothingDressesPose(): string {
-  return [
-    "Lay the dress front flat, centered, and straight, with a neat neckline and a clean hem.",
-    "If sleeves are present, extend them symmetrically out to the sides, angled slightly downward, matching left and right. If sleeveless, keep the arm openings neat and empty.",
-    "Leave clear breathing room above the neckline, below the hem, and on both sides.",
-  ].join(" ");
-}
-
-function clothingOtherPose(): string {
-  return [
-    "Lay the garment flat, centered, and fully visible with clean edges and realistic fabric texture.",
-    "Keep left and right sides balanced and symmetric wherever the garment has paired parts.",
-  ].join(" ");
-}
-
-function getClothingPresentation(subtype: FlatLayClothingSubtype): string {
-  const pose =
-    subtype === "tops"
-      ? clothingTopsPose()
-      : subtype === "bottoms"
-        ? clothingBottomsPose()
-        : subtype === "dresses"
-          ? clothingDressesPose()
-          : clothingOtherPose();
-
-  return [clothingSharedPresentation(), pose].join(" ");
 }
 
 const PRESENTATION_BY_CATEGORY: Record<
@@ -240,7 +251,9 @@ export function getPresentationInstructions(
 
   if (detection.category === "clothing") {
     const subtype = detection.clothingSubtype ?? "other_clothing";
-    return [getClothingPresentation(subtype), hintLine].filter(Boolean).join(" ");
+    return [buildClothingPresentationInstructions(subtype), hintLine]
+      .filter(Boolean)
+      .join(" ");
   }
 
   return [PRESENTATION_BY_CATEGORY[detection.category], hintLine]

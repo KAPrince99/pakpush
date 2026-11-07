@@ -91,7 +91,7 @@ describe("flat-lay prompt", () => {
     expect(images[0]?.position).toBe("first");
   });
 
-  it("keeps the V1 tops flat-lay philosophy for clothing tops", () => {
+  it("uses catalogue clothing presentation for tops", () => {
     const prompt = buildFlatLayPrompt(topsDetection);
 
     expect(prompt).toContain("short-sleeve shirt");
@@ -101,37 +101,35 @@ describe("flat-lay prompt", () => {
       "If the reference includes a person, mannequin, hanger, props, packaging clutter, or a busy background",
     );
     expect(prompt).toContain("pure white studio background");
-    expect(prompt).toContain("standard catalog flat-lay pose");
-    expect(prompt).toContain(
-      "Extend both sleeves symmetrically out to the sides",
-    );
-    expect(prompt).toContain(
-      "Smooth the front body panel over the inner sleeve edges",
-    );
-    expect(prompt).toContain("about 55 percent of the frame height");
+    expect(prompt).toContain("PRIMARY OBJECTIVE:");
+    expect(prompt).toContain("1) VERTICAL ALIGNMENT:");
+    expect(prompt).toContain("2) CLEAN AND STRAIGHTENED PRESENTATION:");
+    expect(prompt).toContain("3) BALANCED SYMMETRY:");
+    expect(prompt).toContain("7) INVISIBLE MANNEQUIN PRESENTATION:");
+    expect(prompt).toContain("SLEEVES AND ARMS:");
+    expect(prompt).toContain("TOPS, DRESSES AND OUTERWEAR-SPECIFIC PRESENTATION:");
     expect(prompt).toContain("Keep equal white margins on all four sides");
-    expect(prompt).toContain("well straightened and pressed");
-    expect(prompt).toContain("smooth polished finish");
-    expect(prompt).toContain(
+    expect(prompt).not.toContain(
       "clean, smooth, polished premium catalog presentation",
     );
-    expect(prompt).toContain(
-      "Do not make the garment fill the frame or touch the edges",
-    );
+    expect(prompt).not.toContain("BOTTOMS-SPECIFIC PRESENTATION:");
     expect(prompt).not.toContain("full-body");
     expect(prompt).not.toContain("warm ivory-cream");
   });
 
-  it("uses bottoms presentation with shared clothing polish and without sleeve language", () => {
+  it("uses bottoms clothing presentation without sleeve language", () => {
     const prompt = buildFlatLayPrompt(bottomsDetection);
 
-    expect(prompt).toContain("standard catalog flat-lay pose");
-    expect(prompt).toContain("well straightened and pressed");
-    expect(prompt).toContain("smooth polished finish");
-    expect(prompt).toContain("waistband square and level");
-    expect(prompt).toContain("both legs parallel");
+    expect(prompt).toContain("PRIMARY OBJECTIVE:");
+    expect(prompt).toContain("1) VERTICAL ALIGNMENT:");
+    expect(prompt).toContain("BOTTOMS-SPECIFIC PRESENTATION:");
+    expect(prompt).toContain("both legs extending downward");
+    expect(prompt).not.toContain("SLEEVES AND ARMS:");
     expect(prompt).not.toContain(
-      "Extend both sleeves symmetrically out to the sides",
+      "TOPS, DRESSES AND OUTERWEAR-SPECIFIC PRESENTATION:",
+    );
+    expect(prompt).not.toContain(
+      "clean, smooth, polished premium catalog presentation",
     );
     expect(prompt).toContain("4:5 aspect ratio (1024×1280)");
   });
@@ -144,6 +142,7 @@ describe("flat-lay prompt", () => {
     expect(prompt).toContain("clean, smooth, polished premium catalog presentation");
     expect(prompt).not.toContain("sleeves");
     expect(prompt).not.toContain("waistband");
+    expect(prompt).not.toContain("PRIMARY OBJECTIVE:");
     expect(prompt).toContain("pure white studio background");
   });
 
@@ -169,9 +168,7 @@ describe("flat-lay prompt", () => {
       expect(prompt).toContain(productType);
       expect(prompt).toContain(phrase);
       expect(prompt).toContain("4:5 aspect ratio (1024×1280)");
-      expect(prompt).not.toContain(
-        "Extend both sleeves symmetrically out to the sides",
-      );
+      expect(prompt).not.toContain("SLEEVES AND ARMS:");
     },
   );
 
@@ -191,9 +188,7 @@ describe("flat-lay prompt", () => {
       "topBack",
     ]);
     expect(request.prompt).toContain("oxford shirt");
-    expect(request.prompt).toContain(
-      "Extend both sleeves symmetrically out to the sides",
-    );
+    expect(request.prompt).toContain("SLEEVES AND ARMS:");
   });
 
   it("falls back to other when generation has no category", () => {
@@ -306,9 +301,7 @@ describe("flat-lay prompt", () => {
     });
 
     expect(request.images.map((image) => image.role)).toEqual(["topFront"]);
-    expect(request.prompt).toContain(
-      "Extend both sleeves symmetrically out to the sides",
-    );
+    expect(request.prompt).toContain("SLEEVES AND ARMS:");
   });
 
   it("applies a generation note and background preset", () => {
