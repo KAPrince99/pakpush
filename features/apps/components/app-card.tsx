@@ -1,34 +1,30 @@
 import Link from "next/link";
 import { AppThumbnail } from "@/features/apps/components/app-thumbnail";
-import type { AppCatalogItem } from "@/features/apps/constants";
+import type { AppShowcaseCard } from "@/features/apps/showcase";
 
-export function AppCard({ app }: { app: AppCatalogItem }) {
-  const isLive = app.status === "live";
+export function AppCard({ card }: { card: AppShowcaseCard }) {
+  const isLive = card.status === "live";
 
   const content = (
-    <div className="flex gap-4 rounded-2xl border border-border bg-surface p-4 transition-colors sm:p-5 lg:gap-5 lg:p-6">
-      <AppThumbnail
-        app={app}
-        className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24 lg:h-32 lg:w-32"
-      />
-      <div className="min-w-0 flex-1 space-y-1.5 self-center lg:space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="min-w-0 truncate text-base font-semibold tracking-tight text-foreground lg:text-lg">
-            {app.title}
-          </h2>
-        </div>
-        <p className="text-sm leading-relaxed text-muted">{app.description}</p>
-        {isLive ? (
-          <p className="mt-2 inline-flex w-fit items-center gap-1.5 border border-foreground px-3 py-1.5 text-sm font-medium text-foreground transition-colors group-hover:border-link group-hover:text-link">
-            Try Now
+    <div className="flex h-full flex-col overflow-hidden border border-border bg-surface transition-colors">
+      <AppThumbnail card={card} className="w-full" />
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            {card.title}
+          </h3>
+          {isLive ? (
             <span
               aria-hidden
-              className="inline-block -rotate-45 transition-transform duration-200 group-hover:rotate-0"
+              className="mt-0.5 shrink-0 text-lg leading-none text-foreground transition-transform duration-200 group-hover:translate-x-0.5"
             >
               →
             </span>
-          </p>
-        ) : null}
+          ) : null}
+        </div>
+        <p className="line-clamp-2 text-sm leading-relaxed text-muted">
+          {card.description}
+        </p>
       </div>
     </div>
   );
@@ -39,8 +35,8 @@ export function AppCard({ app }: { app: AppCatalogItem }) {
 
   return (
     <Link
-      href={app.href}
-      className="group block rounded-2xl transition-colors hover:[&>div]:border-foreground/25"
+      href={card.href}
+      className="group block h-full transition-colors hover:[&>div]:border-foreground/25"
     >
       {content}
     </Link>

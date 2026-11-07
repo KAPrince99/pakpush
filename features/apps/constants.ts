@@ -31,11 +31,17 @@ export type AppCatalogItem = {
   href: string;
   status: AppStatus;
   category: AppCategory;
+  /** When false, kept in catalog but hidden from Apps explore + tool nav. */
+  listed: boolean;
   medium?: ToolMedium;
   icon: LucideIcon;
   accentClassName: string;
+  /** Large result / “after” image on the card. */
   thumbnailSrc?: string;
   thumbnailAlt?: string;
+  /** Small input / “before” inset over the result image. */
+  inputSrc?: string;
+  inputAlt?: string;
 };
 
 export const APPS_CATALOG: AppCatalogItem[] = [
@@ -46,11 +52,14 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.flatLay,
     status: "live",
     category: "generation",
+    listed: true,
     medium: "image",
     icon: Shirt,
     accentClassName: "from-stone-400 to-stone-700",
-    thumbnailSrc: "/models/Sade.png",
-    thumbnailAlt: "Product ready for a studio product photo",
+    thumbnailSrc: "/product/packshot-orange-clean.png",
+    thumbnailAlt: "Clean studio product photo",
+    inputSrc: "/product/packshot-orange-photo.png",
+    inputAlt: "Product photo before flat-lay cleanup",
   },
   {
     id: "on-model",
@@ -59,11 +68,14 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.onModel,
     status: "live",
     category: "generation",
+    listed: true,
     medium: "image",
     icon: PersonStanding,
     accentClassName: "from-stone-600 to-stone-900",
     thumbnailSrc: "/models/Sade.png",
-    thumbnailAlt: "Model ready for an on-model photo",
+    thumbnailAlt: "Model wearing the outfit",
+    inputSrc: "/product/packshot-orange-front.png",
+    inputAlt: "Garment product still",
   },
   {
     id: "image-reference",
@@ -73,11 +85,14 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.imageReference,
     status: "live",
     category: "generation",
+    listed: true,
     medium: "image",
     icon: ImagePlus,
     accentClassName: "from-stone-500 to-stone-800",
     thumbnailSrc: "/models/Zola.png",
-    thumbnailAlt: "Model in a white turtleneck ready for image reference",
+    thumbnailAlt: "Model dressed from a reference scene",
+    inputSrc: "/landing/proof-1.png",
+    inputAlt: "Fashion reference photo",
   },
   {
     id: "virtual-try-on",
@@ -87,6 +102,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.studio,
     status: "live",
     category: "generation",
+    listed: false,
     medium: "image",
     icon: Glasses,
     accentClassName: "from-orange-500/90 to-amber-600/80",
@@ -101,6 +117,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.reference,
     status: "live",
     category: "generation",
+    listed: false,
     medium: "image",
     icon: Frame,
     accentClassName: "from-stone-600 to-stone-800",
@@ -115,6 +132,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.models,
     status: "live",
     category: "generation",
+    listed: false,
     medium: "image",
     icon: ScanFace,
     accentClassName: "from-zinc-700 to-zinc-900",
@@ -129,6 +147,7 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.campaign,
     status: "live",
     category: "generation",
+    listed: false,
     medium: "image",
     icon: Camera,
     accentClassName: "from-amber-700/90 to-stone-800",
@@ -143,16 +162,19 @@ export const APPS_CATALOG: AppCatalogItem[] = [
     href: APP_ROUTES.applyAi,
     status: "live",
     category: "career",
+    listed: false,
     icon: FileUser,
     accentClassName: "from-slate-700 to-zinc-900",
   },
 ];
 
+/** Listed generation tools for Apps explore + tool nav. */
 export const GENERATION_APPS = APPS_CATALOG.filter(
-  (app) => app.category === "generation",
+  (app) => app.category === "generation" && app.listed,
 );
+/** Listed career tools for Apps explore + tool nav. */
 export const CAREER_APPS = APPS_CATALOG.filter(
-  (app) => app.category === "career",
+  (app) => app.category === "career" && app.listed,
 );
 
 export const TOOL_TABS = [

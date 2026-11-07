@@ -1,4 +1,4 @@
-import type { AppCatalogItem } from "@/features/apps/constants";
+import type { AppShowcaseSection } from "@/features/apps/showcase";
 import { cn } from "@/lib/utils";
 
 const MAX_ARRIVAL_STEP = 12;
@@ -8,24 +8,17 @@ export function arrivalClass(step: number) {
   return cn("apps-arrive", delay > 0 && `apps-arrive-${delay}`);
 }
 
-export function buildArrivalSteps(
-  generationApps: readonly AppCatalogItem[],
-  careerApps: readonly AppCatalogItem[],
-) {
+export function buildArrivalSteps(sections: readonly AppShowcaseSection[]) {
   const steps = new Map<string, number>();
   let step = 1;
 
-  steps.set("generation-title", step);
-  for (const app of generationApps) {
+  for (const section of sections) {
+    steps.set(`${section.id}-title`, step);
+    for (const card of section.cards) {
+      step += 1;
+      steps.set(card.id, step);
+    }
     step += 1;
-    steps.set(app.id, step);
-  }
-  if (generationApps.length > 0) step += 1;
-
-  steps.set("career-title", step);
-  for (const app of careerApps) {
-    step += 1;
-    steps.set(app.id, step);
   }
 
   steps.set("empty", 1);

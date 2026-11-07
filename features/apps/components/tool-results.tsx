@@ -1,10 +1,6 @@
 import { ToolSection } from "@/features/apps/components/tool-section";
-import {
-  CAREER_APPS,
-  GENERATION_APPS,
-  type ToolTab,
-} from "@/features/apps/constants";
-import { filterToolsByTab } from "@/features/apps/filter-tools";
+import { filterShowcaseSections } from "@/features/apps/filter-tools";
+import { APP_SHOWCASE_SECTIONS } from "@/features/apps/showcase";
 import { cn } from "@/lib/utils";
 
 function noArrival() {
@@ -12,43 +8,30 @@ function noArrival() {
 }
 
 export function ToolResults({
-  tab,
   query,
   arrivalClassFor = noArrival,
 }: {
-  tab: ToolTab;
   query: string;
   arrivalClassFor?: (id: string) => string | undefined;
 }) {
-  const generationApps = filterToolsByTab(GENERATION_APPS, query, tab);
-  const careerApps = filterToolsByTab(CAREER_APPS, query, tab);
-  const hasMatches = generationApps.length > 0 || careerApps.length > 0;
+  const sections = filterShowcaseSections(APP_SHOWCASE_SECTIONS, query);
+  const hasMatches = sections.length > 0;
 
   return (
     <div className="space-y-10">
-      {generationApps.length > 0 ? (
+      {sections.map((section) => (
         <ToolSection
-          title="Image Tools"
-          titleClassName={arrivalClassFor("generation-title")}
-          apps={generationApps}
+          key={section.id}
+          title={section.title}
+          titleClassName={arrivalClassFor(`${section.id}-title`)}
+          cards={section.cards}
           arrivalClassFor={arrivalClassFor}
         />
-      ) : null}
-
-      {careerApps.length > 0 ? (
-        <ToolSection
-          title="Career Tools"
-          titleClassName={arrivalClassFor("career-title")}
-          apps={careerApps}
-          arrivalClassFor={arrivalClassFor}
-        />
-      ) : null}
+      ))}
 
       {hasMatches ? null : (
         <p className={cn("text-base text-foreground", arrivalClassFor("empty"))}>
-          {tab === "video" && query.trim().length === 0
-            ? "Video Tools are coming Soon"
-            : "No tools match"}
+          No tools match
         </p>
       )}
     </div>

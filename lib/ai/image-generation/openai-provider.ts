@@ -464,7 +464,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         prompt: request.prompt,
         context: "openAIProvider.generateOnModel",
         size: "1024x1280",
-        quality: "low",
+        quality: "high",
         retryPolicy: "on-model",
       });
     },
@@ -481,7 +481,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         prompt: request.prompt,
         context: "openAIProvider.generateFlatLay",
         size: "1024x1280",
-        quality: "low",
+        quality: "high",
       });
     },
   };

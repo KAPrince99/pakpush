@@ -34,7 +34,9 @@ export const DESTINATIONS: readonly NavItem[] = [
   { id: "usage", label: "Usage", href: APP_ROUTES.usage, icon: ChartColumn },
 ];
 
-export const TOOL_ITEMS: readonly NavItem[] = APPS_CATALOG.map((app) => ({
+export const TOOL_ITEMS: readonly NavItem[] = APPS_CATALOG.filter(
+  (app) => app.listed,
+).map((app) => ({
   id: app.id,
   label: app.title,
   icon: app.icon,
