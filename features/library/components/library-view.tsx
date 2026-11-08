@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { arrivalClass } from "@/features/apps/arrival";
+import { LIBRARY_PAGE_SIZE } from "@/features/library/constants";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
 import { LibraryEmptyState } from "@/features/library/components/library-empty-state";
@@ -11,7 +12,11 @@ import { LibraryLoadMoreSentinel } from "@/features/library/components/library-l
 import { LibrarySearchInput } from "@/features/library/components/library-search-input";
 import { LibrarySelectionToolbar } from "@/features/library/components/library-selection-toolbar";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
-import { hasActiveLibraryListFilters } from "@/features/library/list-filters";
+import {
+  DEFAULT_LIBRARY_LIST_FILTERS,
+  hasActiveLibraryListFilters,
+  type LibraryListFilters,
+} from "@/features/library/list-filters";
 import type { LibraryItem, LibraryItemsPage } from "@/features/library/types";
 import { getLibraryItemKey } from "@/features/library/utils";
 import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
@@ -21,22 +26,24 @@ import { libraryKeys } from "@/lib/query/keys";
 
 export function LibraryView({
   initialPage,
+  initialFilters = DEFAULT_LIBRARY_LIST_FILTERS,
 }: {
   initialPage?: LibraryItemsPage;
+  initialFilters?: LibraryListFilters;
 }) {
   const queryClient = useQueryClient();
   const { filters, searchDraft, changeSearch, clearSearch } =
-    useLibraryListFilters();
+    useLibraryListFilters(initialFilters);
   const {
     data,
-    isListLoading,
+    isBrowseLoading,
     isError,
     isSuccess,
     refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useLibraryItems(initialPage, filters);
+  } = useLibraryItems(initialPage, filters, initialFilters);
   const deleteLibraryItems = useDeleteLibraryItems();
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -166,7 +173,7 @@ export function LibraryView({
           />
         </div>
 
-        {isListLoading ? (
+        {isBrowseLoading ? (
           <LibrarySkeleton />
         ) : isError ? (
           <LibraryErrorState onRetry={() => refetch()} />
@@ -184,7 +191,8 @@ export function LibraryView({
                   <LibraryCard
                     key={key}
                     item={item}
-                    eager={index === 0}
+                    eager={index < LIBRARY_PAGE_SIZE}
+                    highPriority={index < 4}
                     selected={selectedKeys.has(key)}
                     selectionActive={selectionActive}
                     onToggleSelect={() => toggleSelect(item)}

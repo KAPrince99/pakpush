@@ -9,6 +9,10 @@ import {
 } from "@/tests/library/helpers/fixtures";
 import type { LibraryItem } from "@/features/library/types";
 
+async function findOpenButton(name: RegExp) {
+  return screen.findByRole("button", { name });
+}
+
 const { openImageReference, openOnModel, openFlatLay, mutateDelete, unusedDelete } =
   vi.hoisted(() => ({
     openImageReference: vi.fn(),
@@ -54,6 +58,14 @@ vi.mock("@/hooks/flat-lay-generations/use-open-flat-lay", () => ({
     openFlatLay,
     isPreparing: false,
     error: null,
+  }),
+}));
+
+vi.mock("@/hooks/flat-lay-generations/use-flat-lay-generations-by-batch", () => ({
+  useFlatLayGenerationsByBatch: () => ({
+    data: undefined,
+    isLoading: false,
+    isError: false,
   }),
 }));
 
@@ -128,6 +140,32 @@ vi.mock("@/hooks/user-models/use-user-models", () => ({
   useUserModels: () => ({ data: [] }),
 }));
 
+vi.mock("@/hooks/buffer/use-buffer-handoff", () => ({
+  useBufferHandoff: () => ({
+    status: "ready",
+    checking: false,
+    postOpen: false,
+    onBufferClick: vi.fn(),
+    closePostSheet: vi.fn(),
+    closeGuide: vi.fn(),
+    openChannelsTab: vi.fn(),
+    guide: null,
+    tabBlocked: false,
+  }),
+}));
+
+vi.mock("@/features/buffer/components/buffer-toolbar-notices", () => ({
+  BufferToolbarNotices: () => null,
+}));
+
+vi.mock("@/hooks/projects/use-update-project-name", () => ({
+  useUpdateProjectName: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+    isError: false,
+  }),
+}));
+
 vi.mock("@/hooks/user-models/use-add-user-model-from-generation", () => ({
   useAddUserModelFromGeneration: () => ({
     mutate: vi.fn(),
@@ -163,18 +201,17 @@ describe("saved look pages", () => {
     cleanup();
   });
 
-  it("lets you open, download, and delete an Image Reference look", () => {
+  it("lets you open, download, and delete an Image Reference look", async () => {
     const item = createLibraryImageReferenceItem();
     renderSavedLook(item);
 
-    expect(
-      screen.getByRole("button", { name: /open image reference/i }),
-    ).toBeInTheDocument();
+    const openButton = await findOpenButton(/open image reference/i);
+    expect(openButton).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /download image/i }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /open image reference/i }));
+    fireEvent.click(openButton);
     expect(openImageReference).toHaveBeenCalledWith(item.generation);
 
     fireEvent.click(screen.getByRole("button", { name: /delete generation/i }));
@@ -182,18 +219,17 @@ describe("saved look pages", () => {
     expect(mutateDelete).toHaveBeenCalledWith(item.id, expect.any(Object));
   });
 
-  it("lets you open, download, and delete an On-Model look", () => {
+  it("lets you open, download, and delete an On-Model look", async () => {
     const item = createLibraryOnModelItem();
     renderSavedLook(item);
 
-    expect(
-      screen.getByRole("button", { name: /open on-model/i }),
-    ).toBeInTheDocument();
+    const openButton = await findOpenButton(/open on-model/i);
+    expect(openButton).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /download image/i }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /open on-model/i }));
+    fireEvent.click(openButton);
     expect(openOnModel).toHaveBeenCalledWith(item.generation);
 
     fireEvent.click(screen.getByRole("button", { name: /delete generation/i }));
@@ -201,18 +237,17 @@ describe("saved look pages", () => {
     expect(mutateDelete).toHaveBeenCalledWith(item.id, expect.any(Object));
   });
 
-  it("lets you open, download, and delete a Flat Lay look", () => {
+  it("lets you open, download, and delete a Flat Lay look", async () => {
     const item = createLibraryFlatLayItem();
     renderSavedLook(item);
 
-    expect(
-      screen.getByRole("button", { name: /open flat lay/i }),
-    ).toBeInTheDocument();
+    const openButton = await findOpenButton(/open flat lay/i);
+    expect(openButton).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /download image/i }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /open flat lay/i }));
+    fireEvent.click(openButton);
     expect(openFlatLay).toHaveBeenCalledWith(item.generation);
 
     fireEvent.click(screen.getByRole("button", { name: /delete generation/i }));

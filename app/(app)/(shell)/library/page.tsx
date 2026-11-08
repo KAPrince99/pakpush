@@ -1,6 +1,14 @@
 import { Suspense } from "react";
+import { LIBRARY_PAGE_SIZE } from "@/features/library/constants";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
 import { LibraryView } from "@/features/library/components/library-view";
+import {
+  libraryListFiltersToQueryInput,
+  parseLibraryListFilters,
+  type LibraryListFilters,
+} from "@/features/library/list-filters";
+import type { LibraryItemsPage } from "@/features/library/types";
+import { listLibraryItemsQuery } from "@/server/queries/library/list-library-items";
 
 function LibraryPageFallback() {
   return (
@@ -15,10 +23,52 @@ function LibraryPageFallback() {
   );
 }
 
-export default function LibraryPage() {
+function firstSearchParam(
+  value: string | string[] | undefined,
+): string | null {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (Array.isArray(value) && typeof value[0] === "string") {
+    return value[0];
+  }
+  return null;
+}
+
+async function loadInitialLibraryPage(filters: LibraryListFilters) {
+  const queryInput = libraryListFiltersToQueryInput(filters);
+
+  try {
+    return await listLibraryItemsQuery({
+      limit: LIBRARY_PAGE_SIZE,
+      offset: 0,
+      tools: [...queryInput.tools],
+      search: queryInput.search,
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+export default async function LibraryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const initialFilters = parseLibraryListFilters({
+    tool: firstSearchParam(params.tool),
+    q: firstSearchParam(params.q),
+  });
+  const initialPage: LibraryItemsPage | undefined =
+    await loadInitialLibraryPage(initialFilters);
+
   return (
     <Suspense fallback={<LibraryPageFallback />}>
-      <LibraryView />
+      <LibraryView
+        initialPage={initialPage}
+        initialFilters={initialFilters}
+      />
     </Suspense>
   );
 }

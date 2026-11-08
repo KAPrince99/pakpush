@@ -117,6 +117,24 @@ vi.mock("@/hooks/flat-lay-generations/use-open-flat-lay", () => ({
   }),
 }));
 
+vi.mock("@/hooks/buffer/use-buffer-handoff", () => ({
+  useBufferHandoff: () => ({
+    status: "ready",
+    checking: false,
+    postOpen: false,
+    onBufferClick: vi.fn(),
+    closePostSheet: vi.fn(),
+    closeGuide: vi.fn(),
+    openChannelsTab: vi.fn(),
+    guide: null,
+    tabBlocked: false,
+  }),
+}));
+
+vi.mock("@/features/buffer/components/buffer-toolbar-notices", () => ({
+  BufferToolbarNotices: () => null,
+}));
+
 const useLibraryItemMock = vi.mocked(useLibraryItem);
 
 describe("library model form", () => {
@@ -141,7 +159,9 @@ describe("library model form", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /add to models/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add to models/i }),
+    );
 
     expect(await screen.findByText("Enter a model name.")).toBeInTheDocument();
   });
@@ -154,7 +174,7 @@ describe("library model form", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText(/model name/i), {
+    fireEvent.change(await screen.findByLabelText(/model name/i), {
       target: { value: "???" },
     });
     fireEvent.click(screen.getByRole("button", { name: /add to models/i }));

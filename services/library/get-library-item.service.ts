@@ -17,7 +17,25 @@ import { getImageReferenceGenerationById } from "@/services/image-reference-gene
 import { getModelGenerationById } from "@/services/model-generations";
 import { getOnModelGenerationById } from "@/services/on-model-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
+import { getProjectById } from "@/services/projects";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
+
+async function withProjectName<T extends LibraryItem>(
+  userId: string,
+  item: T,
+  projectId: string | null,
+): Promise<T> {
+  if (!projectId) {
+    return item;
+  }
+
+  const project = await getProjectById(projectId, userId);
+  if (!project?.name.trim()) {
+    return item;
+  }
+
+  return { ...item, projectName: project.name };
+}
 
 export async function getLibraryItemForUser(
   userId: string,
@@ -59,35 +77,38 @@ export async function getLibraryItemForUser(
 
   if (kind === "on-model") {
     const generation = await getOnModelGenerationById(id, userId);
-    const item = generation ? toLibraryOnModelItem(generation) : null;
-
+    if (!generation) {
+      throw AppError.notFound("On-Model generation not found.");
+    }
+    const item = toLibraryOnModelItem(generation);
     if (!item) {
       throw AppError.notFound("On-Model generation not found.");
     }
-
-    return item;
+    return withProjectName(userId, item, generation.project_id);
   }
 
   if (kind === "image-reference") {
     const generation = await getImageReferenceGenerationById(id, userId);
-    const item = generation ? toLibraryImageReferenceItem(generation) : null;
-
+    if (!generation) {
+      throw AppError.notFound("Image reference generation not found.");
+    }
+    const item = toLibraryImageReferenceItem(generation);
     if (!item) {
       throw AppError.notFound("Image reference generation not found.");
     }
-
-    return item;
+    return withProjectName(userId, item, generation.project_id);
   }
 
   if (kind === "flat-lay") {
     const generation = await getFlatLayGenerationById(id, userId);
-    const item = generation ? toLibraryFlatLayItem(generation) : null;
-
+    if (!generation) {
+      throw AppError.notFound("Flat Lay generation not found.");
+    }
+    const item = toLibraryFlatLayItem(generation);
     if (!item) {
       throw AppError.notFound("Flat Lay generation not found.");
     }
-
-    return item;
+    return withProjectName(userId, item, generation.project_id);
   }
 
   const generation = await getGenerationById(id, userId);

@@ -106,6 +106,7 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
       <ImageReferenceDetailContent
         generation={item.generation}
         createdAt={item.createdAt}
+        projectName={item.projectName}
       />
     );
   }
@@ -115,6 +116,7 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
       <OnModelDetailContent
         generation={item.generation}
         createdAt={item.createdAt}
+        projectName={item.projectName}
       />
     );
   }
@@ -124,6 +126,7 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
       <FlatLayDetailContent
         generation={item.generation}
         createdAt={item.createdAt}
+        projectName={item.projectName}
       />
     );
   }

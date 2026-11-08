@@ -49,15 +49,20 @@ function productUrlsFromSiblings(
 export function FlatLayDetailContent({
   generation,
   createdAt,
+  projectName,
 }: {
   generation: FlatLayGenerationView;
   createdAt: string;
+  projectName?: string;
 }) {
   const router = useRouter();
   const deleteFlatLayGeneration = useDeleteFlatLayGeneration();
   const { openFlatLay, isPreparing, error } = useOpenFlatLay();
   const batchQuery = useFlatLayGenerationsByBatch(generation.batchId);
   const [selectedSiblingId, setSelectedSiblingId] = useState(generation.id);
+  const [title, setTitle] = useState(
+    () => projectName?.trim() || FLAT_LAY_LAB_LABEL,
+  );
 
   const siblings = useMemo(() => {
     if (!generation.batchId) {
@@ -123,8 +128,10 @@ export function FlatLayDetailContent({
     >
       <LibraryDetailHeading
         eyebrow={FLAT_LAY_LAB_LABEL}
-        title={FLAT_LAY_LAB_LABEL}
+        title={title}
         createdAt={createdAt}
+        projectId={generation.projectId}
+        onTitleChange={setTitle}
       />
       <div className="space-y-4">
         <LibraryProductAssets productImageUrls={productUrls} />
@@ -141,6 +148,11 @@ export function FlatLayDetailContent({
         downloadUrl={outputUrl}
         downloadFilename={
           outputUrl ? buildDownloadFilename("flat-lay", outputUrl) : ""
+        }
+        postImageUrls={
+          siblings
+            .map((sibling) => sibling.outputUrl)
+            .filter((url): url is string => Boolean(url))
         }
         isDeleting={deleteFlatLayGeneration.isPending}
         isDeleteError={deleteFlatLayGeneration.isError}

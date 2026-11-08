@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { LibraryImage } from "@/features/library/components/library-image";
-import { formatGenerationDate } from "@/features/library/utils";
 import { cn } from "@/lib/utils";
+
+export { LibraryDetailHeading } from "@/features/library/components/detail/library-detail-heading";
 
 export function LibraryDetailShell({ children }: { children: ReactNode }) {
   return (
@@ -17,30 +18,6 @@ export function LibraryDetailShell({ children }: { children: ReactNode }) {
         </Link>
         {children}
       </div>
-    </div>
-  );
-}
-
-export function LibraryDetailHeading({
-  eyebrow,
-  title,
-  createdAt,
-}: {
-  eyebrow: string;
-  title: string;
-  createdAt: string;
-}) {
-  const createdAtLabel = formatGenerationDate(createdAt);
-
-  return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">
-        {eyebrow}
-      </p>
-      <h1 className="mt-1 text-xl font-semibold tracking-tight">{title}</h1>
-      {createdAtLabel ? (
-        <p className="mt-1 text-sm text-muted">Generated {createdAtLabel}</p>
-      ) : null}
     </div>
   );
 }
@@ -71,6 +48,7 @@ export function LibraryDetailFrame({
             src={image}
             alt={imageAlt}
             eager
+            highPriority
             className="object-contain"
           />
         ) : (

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { PostToSocialsButton } from "@/components/post-to-socials-button";
+import { BufferToolbarNotices } from "@/features/buffer/components/buffer-toolbar-notices";
 import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
+import { useBufferHandoff } from "@/hooks/buffer/use-buffer-handoff";
 import { useDownloadImage } from "@/hooks/use-download-image";
 
 const DELETE_ERROR = "Unable to delete this generation. Please try again.";
@@ -19,6 +22,8 @@ type LibraryDetailActionsProps = {
   openSlot?: ReactNode;
   downloadUrl: string | null;
   downloadFilename: string;
+  /** Prefer multi-image post payloads when available (e.g. On-Model front+back). */
+  postImageUrls?: string[];
   isDeleting: boolean;
   isDeleteError: boolean;
   onCancelDelete: () => void;
@@ -30,6 +35,7 @@ export function LibraryDetailActions({
   openSlot,
   downloadUrl,
   downloadFilename,
+  postImageUrls,
   isDeleting,
   isDeleteError,
   onCancelDelete,
@@ -37,6 +43,18 @@ export function LibraryDetailActions({
 }: LibraryDetailActionsProps) {
   const { download, isDownloading, error: downloadError } = useDownloadImage();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const sheetImageUrls = useMemo(() => {
+    if (postImageUrls && postImageUrls.length > 0) {
+      return postImageUrls;
+    }
+    return downloadUrl ? [downloadUrl] : null;
+  }, [downloadUrl, postImageUrls]);
+  const hasResult = Boolean(sheetImageUrls?.length);
+  const handoff = useBufferHandoff({
+    hasResult,
+    resultUrl: sheetImageUrls?.[0] ?? null,
+    isGenerating: false,
+  });
 
   return (
     <div className="mt-auto space-y-2">
@@ -56,6 +74,15 @@ export function LibraryDetailActions({
             </p>
           ) : null}
         </>
+      ) : null}
+      {sheetImageUrls ? (
+        <PostToSocialsButton
+          className="w-full"
+          status={handoff.status}
+          checking={handoff.checking}
+          hasResult={hasResult}
+          onClick={handoff.onBufferClick}
+        />
       ) : null}
       {downloadUrl ? (
         <Button
@@ -79,6 +106,7 @@ export function LibraryDetailActions({
       >
         Delete generation
       </Button>
+      <BufferToolbarNotices handoff={handoff} postImageUrls={sheetImageUrls} />
       {isConfirmingDelete ? (
         <LibraryDeleteDialog
           count={1}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
@@ -22,13 +23,18 @@ import type { ImageReferenceGenerationView } from "@/types/image-reference-gener
 export function ImageReferenceDetailContent({
   generation,
   createdAt,
+  projectName,
 }: {
   generation: ImageReferenceGenerationView;
   createdAt: string;
+  projectName?: string;
 }) {
   const router = useRouter();
   const deleteImageReferenceGeneration = useDeleteImageReferenceGeneration();
   const { openImageReference, isPreparing, error } = useOpenImageReference();
+  const [title, setTitle] = useState(
+    () => projectName?.trim() || IMAGE_REFERENCE_LAB_LABEL,
+  );
   const modelName = getOptionalGenerationModelName(generation);
   const modelImage = getOptionalGenerationModelImage(generation);
   const outputUrl = generation.outputUrl;
@@ -37,8 +43,10 @@ export function ImageReferenceDetailContent({
     <LibraryDetailFrame image={outputUrl} imageAlt="Generated image reference">
       <LibraryDetailHeading
         eyebrow={IMAGE_REFERENCE_LAB_LABEL}
-        title={IMAGE_REFERENCE_LAB_LABEL}
+        title={title}
         createdAt={createdAt}
+        projectId={generation.projectId}
+        onTitleChange={setTitle}
       />
       <div className="space-y-4">
         <LibraryAssetRow
@@ -78,6 +86,7 @@ export function ImageReferenceDetailContent({
         downloadFilename={
           outputUrl ? buildDownloadFilename("image-reference", outputUrl) : ""
         }
+        postImageUrls={outputUrl ? [outputUrl] : []}
         isDeleting={deleteImageReferenceGeneration.isPending}
         isDeleteError={deleteImageReferenceGeneration.isError}
         onCancelDelete={() => deleteImageReferenceGeneration.reset()}
@@ -92,3 +101,4 @@ export function ImageReferenceDetailContent({
     </LibraryDetailFrame>
   );
 }
+

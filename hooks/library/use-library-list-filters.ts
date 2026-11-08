@@ -1,34 +1,33 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   LIBRARY_SEARCH_PARAM,
   LIBRARY_TOOL_PARAM,
 } from "@/features/library/constants";
 import {
-  buildLibraryHref,
+  replaceLibraryBrowseUrl,
+  setLiveLibrarySearchDraft,
+  subscribeLibraryBrowseUrl,
+} from "@/features/library/library-browse-url";
+import {
   parseLibraryListFilters,
   type LibraryListFilters,
 } from "@/features/library/list-filters";
 import { APP_ROUTES } from "@/features/auth/constants";
 
-const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_DEBOUNCE_MS = 400;
 
-export function useLibraryListFilters() {
+export function useLibraryListFilters(
+  seedFilters?: LibraryListFilters,
+) {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
   const isLibrary = pathname === APP_ROUTES.library;
+  const searchParamsKey = searchParams.toString();
 
-  const filters = useMemo(
+  const urlFilters = useMemo(
     () =>
       parseLibraryListFilters({
         tool: searchParams.get(LIBRARY_TOOL_PARAM),
@@ -37,48 +36,73 @@ export function useLibraryListFilters() {
     [searchParams],
   );
 
-  const [searchDraft, setSearchDraft] = useState(filters.q);
-  const [syncedSearch, setSyncedSearch] = useState(filters.q);
+  // Prefer SSR-provided filters on the first paint so the list seed matches
+  // before useSearchParams hydrates.
+  const [tool, setTool] = useState(seedFilters?.tool ?? urlFilters.tool);
+  const [searchDraft, setSearchDraft] = useState(seedFilters?.q ?? urlFilters.q);
+  const [committedQ, setCommittedQ] = useState(seedFilters?.q ?? urlFilters.q);
 
-  if (filters.q !== syncedSearch) {
-    setSyncedSearch(filters.q);
-    setSearchDraft(filters.q);
-  }
+  // Next soft-nav into Library (sidebar, shared links). Tab/search typing use
+  // replaceState and notify via subscribeLibraryBrowseUrl instead.
+  useEffect(() => {
+    if (!isLibrary) return;
+    const next = parseLibraryListFilters({
+      tool: searchParams.get(LIBRARY_TOOL_PARAM),
+      q: searchParams.get(LIBRARY_SEARCH_PARAM),
+    });
+    setTool(next.tool);
+    setSearchDraft(next.q);
+    setCommittedQ(next.q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParamsKey tracks Next updates
+  }, [isLibrary, searchParamsKey]);
 
-  const replaceFilters = useCallback(
-    (next: LibraryListFilters) => {
-      if (!isLibrary) return;
-      startTransition(() => {
-        router.replace(buildLibraryHref(next), { scroll: false });
-      });
-    },
-    [isLibrary, router],
+  useEffect(() => {
+    if (!isLibrary) return;
+    return subscribeLibraryBrowseUrl((next) => {
+      setTool(next.tool);
+      setSearchDraft(next.q);
+      setCommittedQ(next.q);
+    });
+  }, [isLibrary]);
+
+  const filters = useMemo(
+    (): LibraryListFilters => ({
+      tool,
+      q: committedQ,
+    }),
+    [committedQ, tool],
   );
 
   useEffect(() => {
     if (!isLibrary) return;
-    if (searchDraft === filters.q) return;
+
+    const nextQ = searchDraft.trim();
+    if (nextQ === committedQ) return;
 
     const timeoutId = window.setTimeout(() => {
-      replaceFilters({ ...filters, q: searchDraft.trim() });
+      setCommittedQ(nextQ);
+      replaceLibraryBrowseUrl({ tool, q: nextQ });
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [filters, isLibrary, replaceFilters, searchDraft]);
+  }, [committedQ, isLibrary, searchDraft, tool]);
 
   const changeSearch = useCallback((next: string) => {
+    setLiveLibrarySearchDraft(next);
     setSearchDraft(next);
   }, []);
 
   const clearSearch = useCallback(() => {
+    setLiveLibrarySearchDraft("");
     setSearchDraft("");
-    replaceFilters({ ...filters, q: "" });
-  }, [filters, replaceFilters]);
+    setCommittedQ("");
+    replaceLibraryBrowseUrl({ tool, q: "" });
+  }, [tool]);
 
   return {
     filters,
     searchDraft,
-    isPending,
+    isPending: false,
     changeSearch,
     clearSearch,
   };

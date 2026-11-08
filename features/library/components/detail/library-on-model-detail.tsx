@@ -24,20 +24,28 @@ import type { OnModelGenerationView } from "@/types/on-model-generation";
 export function OnModelDetailContent({
   generation,
   createdAt,
+  projectName,
 }: {
   generation: OnModelGenerationView;
   createdAt: string;
+  projectName?: string;
 }) {
   const router = useRouter();
   const deleteOnModelGeneration = useDeleteOnModelGeneration();
   const { openOnModel, isPreparing, error } = useOpenOnModel();
   const [shownView, setShownView] = useState<"front" | "back">("front");
+  const [title, setTitle] = useState(
+    () => projectName?.trim() || ON_MODEL_LAB_LABEL,
+  );
   const modelName = getOptionalGenerationModelName(generation);
   const modelImage = getOptionalGenerationModelImage(generation);
   const outputUrl = generation.outputUrl;
   const outputBackUrl = generation.outputBackUrl;
   const shownUrl =
     shownView === "back" && outputBackUrl ? outputBackUrl : outputUrl;
+  const postImageUrls = [outputUrl, outputBackUrl].filter(
+    (url): url is string => Boolean(url),
+  );
 
   return (
     <LibraryDetailFrame
@@ -87,8 +95,10 @@ export function OnModelDetailContent({
     >
       <LibraryDetailHeading
         eyebrow={ON_MODEL_LAB_LABEL}
-        title={ON_MODEL_LAB_LABEL}
+        title={title}
         createdAt={createdAt}
+        projectId={generation.projectId}
+        onTitleChange={setTitle}
       />
       <div className="space-y-4">
         {modelName ? (
@@ -128,6 +138,7 @@ export function OnModelDetailContent({
               )
             : ""
         }
+        postImageUrls={postImageUrls}
         isDeleting={deleteOnModelGeneration.isPending}
         isDeleteError={deleteOnModelGeneration.isError}
         onCancelDelete={() => deleteOnModelGeneration.reset()}

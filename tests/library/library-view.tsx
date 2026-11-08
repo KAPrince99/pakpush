@@ -57,8 +57,28 @@ describe("library view states", () => {
     useLibraryItemsMock.mockReturnValue({
       data: undefined,
       isListLoading: true,
+      isBrowseLoading: true,
       isError: false,
       isSuccess: false,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useLibraryItems>);
+
+    const { container } = renderWithQuery(<LibraryView />);
+
+    expect(screen.queryByText("No generations yet")).not.toBeInTheDocument();
+    expect(container.querySelector(".animate-pulse")).toBeTruthy();
+  });
+
+  it("shows the box skeleton while a tab or search fetch is in flight", () => {
+    useLibraryItemsMock.mockReturnValue({
+      data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
+      isListLoading: false,
+      isBrowseLoading: true,
+      isError: false,
+      isSuccess: true,
       refetch: vi.fn(),
       fetchNextPage: vi.fn(),
       hasNextPage: false,
@@ -75,6 +95,7 @@ describe("library view states", () => {
     useLibraryItemsMock.mockReturnValue({
       data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
       isListLoading: false,
+      isBrowseLoading: false,
       isError: false,
       isSuccess: true,
       refetch: vi.fn(),
@@ -108,6 +129,7 @@ describe("library view states", () => {
     useLibraryItemsMock.mockReturnValue({
       data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
       isListLoading: false,
+      isBrowseLoading: false,
       isError: false,
       isSuccess: true,
       refetch: vi.fn(),
@@ -126,6 +148,7 @@ describe("library view states", () => {
     useLibraryItemsMock.mockReturnValue({
       data: undefined,
       isListLoading: false,
+      isBrowseLoading: false,
       isError: true,
       isSuccess: false,
       refetch,
@@ -144,6 +167,7 @@ describe("library view states", () => {
     useLibraryItemsMock.mockReturnValue({
       data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
       isListLoading: false,
+      isBrowseLoading: false,
       isError: false,
       isSuccess: true,
       refetch: vi.fn(),

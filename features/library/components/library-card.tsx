@@ -12,6 +12,7 @@ type LibraryCardProps = {
   selectionActive: boolean;
   onToggleSelect: () => void;
   eager?: boolean;
+  highPriority?: boolean;
   className?: string;
 };
 
@@ -42,6 +43,7 @@ export function LibraryCard({
   selectionActive,
   onToggleSelect,
   eager = false,
+  highPriority = false,
   className,
 }: LibraryCardProps) {
   const copy = getLibraryCardCopy(item);
@@ -54,6 +56,7 @@ export function LibraryCard({
           src={item.outputUrl}
           alt={copy.imageAlt}
           eager={eager}
+          highPriority={highPriority}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
         {selectionActive ? (
