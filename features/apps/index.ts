@@ -1,4 +1,5 @@
 export { AppsPage } from "@/features/apps/components/apps-page";
+export { AppsSkeleton } from "@/features/apps/components/apps-skeleton";
 export {
   APPS_CATALOG,
   CAREER_APPS,
