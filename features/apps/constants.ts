@@ -177,14 +177,22 @@ export const CAREER_APPS = APPS_CATALOG.filter(
   (app) => app.category === "career" && app.listed,
 );
 
+/** Shared Apps + Library header tabs (showcase section / project tool). */
 export const TOOL_TABS = [
-  { id: "all", label: "All Tools" },
-  { id: "image", label: "Image Tools" },
-  { id: "video", label: "Video Tools" },
+  { id: "all", label: "All" },
+  { id: "flat-lay", label: FLAT_LAY_LAB_LABEL },
+  { id: "on-model", label: ON_MODEL_LAB_LABEL },
+  { id: "image-reference", label: IMAGE_REFERENCE_LAB_LABEL },
 ] as const;
 
 export type ToolTab = (typeof TOOL_TABS)[number]["id"];
 
 export const TOOL_TAB_SWITCH_MS = 300;
 
-export const TOOL_SEARCH_PARAM = "q";
+export const TOOL_FILTER_PARAM = "tool";
+
+export const DEFAULT_TOOL_TAB: ToolTab = "all";
+
+export function isToolTab(value: string | null): value is ToolTab {
+  return value !== null && TOOL_TABS.some((tab) => tab.id === value);
+}

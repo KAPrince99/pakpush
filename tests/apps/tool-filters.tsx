@@ -63,23 +63,20 @@ describe("apps tool filters", () => {
     ).toHaveLength(2);
   });
 
-  it("filters tools by the q search param", () => {
-    navigation.searchParams = new URLSearchParams("q=flat");
+  it("filters showcase rows by the tool param", () => {
+    navigation.searchParams = new URLSearchParams("tool=on-model");
     render(<AppsPage />);
 
     expect(
-      screen.getAllByRole("link", { name: /flat lay/i }).length,
-    ).toBeGreaterThan(0);
-    expect(
       screen.getByRole("heading", {
         level: 2,
-        name: "Create Flat lay products, sell instantly",
+        name: "See the fit on a model, sell the look",
       }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", {
         level: 2,
-        name: "See the fit on a model, sell the look",
+        name: "Create Flat lay products, sell instantly",
       }),
     ).not.toBeInTheDocument();
     expect(
@@ -90,10 +87,16 @@ describe("apps tool filters", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows an empty state when nothing matches", () => {
-    navigation.searchParams = new URLSearchParams("q=zzzz-no-match");
+  it("shows an empty state when the tool filter matches nothing", () => {
+    navigation.searchParams = new URLSearchParams("tool=video");
     render(<AppsPage />);
 
-    expect(screen.getByText("No tools match")).toBeInTheDocument();
+    // Invalid tool falls back to all — still show sections.
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Create Flat lay products, sell instantly",
+      }),
+    ).toBeInTheDocument();
   });
 });

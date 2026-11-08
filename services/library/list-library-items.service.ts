@@ -164,18 +164,27 @@ async function libraryItemsForProjects(
  */
 export async function listLibraryItemsForUser(
   userId: string,
-  options: { limit?: number; offset?: number },
+  options: {
+    limit?: number;
+    offset?: number;
+    tools?: readonly (typeof PROJECT_TOOLS)[number][];
+    search?: string;
+  },
 ): Promise<LibraryItemsPage> {
-  const { limit, offset } = listLibraryGenerationsSchema.parse(options);
+  const { limit, offset, tools, search } =
+    listLibraryGenerationsSchema.parse(options);
   const collected: LibraryItem[] = [];
   let skipped = 0;
   let projectOffset = 0;
+  const projectTools = tools?.length ? tools : PROJECT_TOOLS;
+  const trimmedSearch = search?.trim() || undefined;
 
   while (collected.length < limit + 1) {
     const projects = await listProjectsForUser(userId, {
       limit: PROJECT_BATCH_SIZE,
       offset: projectOffset,
-      tools: PROJECT_TOOLS,
+      tools: projectTools,
+      search: trimmedSearch,
     });
 
     if (projects.length === 0) {

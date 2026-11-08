@@ -70,24 +70,48 @@ export async function getProjectById(
   return data;
 }
 
+function escapeIlikePattern(value: string) {
+  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
 export async function listProjectsForUser(
   userId: string,
   options: {
     limit: number;
     offset: number;
     tools?: readonly ProjectTool[];
+    search?: string;
+    sortBy?: "updated" | "created";
   },
 ): Promise<Project[]> {
   const tools = options.tools ?? LIBRARY_PROJECT_TOOLS;
+  const sortBy = options.sortBy ?? "updated";
+  const search = options.search?.trim();
   const supabase = createAdminSupabaseClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("projects")
     .select(PROJECT_COLUMNS)
     .eq("user_id", userId)
-    .in("tool", [...tools])
-    .order("updated_at", { ascending: false })
-    .order("created_at", { ascending: false })
-    .range(options.offset, options.offset + options.limit - 1);
+    .in("tool", [...tools]);
+
+  if (search) {
+    query = query.ilike("name", `%${escapeIlikePattern(search)}%`);
+  }
+
+  if (sortBy === "created") {
+    query = query
+      .order("created_at", { ascending: false })
+      .order("updated_at", { ascending: false });
+  } else {
+    query = query
+      .order("updated_at", { ascending: false })
+      .order("created_at", { ascending: false });
+  }
+
+  const { data, error } = await query.range(
+    options.offset,
+    options.offset + options.limit - 1,
+  );
 
   if (error) {
     logServerError(error, "projectService.listProjectsForUser");

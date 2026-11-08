@@ -8,12 +8,15 @@ import { LibraryDeleteDialog } from "@/features/library/components/library-delet
 import { LibraryEmptyState } from "@/features/library/components/library-empty-state";
 import { LibraryErrorState } from "@/features/library/components/library-error-state";
 import { LibraryLoadMoreSentinel } from "@/features/library/components/library-load-more-sentinel";
+import { LibrarySearchInput } from "@/features/library/components/library-search-input";
 import { LibrarySelectionToolbar } from "@/features/library/components/library-selection-toolbar";
 import { LibrarySkeleton } from "@/features/library/components/library-skeleton";
+import { hasActiveLibraryListFilters } from "@/features/library/list-filters";
 import type { LibraryItem, LibraryItemsPage } from "@/features/library/types";
 import { getLibraryItemKey } from "@/features/library/utils";
 import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
+import { useLibraryListFilters } from "@/hooks/library/use-library-list-filters";
 import { libraryKeys } from "@/lib/query/keys";
 
 export function LibraryView({
@@ -22,6 +25,8 @@ export function LibraryView({
   initialPage?: LibraryItemsPage;
 }) {
   const queryClient = useQueryClient();
+  const { filters, searchDraft, changeSearch, clearSearch } =
+    useLibraryListFilters();
   const {
     data,
     isListLoading,
@@ -31,10 +36,11 @@ export function LibraryView({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useLibraryItems(initialPage);
+  } = useLibraryItems(initialPage, filters);
   const deleteLibraryItems = useDeleteLibraryItems();
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const filtersActive = hasActiveLibraryListFilters(filters);
 
   const items = (() => {
     const flattened = data?.pages.flatMap((page) => page.items) ?? [];
@@ -55,6 +61,12 @@ export function LibraryView({
       queryClient.setQueryData(libraryKeys.detail(item.kind, item.id), item);
     }
   }, [items, queryClient]);
+
+  useEffect(() => {
+    setSelectedKeys(new Set());
+    setIsConfirmingDelete(false);
+  }, [filters.tool, filters.q]);
+
   const selectedItems = items.filter((item) =>
     selectedKeys.has(getLibraryItemKey(item)),
   );
@@ -123,15 +135,15 @@ export function LibraryView({
 
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-white">
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-0 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
-            <p className="mt-1 text-sm text-muted">
-              {selectionActive
-                ? `${selectedItems.length} selected`
-                : "Your completed try-ons, portraits, and image references."}
-            </p>
+            {selectionActive ? (
+              <p className="mt-1 text-sm text-muted">
+                {selectedItems.length} selected
+              </p>
+            ) : null}
           </div>
 
           <LibrarySelectionToolbar
@@ -146,12 +158,20 @@ export function LibraryView({
           />
         </div>
 
+        <div className="mb-6">
+          <LibrarySearchInput
+            value={searchDraft}
+            onChange={changeSearch}
+            onClear={clearSearch}
+          />
+        </div>
+
         {isListLoading ? (
           <LibrarySkeleton />
         ) : isError ? (
           <LibraryErrorState onRetry={() => refetch()} />
         ) : isSuccess && items.length === 0 ? (
-          <LibraryEmptyState />
+          <LibraryEmptyState hasActiveFilters={filtersActive} />
         ) : items.length === 0 ? (
           <LibrarySkeleton />
         ) : (

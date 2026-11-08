@@ -1,4 +1,5 @@
 import { ToolSection } from "@/features/apps/components/tool-section";
+import type { ToolTab } from "@/features/apps/constants";
 import { filterShowcaseSections } from "@/features/apps/filter-tools";
 import { APP_SHOWCASE_SECTIONS } from "@/features/apps/showcase";
 import { cn } from "@/lib/utils";
@@ -8,13 +9,13 @@ function noArrival() {
 }
 
 export function ToolResults({
-  query,
+  tab = "all",
   arrivalClassFor = noArrival,
 }: {
-  query: string;
+  tab?: ToolTab;
   arrivalClassFor?: (id: string) => string | undefined;
 }) {
-  const sections = filterShowcaseSections(APP_SHOWCASE_SECTIONS, query);
+  const sections = filterShowcaseSections(APP_SHOWCASE_SECTIONS, tab);
   const hasMatches = sections.length > 0;
 
   return (

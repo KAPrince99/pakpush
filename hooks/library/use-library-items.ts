@@ -3,26 +3,43 @@
 import { useAuth } from "@clerk/nextjs";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { LIBRARY_PAGE_SIZE } from "@/features/library/constants";
+import {
+  DEFAULT_LIBRARY_LIST_FILTERS,
+  libraryListFiltersToQueryInput,
+  libraryListFiltersToQueryKey,
+  type LibraryListFilters,
+} from "@/features/library/list-filters";
 import type { LibraryItemsPage } from "@/features/library/types";
 import { libraryKeys } from "@/lib/query/keys";
 import { listLibraryItemsQuery } from "@/server/queries/library/list-library-items";
 
 export { LIBRARY_PAGE_SIZE };
 
-export function useLibraryItems(initialPage?: LibraryItemsPage) {
+export function useLibraryItems(
+  initialPage?: LibraryItemsPage,
+  filters: LibraryListFilters = DEFAULT_LIBRARY_LIST_FILTERS,
+) {
   const { isLoaded, isSignedIn } = useAuth();
+  const queryInput = libraryListFiltersToQueryInput(filters);
+  const isDefaultFilters =
+    filters.tool === DEFAULT_LIBRARY_LIST_FILTERS.tool &&
+    filters.q === DEFAULT_LIBRARY_LIST_FILTERS.q;
 
   const query = useInfiniteQuery({
-    queryKey: libraryKeys.list(),
+    queryKey: libraryKeys.list(libraryListFiltersToQueryKey(filters)),
     queryFn: ({ pageParam }) =>
       listLibraryItemsQuery({
         limit: LIBRARY_PAGE_SIZE,
         offset: pageParam,
+        tools: [...queryInput.tools],
+        search: queryInput.search,
       }),
     initialPageParam: 0,
-    initialData: initialPage
-      ? { pages: [initialPage], pageParams: [0] }
-      : undefined,
+    // SSR seed only applies to the default browse query.
+    initialData:
+      initialPage && isDefaultFilters
+        ? { pages: [initialPage], pageParams: [0] }
+        : undefined,
     getNextPageParam: (lastPage, allPages) =>
       lastPage.hasMore ? allPages.length * LIBRARY_PAGE_SIZE : undefined,
     enabled: isLoaded && isSignedIn,

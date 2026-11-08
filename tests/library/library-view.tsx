@@ -1,12 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LibraryView } from "@/features/library/components/library-view";
+import { DEFAULT_LIBRARY_LIST_FILTERS } from "@/features/library/list-filters";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
+import { useLibraryListFilters } from "@/hooks/library/use-library-list-filters";
 
 vi.mock("@/hooks/library/use-library-items", () => ({
   useLibraryItems: vi.fn(),
+}));
+
+vi.mock("@/hooks/library/use-library-list-filters", () => ({
+  useLibraryListFilters: vi.fn(),
 }));
 
 vi.mock("@/hooks/library/use-delete-library-items", () => ({
@@ -20,6 +26,7 @@ vi.mock("@/hooks/library/use-delete-library-items", () => ({
 }));
 
 const useLibraryItemsMock = vi.mocked(useLibraryItems);
+const useLibraryListFiltersMock = vi.mocked(useLibraryListFilters);
 
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({
@@ -34,6 +41,16 @@ function renderWithQuery(ui: ReactNode) {
 describe("library view states", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  beforeEach(() => {
+    useLibraryListFiltersMock.mockReturnValue({
+      filters: DEFAULT_LIBRARY_LIST_FILTERS,
+      searchDraft: "",
+      isPending: false,
+      changeSearch: vi.fn(),
+      clearSearch: vi.fn(),
+    });
   });
 
   it("shows a skeleton while the library list is still loading", () => {
@@ -69,10 +86,39 @@ describe("library view states", () => {
     renderWithQuery(<LibraryView />);
 
     expect(screen.getByText("No generations yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Completed Flat Lay, On-Model, and Image Reference projects will appear here/i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /go to apps/i })).toHaveAttribute(
       "href",
       "/apps",
     );
+  });
+
+  it("shows filtered empty copy when browse filters are active", () => {
+    useLibraryListFiltersMock.mockReturnValue({
+      filters: { ...DEFAULT_LIBRARY_LIST_FILTERS, tool: "flat-lay" },
+      searchDraft: "",
+      isPending: false,
+      changeSearch: vi.fn(),
+      clearSearch: vi.fn(),
+    });
+    useLibraryItemsMock.mockReturnValue({
+      data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
+      isListLoading: false,
+      isError: false,
+      isSuccess: true,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useLibraryItems>);
+
+    renderWithQuery(<LibraryView />);
+
+    expect(screen.getByText("No matching projects")).toBeInTheDocument();
   });
 
   it("shows the error state when the library list fails", () => {
@@ -92,5 +138,23 @@ describe("library view states", () => {
 
     expect(screen.getByText(/couldn't load your library/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
+  });
+
+  it("renders project search without in-page tool tabs", () => {
+    useLibraryItemsMock.mockReturnValue({
+      data: { pages: [{ items: [], hasMore: false }], pageParams: [0] },
+      isListLoading: false,
+      isError: false,
+      isSuccess: true,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useLibraryItems>);
+
+    renderWithQuery(<LibraryView />);
+
+    expect(screen.getByLabelText(/search projects/i)).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });
 });

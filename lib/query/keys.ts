@@ -55,9 +55,17 @@ export const flatLayGenerationKeys = {
     [...flatLayGenerationKeys.all, "batch", batchId] as const,
 };
 
+export type LibraryListQueryKeyFilters = {
+  tool: string;
+  q: string;
+};
+
 export const libraryKeys = {
   all: ["library"] as const,
-  list: () => [...libraryKeys.all, "list"] as const,
+  list: (filters?: LibraryListQueryKeyFilters) =>
+    filters
+      ? ([...libraryKeys.all, "list", filters] as const)
+      : ([...libraryKeys.all, "list"] as const),
   detail: (kind: string, id: string) =>
     [...libraryKeys.all, "detail", kind, id] as const,
 };

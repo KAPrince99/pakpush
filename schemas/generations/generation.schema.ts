@@ -2,6 +2,7 @@ import { z } from "zod";
 import { clothingUploadSchema } from "@/schemas/clothing/clothing-upload.schema";
 import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
 import { productUploadSchema } from "@/schemas/products/product-upload.schema";
+import { PROJECT_TOOLS } from "@/schemas/projects/project.schema";
 import { GENERATION_STATUSES } from "@/features/generations/constants";
 
 export const generationIdSchema = z.string().uuid();
@@ -44,6 +45,8 @@ export const listGenerationsSchema = z.object({
 export const listLibraryGenerationsSchema = z.object({
   limit: z.number().int().min(1).max(50).default(12),
   offset: z.number().int().min(0).default(0),
+  tools: z.array(z.enum(PROJECT_TOOLS)).optional(),
+  search: z.string().trim().max(80).optional(),
 });
 
 export type CreateGenerationInput = z.infer<typeof createGenerationSchema>;

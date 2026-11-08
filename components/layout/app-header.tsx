@@ -2,13 +2,18 @@ import { UserButton } from "@clerk/nextjs";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ShellToolTabs } from "@/components/layout/shell-tool-tabs";
 import { StudioHeaderNav } from "@/components/layout/studio-header-nav";
-import { ToolSearchInput } from "@/features/apps/components/tool-search-input";
-import { ToolSearchInputFallback } from "@/features/apps/components/tool-search-input-fallback";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 
 export type AppHeaderVariant = "search" | "studio";
+
+function ShellToolTabsFallback() {
+  return (
+    <div className="mx-auto h-10 min-w-0 w-full max-w-2xl flex-1 border border-foreground/25 bg-surface" />
+  );
+}
 
 export function AppHeader({
   variant = "search",
@@ -40,8 +45,8 @@ export function AppHeader({
             {variant === "studio" ? (
               <StudioHeaderNav />
             ) : (
-              <Suspense fallback={<ToolSearchInputFallback />}>
-                <ToolSearchInput />
+              <Suspense fallback={<ShellToolTabsFallback />}>
+                <ShellToolTabs />
               </Suspense>
             )}
 
