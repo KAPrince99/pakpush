@@ -7,6 +7,7 @@ import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
 import { LibraryDetailActions } from "@/features/library/components/detail/library-detail-actions";
 import { LibraryGarmentAssets } from "@/features/library/components/detail/library-garment-assets";
+import { LibraryProjectGallery } from "@/features/library/components/detail/library-project-gallery";
 import {
   LibraryDetailFrame,
   LibraryDetailHeading,
@@ -48,6 +49,7 @@ export function OnModelDetailContent({
   );
 
   return (
+    <>
     <LibraryDetailFrame
       aspectClassName="aspect-square"
       image={shownUrl}
@@ -151,5 +153,11 @@ export function OnModelDetailContent({
         }}
       />
     </LibraryDetailFrame>
+    <LibraryProjectGallery
+      kind="on-model"
+      projectId={generation.projectId}
+      activeGenerationId={generation.id}
+    />
+    </>
   );
 }

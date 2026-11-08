@@ -18,10 +18,14 @@ import {
   type LibraryListFilters,
 } from "@/features/library/list-filters";
 import type { LibraryItem, LibraryItemsPage } from "@/features/library/types";
-import { getLibraryItemKey } from "@/features/library/utils";
+import {
+  getLibraryDownloadFiles,
+  getLibraryItemKey,
+} from "@/features/library/utils";
 import { useDeleteLibraryItems } from "@/hooks/library/use-delete-library-items";
 import { useLibraryItems } from "@/hooks/library/use-library-items";
 import { useLibraryListFilters } from "@/hooks/library/use-library-list-filters";
+import { useDownloadImage } from "@/hooks/use-download-image";
 import { libraryKeys } from "@/lib/query/keys";
 
 export function LibraryView({
@@ -45,8 +49,14 @@ export function LibraryView({
     isFetchingNextPage,
   } = useLibraryItems(initialPage, filters, initialFilters);
   const deleteLibraryItems = useDeleteLibraryItems();
+  const {
+    downloadMany,
+    isDownloading,
+    error: downloadError,
+  } = useDownloadImage();
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isSelectingAll, setIsSelectingAll] = useState(false);
   const filtersActive = hasActiveLibraryListFilters(filters);
 
   const items = (() => {
@@ -72,14 +82,17 @@ export function LibraryView({
   useEffect(() => {
     setSelectedKeys(new Set());
     setIsConfirmingDelete(false);
+    setIsSelectingAll(false);
   }, [filters.tool, filters.q]);
 
   const selectedItems = items.filter((item) =>
     selectedKeys.has(getLibraryItemKey(item)),
   );
   const selectionActive = selectedItems.length > 0;
-  const allVisibleSelected =
-    items.length > 0 && selectedItems.length === items.length;
+  const allMatchingSelected =
+    items.length > 0 &&
+    selectedItems.length === items.length &&
+    !hasNextPage;
 
   function toggleSelect(item: LibraryItem) {
     const key = getLibraryItemKey(item);
@@ -100,16 +113,49 @@ export function LibraryView({
   function clearSelection() {
     setSelectedKeys(new Set());
     setIsConfirmingDelete(false);
+    setIsSelectingAll(false);
     deleteLibraryItems.reset();
   }
 
-  function toggleSelectAll() {
-    if (allVisibleSelected) {
+  async function toggleSelectAll() {
+    if (allMatchingSelected) {
       clearSelection();
       return;
     }
 
-    setSelectedKeys(new Set(items.map(getLibraryItemKey)));
+    setIsSelectingAll(true);
+    try {
+      let latest = data;
+      let more = Boolean(hasNextPage);
+
+      while (more) {
+        const result = await fetchNextPage();
+        if (result.isError) {
+          break;
+        }
+        latest = result.data ?? latest;
+        const pages = latest?.pages ?? [];
+        const last = pages[pages.length - 1];
+        more = Boolean(last?.hasMore);
+      }
+
+      const allItems = latest?.pages.flatMap((page) => page.items) ?? items;
+      const keys = new Set<string>();
+      for (const item of allItems) {
+        keys.add(getLibraryItemKey(item));
+      }
+      setSelectedKeys(keys);
+    } finally {
+      setIsSelectingAll(false);
+    }
+  }
+
+  function handleBulkDownload() {
+    const files = selectedItems.flatMap(getLibraryDownloadFiles);
+    if (files.length === 0) {
+      return;
+    }
+    void downloadMany(files);
   }
 
   function handleConfirmDelete() {
@@ -155,9 +201,15 @@ export function LibraryView({
 
           <LibrarySelectionToolbar
             selectedCount={selectedItems.length}
-            allVisibleSelected={allVisibleSelected}
-            onToggleSelectAll={toggleSelectAll}
+            allVisibleSelected={allMatchingSelected}
+            isSelectingAll={isSelectingAll}
+            isDownloading={isDownloading}
+            downloadError={downloadError}
+            onToggleSelectAll={() => {
+              void toggleSelectAll();
+            }}
             onClear={clearSelection}
+            onDownload={handleBulkDownload}
             onDelete={() => {
               deleteLibraryItems.reset();
               setIsConfirmingDelete(true);

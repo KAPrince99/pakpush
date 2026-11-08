@@ -166,6 +166,14 @@ vi.mock("@/hooks/projects/use-update-project-name", () => ({
   }),
 }));
 
+vi.mock("@/hooks/library/use-library-project-generations", () => ({
+  useLibraryProjectGenerations: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
 vi.mock("@/hooks/user-models/use-add-user-model-from-generation", () => ({
   useAddUserModelFromGeneration: () => ({
     mutate: vi.fn(),

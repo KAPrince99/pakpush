@@ -39,5 +39,33 @@ export function useDownloadImage() {
     }
   }
 
-  return { download, isDownloading, error };
+  async function downloadMany(
+    files: readonly { url: string; filename: string }[],
+  ) {
+    setError(null);
+    setIsDownloading(true);
+
+    let failed = 0;
+    try {
+      for (const file of files) {
+        try {
+          await triggerDownload(file.url, file.filename);
+        } catch {
+          failed += 1;
+        }
+      }
+
+      if (failed > 0) {
+        setError(
+          failed === files.length
+            ? "Unable to download the selected images."
+            : `Downloaded some images, but ${failed} could not be saved.`,
+        );
+      }
+    } finally {
+      setIsDownloading(false);
+    }
+  }
+
+  return { download, downloadMany, isDownloading, error };
 }

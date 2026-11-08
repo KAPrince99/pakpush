@@ -6,6 +6,7 @@ import { APP_ROUTES } from "@/features/auth/constants";
 import { FLAT_LAY_LAB_LABEL } from "@/features/flat-lay/constants";
 import { LibraryDetailActions } from "@/features/library/components/detail/library-detail-actions";
 import { LibraryProductAssets } from "@/features/library/components/detail/library-product-assets";
+import { LibraryProjectGallery } from "@/features/library/components/detail/library-project-gallery";
 import {
   LibraryDetailFrame,
   LibraryDetailHeading,
@@ -88,83 +89,90 @@ export function FlatLayDetailContent({
   const productUrls = productUrlsFromSiblings(generation, siblings);
 
   return (
-    <LibraryDetailFrame
-      aspectClassName="aspect-[4/5]"
-      image={outputUrl}
-      imageAlt="Generated product photo"
-      imageOverlay={
-        showSiblingPicker ? (
-          <div
-            role="radiogroup"
-            aria-label="Packshot to view"
-            className="absolute bottom-4 left-1/2 flex max-w-[90%] -translate-x-1/2 gap-2 overflow-x-auto"
-          >
-            {siblings.map((sibling, index) => {
-              const selected = selectedSibling.id === sibling.id;
+    <>
+      <LibraryDetailFrame
+        aspectClassName="aspect-[4/5]"
+        image={outputUrl}
+        imageAlt="Generated product photo"
+        imageOverlay={
+          showSiblingPicker ? (
+            <div
+              role="radiogroup"
+              aria-label="Packshot to view"
+              className="absolute bottom-4 left-1/2 flex max-w-[90%] -translate-x-1/2 gap-2 overflow-x-auto"
+            >
+              {siblings.map((sibling, index) => {
+                const selected = selectedSibling.id === sibling.id;
 
-              return (
-                <button
-                  key={sibling.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={!sibling.outputUrl}
-                  onClick={() => setSelectedSiblingId(sibling.id)}
-                  className={cn(
-                    "h-9 shrink-0 cursor-pointer border px-3 text-sm font-medium",
-                    selected
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-surface text-foreground hover:bg-hover",
-                    !sibling.outputUrl && "cursor-not-allowed opacity-50",
-                  )}
-                >
-                  {index + 1}
-                </button>
-              );
-            })}
-          </div>
-        ) : null
-      }
-    >
-      <LibraryDetailHeading
-        eyebrow={FLAT_LAY_LAB_LABEL}
-        title={title}
-        createdAt={createdAt}
-        projectId={generation.projectId}
-        onTitleChange={setTitle}
-      />
-      <div className="space-y-4">
-        <LibraryProductAssets productImageUrls={productUrls} />
-      </div>
-      <LibraryDetailActions
-        open={{
-          label: `Open ${FLAT_LAY_LAB_LABEL}`,
-          onOpen: () => {
-            void openFlatLay(generation);
-          },
-          isPreparing,
-          error,
-        }}
-        downloadUrl={outputUrl}
-        downloadFilename={
-          outputUrl ? buildDownloadFilename("flat-lay", outputUrl) : ""
+                return (
+                  <button
+                    key={sibling.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={!sibling.outputUrl}
+                    onClick={() => setSelectedSiblingId(sibling.id)}
+                    className={cn(
+                      "h-9 shrink-0 cursor-pointer border px-3 text-sm font-medium",
+                      selected
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border bg-surface text-foreground hover:bg-hover",
+                      !sibling.outputUrl && "cursor-not-allowed opacity-50",
+                    )}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null
         }
-        postImageUrls={
-          siblings
-            .map((sibling) => sibling.outputUrl)
-            .filter((url): url is string => Boolean(url))
-        }
-        isDeleting={deleteFlatLayGeneration.isPending}
-        isDeleteError={deleteFlatLayGeneration.isError}
-        onCancelDelete={() => deleteFlatLayGeneration.reset()}
-        onConfirmDelete={() => {
-          deleteFlatLayGeneration.mutate(generation.id, {
-            onSuccess: () => {
-              router.push(APP_ROUTES.library);
+      >
+        <LibraryDetailHeading
+          eyebrow={FLAT_LAY_LAB_LABEL}
+          title={title}
+          createdAt={createdAt}
+          projectId={generation.projectId}
+          onTitleChange={setTitle}
+        />
+        <div className="space-y-4">
+          <LibraryProductAssets productImageUrls={productUrls} />
+        </div>
+        <LibraryDetailActions
+          open={{
+            label: `Open ${FLAT_LAY_LAB_LABEL}`,
+            onOpen: () => {
+              void openFlatLay(generation);
             },
-          });
-        }}
+            isPreparing,
+            error,
+          }}
+          downloadUrl={outputUrl}
+          downloadFilename={
+            outputUrl ? buildDownloadFilename("flat-lay", outputUrl) : ""
+          }
+          postImageUrls={
+            siblings
+              .map((sibling) => sibling.outputUrl)
+              .filter((url): url is string => Boolean(url))
+          }
+          isDeleting={deleteFlatLayGeneration.isPending}
+          isDeleteError={deleteFlatLayGeneration.isError}
+          onCancelDelete={() => deleteFlatLayGeneration.reset()}
+          onConfirmDelete={() => {
+            deleteFlatLayGeneration.mutate(generation.id, {
+              onSuccess: () => {
+                router.push(APP_ROUTES.library);
+              },
+            });
+          }}
+        />
+      </LibraryDetailFrame>
+      <LibraryProjectGallery
+        kind="flat-lay"
+        projectId={generation.projectId}
+        activeGenerationId={generation.id}
       />
-    </LibraryDetailFrame>
+    </>
   );
 }

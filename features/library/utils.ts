@@ -201,3 +201,28 @@ export function buildDownloadFilename(label: string, url: string): string {
 
   return `pakpush-${slug}.${extension}`;
 }
+
+export function getLibraryDownloadFiles(
+  item: LibraryItem,
+): { url: string; filename: string }[] {
+  const files: { url: string; filename: string }[] = [];
+
+  if (item.outputUrl) {
+    files.push({
+      url: item.outputUrl,
+      filename: buildDownloadFilename(item.kind, item.outputUrl),
+    });
+  }
+
+  if (item.kind === "on-model" && item.generation.outputBackUrl) {
+    files.push({
+      url: item.generation.outputBackUrl,
+      filename: buildDownloadFilename(
+        "on-model-back",
+        item.generation.outputBackUrl,
+      ),
+    });
+  }
+
+  return files;
+}

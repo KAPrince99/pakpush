@@ -68,6 +68,8 @@ export const libraryKeys = {
       : ([...libraryKeys.all, "list"] as const),
   detail: (kind: string, id: string) =>
     [...libraryKeys.all, "detail", kind, id] as const,
+  projectGenerations: (kind: string, projectId: string) =>
+    [...libraryKeys.all, "project-generations", kind, projectId] as const,
 };
 
 export const userModelKeys = {

@@ -7,6 +7,7 @@ import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants"
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
 import { LibraryDetailActions } from "@/features/library/components/detail/library-detail-actions";
 import { LibraryGarmentAssets } from "@/features/library/components/detail/library-garment-assets";
+import { LibraryProjectGallery } from "@/features/library/components/detail/library-project-gallery";
 import {
   LibraryDetailFrame,
   LibraryDetailHeading,
@@ -40,65 +41,72 @@ export function ImageReferenceDetailContent({
   const outputUrl = generation.outputUrl;
 
   return (
-    <LibraryDetailFrame image={outputUrl} imageAlt="Generated image reference">
-      <LibraryDetailHeading
-        eyebrow={IMAGE_REFERENCE_LAB_LABEL}
-        title={title}
-        createdAt={createdAt}
-        projectId={generation.projectId}
-        onTitleChange={setTitle}
-      />
-      <div className="space-y-4">
-        <LibraryAssetRow
-          src={generation.referenceImageUrl}
-          label="Photo"
-          name="Reference photo"
+    <>
+      <LibraryDetailFrame image={outputUrl} imageAlt="Generated image reference">
+        <LibraryDetailHeading
+          eyebrow={IMAGE_REFERENCE_LAB_LABEL}
+          title={title}
+          createdAt={createdAt}
+          projectId={generation.projectId}
+          onTitleChange={setTitle}
         />
-        {modelName ? (
+        <div className="space-y-4">
           <LibraryAssetRow
-            src={modelImage}
-            label="Model"
-            name={modelName}
-            detail={
-              generation.modelSource === "upload"
-                ? "Uploaded model"
-                : "Preset model"
-            }
+            src={generation.referenceImageUrl}
+            label="Photo"
+            name="Reference photo"
           />
-        ) : null}
-        <LibraryGarmentAssets
-          topFrontUrl={generation.topFrontUrl}
-          topBackUrl={generation.topBackUrl}
-          bottomFrontUrl={generation.bottomFrontUrl}
-          bottomBackUrl={generation.bottomBackUrl}
-        />
-      </div>
-      <LibraryDetailActions
-        open={{
-          label: `Open ${IMAGE_REFERENCE_LAB_LABEL}`,
-          onOpen: () => {
-            void openImageReference(generation);
-          },
-          isPreparing,
-          error,
-        }}
-        downloadUrl={outputUrl}
-        downloadFilename={
-          outputUrl ? buildDownloadFilename("image-reference", outputUrl) : ""
-        }
-        postImageUrls={outputUrl ? [outputUrl] : []}
-        isDeleting={deleteImageReferenceGeneration.isPending}
-        isDeleteError={deleteImageReferenceGeneration.isError}
-        onCancelDelete={() => deleteImageReferenceGeneration.reset()}
-        onConfirmDelete={() => {
-          deleteImageReferenceGeneration.mutate(generation.id, {
-            onSuccess: () => {
-              router.push(APP_ROUTES.library);
+          {modelName ? (
+            <LibraryAssetRow
+              src={modelImage}
+              label="Model"
+              name={modelName}
+              detail={
+                generation.modelSource === "upload"
+                  ? "Uploaded model"
+                  : "Preset model"
+              }
+            />
+          ) : null}
+          <LibraryGarmentAssets
+            topFrontUrl={generation.topFrontUrl}
+            topBackUrl={generation.topBackUrl}
+            bottomFrontUrl={generation.bottomFrontUrl}
+            bottomBackUrl={generation.bottomBackUrl}
+          />
+        </div>
+        <LibraryDetailActions
+          open={{
+            label: `Open ${IMAGE_REFERENCE_LAB_LABEL}`,
+            onOpen: () => {
+              void openImageReference(generation);
             },
-          });
-        }}
+            isPreparing,
+            error,
+          }}
+          downloadUrl={outputUrl}
+          downloadFilename={
+            outputUrl ? buildDownloadFilename("image-reference", outputUrl) : ""
+          }
+          postImageUrls={outputUrl ? [outputUrl] : []}
+          isDeleting={deleteImageReferenceGeneration.isPending}
+          isDeleteError={deleteImageReferenceGeneration.isError}
+          onCancelDelete={() => deleteImageReferenceGeneration.reset()}
+          onConfirmDelete={() => {
+            deleteImageReferenceGeneration.mutate(generation.id, {
+              onSuccess: () => {
+                router.push(APP_ROUTES.library);
+              },
+            });
+          }}
+        />
+      </LibraryDetailFrame>
+      <LibraryProjectGallery
+        kind="image-reference"
+        projectId={generation.projectId}
+        activeGenerationId={generation.id}
       />
-    </LibraryDetailFrame>
+    </>
   );
 }
 
