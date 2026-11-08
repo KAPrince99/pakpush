@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
       // Model gen can send up to 4 × 10MB identity photos; reference up to 2.
       bodySizeLimit: "45mb",
     },
+    // Next 15+ defaults dynamic client cache to 0s, so every revisit refetches
+    // RSC and flashes loading.tsx. Keep recently visited pages warm.
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
   },
   images: {
     remotePatterns: [
