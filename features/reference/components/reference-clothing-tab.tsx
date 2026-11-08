@@ -3,6 +3,7 @@
 import { ClothingTopConfirm } from "@/features/studio/components/clothing-top-confirm";
 import { ReferenceClothingUploadZone } from "@/features/reference/components/reference-clothing-upload-zone";
 import { ReferenceSelectionBar } from "@/features/reference/components/reference-selection-bar";
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { useReferenceStore } from "@/features/reference/store/reference-store";
 
@@ -33,11 +34,12 @@ export function ReferenceClothingTab() {
 
         {uploadedClothing ? (
           <div className="relative aspect-[3/4] w-full max-w-[220px] overflow-hidden rounded-xl bg-hover">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
               src={uploadedClothing.previewUrl}
               alt={uploadedClothing.fileName}
-              className="h-full w-full object-contain p-2"
+              fill
+              sizes="220px"
+              className="object-contain p-2"
             />
           </div>
         ) : null}

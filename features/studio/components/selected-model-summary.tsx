@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 import { Button } from "@/components/ui/button";
@@ -21,22 +21,13 @@ export function SelectedModelSummary() {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border bg-hover p-3">
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface">
-        {isUpload ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={activeModel.imageUrl}
-            alt={activeModel.name}
-            className="h-full w-full object-contain p-1"
-          />
-        ) : (
-          <Image
-            src={activeModel.imageUrl}
-            alt={activeModel.name}
-            fill
-            sizes="56px"
-            className="object-contain p-1"
-          />
-        )}
+        <AppImage
+          src={activeModel.imageUrl}
+          alt={activeModel.name}
+          fill
+          sizes="56px"
+          className="object-contain p-1"
+        />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">

@@ -2,10 +2,51 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type PreviewStatus = "loading" | "loaded" | "error";
+
+function CarouselSlideImage({
+  url,
+  alt,
+  status,
+  setStatus,
+}: {
+  url: string;
+  alt: string;
+  status: PreviewStatus;
+  setStatus: (url: string, status: PreviewStatus) => void;
+}) {
+  useEffect(() => {
+    const probe = new window.Image();
+    const onLoad = () => setStatus(url, "loaded");
+    const onError = () => setStatus(url, "error");
+    probe.addEventListener("load", onLoad);
+    probe.addEventListener("error", onError);
+    probe.src = url;
+    if (probe.complete && probe.naturalWidth > 0) {
+      onLoad();
+    }
+    return () => {
+      probe.removeEventListener("load", onLoad);
+      probe.removeEventListener("error", onError);
+    };
+  }, [url, setStatus]);
+
+  return (
+    <AppImage
+      src={url}
+      alt={alt}
+      className={cn(
+        "max-h-[32rem] w-full object-contain",
+        status === "loaded" ? "opacity-100" : "opacity-0",
+      )}
+      onError={() => setStatus(url, "error")}
+    />
+  );
+}
 
 function slideAlt(count: number, index: number) {
   if (count === 1) {
@@ -123,21 +164,11 @@ export const BufferPostPreview = memo(function BufferPostPreview({
                       key={url}
                       className="flex w-full min-w-full shrink-0 items-center justify-center p-3"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={url}
+                      <CarouselSlideImage
+                        url={url}
                         alt={slideAlt(count, slideIndex)}
-                        className={cn(
-                          "max-h-[32rem] w-full object-contain",
-                          status === "loaded" ? "opacity-100" : "opacity-0",
-                        )}
-                        onLoad={() => setStatus(url, "loaded")}
-                        onError={() => setStatus(url, "error")}
-                        ref={(img) => {
-                          if (img?.complete && img.naturalWidth > 0) {
-                            setStatus(url, "loaded");
-                          }
-                        }}
+                        status={status}
+                        setStatus={setStatus}
                       />
                     </div>
                   );

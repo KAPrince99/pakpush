@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AppImage } from "@/components/ui/app-image";
 import { BufferServiceIcon } from "@/features/buffer/components/buffer-service-icon";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export function BufferChannelAvatar({
   const badgeSize = size === "md" ? "size-4" : "size-3.5";
   const iconSize = size === "md" ? "size-3.5" : "size-3";
   const textSize = size === "md" ? "text-xs" : "text-[0.625rem]";
+  const pixelSize = size === "md" ? 40 : 28;
 
   return (
     <span
@@ -41,12 +43,12 @@ export function BufferChannelAvatar({
       aria-hidden
     >
       {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Buffer CDN avatars; sizes vary
-        <img
+        <AppImage
           src={avatarUrl!}
           alt=""
-          style={{ borderRadius: 9999 }}
-          className={cn("object-cover", avatarSize)}
+          width={pixelSize}
+          height={pixelSize}
+          className={cn("rounded-full object-cover", avatarSize)}
           onError={() => setImageFailed(true)}
         />
       ) : (

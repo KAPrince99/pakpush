@@ -12,6 +12,7 @@ type LibraryCardProps = {
   selectionActive: boolean;
   onToggleSelect: () => void;
   eager?: boolean;
+  className?: string;
 };
 
 function CheckIcon() {
@@ -41,6 +42,7 @@ export function LibraryCard({
   selectionActive,
   onToggleSelect,
   eager = false,
+  className,
 }: LibraryCardProps) {
   const copy = getLibraryCardCopy(item);
   const href = `${APP_ROUTES.library}/${item.kind}/${item.id}`;
@@ -81,6 +83,7 @@ export function LibraryCard({
         selected
           ? "border-accent ring-2 ring-accent"
           : "border-border hover:border-foreground/25 hover:shadow-md",
+        className,
       )}
     >
       {selectionActive ? (

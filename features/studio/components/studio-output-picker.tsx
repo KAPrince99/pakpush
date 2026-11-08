@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { Check } from "lucide-react";
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { useStudioPublishImages } from "@/hooks/studio/use-studio-publish-images";
 import type { StudioPublishImage } from "@/lib/buffer/studio-publish-images";
@@ -168,13 +169,12 @@ export function StudioOutputPicker({
                 onClick={() => handleItemClick(item)}
               >
                 <div className="relative aspect-square bg-hover">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <AppImage
                     src={item.imageUrl}
                     alt={item.label}
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 h-full w-full object-contain p-1.5 transition-transform group-hover:scale-[1.02]"
+                    fill
+                    sizes="(max-width: 640px) 50vw, 160px"
+                    className="object-contain p-1.5 transition-transform group-hover:scale-[1.02]"
                   />
                   {selectionMode === "multiple" && isSelected ? (
                     <span className="absolute top-2 right-2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background">

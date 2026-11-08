@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { getActiveProduct } from "@/features/products/get-active-product";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 import { Button } from "@/components/ui/button";
@@ -41,22 +41,13 @@ export function SelectedProductPanel() {
         {product ? (
           <div className="space-y-4">
             <div className="relative mx-auto aspect-[4/3] w-full max-w-[220px] overflow-hidden rounded-xl bg-hover">
-              {isUpload ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={product.imageUrl}
-                  alt={product.name}
-                  className="h-full w-full object-contain p-4"
-                />
-              ) : (
-                <Image
-                  src={product.imageUrl}
-                  alt={product.name}
-                  fill
-                  sizes="220px"
-                  className="object-contain p-4"
-                />
-              )}
+              <AppImage
+                src={product.imageUrl}
+                alt={product.name}
+                fill
+                sizes="220px"
+                className="object-contain p-4"
+              />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">

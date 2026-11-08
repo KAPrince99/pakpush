@@ -78,7 +78,8 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
               <StudioImage
                 src={photo.previewUrl}
                 alt={photo.fileName}
-                className="h-full w-full object-contain"
+                sizes="240px"
+                className="object-contain"
               />
             </div>
             <p className="truncate text-xs text-foreground">{photo.fileName}</p>

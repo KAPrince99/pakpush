@@ -4,6 +4,7 @@ import { ClothingTopConfirm } from "@/features/studio/components/clothing-top-co
 import { ClothingUploadZone } from "@/features/studio/components/clothing-upload-zone";
 import { StudioSelectionBar } from "@/features/studio/components/studio-selection-bar";
 import { CLOTHING_STEP_DESCRIPTION } from "@/features/studio/clothing-guardrails";
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 
@@ -32,11 +33,12 @@ export function StudioClothingTab() {
 
         {uploadedClothing ? (
           <div className="relative aspect-[3/4] w-full max-w-[220px] overflow-hidden rounded-xl bg-hover">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
               src={uploadedClothing.previewUrl}
               alt={uploadedClothing.fileName}
-              className="h-full w-full object-contain p-2"
+              fill
+              sizes="220px"
+              className="object-contain p-2"
             />
           </div>
         ) : null}

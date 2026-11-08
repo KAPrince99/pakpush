@@ -10,6 +10,7 @@ import {
 import { ClothingTopConfirm } from "@/features/studio/components/clothing-top-confirm";
 import { ClothingUploadZone } from "@/features/studio/components/clothing-upload-zone";
 import { CLOTHING_STEP_DESCRIPTION } from "@/features/studio/clothing-guardrails";
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { useStudioStore } from "@/features/studio/store/studio-store";
 
@@ -31,11 +32,12 @@ export function ClothingStepPanel() {
       <CardContent className="space-y-4">
         {uploadedClothing ? (
           <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-hover">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
               src={uploadedClothing.previewUrl}
               alt={uploadedClothing.fileName}
-              className="h-full w-full object-contain p-1"
+              fill
+              sizes="180px"
+              className="object-contain p-1"
             />
           </div>
         ) : null}

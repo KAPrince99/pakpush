@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import {
   Card,
   CardContent,
@@ -58,11 +59,12 @@ export function ReferenceGenerateTab() {
                 </CardHeader>
                 <CardContent>
                   <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-hover">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <AppImage
                       src={reference.previewUrl}
                       alt={reference.fileName}
-                      className="h-full w-full object-contain p-1"
+                      fill
+                      sizes="180px"
+                      className="object-contain p-1"
                     />
                   </div>
                   <p className="mt-3 truncate text-center text-xs text-muted">

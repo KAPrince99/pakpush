@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { ModelGenerationChangePrompt } from "@/features/model-generation/components/model-generation-change-prompt";
 import { ModelGenerationUploadZone } from "@/features/model-generation/components/model-generation-upload-zone";
@@ -81,13 +82,14 @@ export function ModelGenerationWorkspace() {
               {sources.map((source, index) => (
                 <div
                   key={`${source.fileName}-${index}`}
-                  className="relative overflow-hidden rounded-lg border border-border bg-surface"
+                  className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-border bg-surface"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <AppImage
                     src={source.previewUrl}
                     alt={source.fileName}
-                    className="aspect-[3/4] h-full w-full object-contain p-2"
+                    fill
+                    sizes="(max-width: 640px) 50vw, 240px"
+                    className="object-contain p-2"
                   />
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-8">
                     <p className="truncate text-xs text-white">
@@ -209,11 +211,12 @@ export function ModelGenerationWorkspace() {
         ) : showResult && activeGeneration.output_url ? (
           <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface">
             <div className="relative min-h-[320px] flex-1 bg-hover">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <AppImage
                 src={activeGeneration.output_url}
                 alt="Generated studio model portrait"
-                className="absolute inset-0 h-full w-full object-contain p-4"
+                fill
+                sizes="(max-width: 1024px) 100vw, 600px"
+                className="object-contain p-4"
               />
             </div>
             <div className="space-y-3 border-t border-border px-4 py-3">

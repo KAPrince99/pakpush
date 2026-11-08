@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,11 +39,12 @@ export function ReferenceSelectedClothingPanel() {
         {uploadedClothing ? (
           <div className="space-y-4">
             <div className="relative mx-auto aspect-[3/4] w-full max-w-[200px] overflow-hidden rounded-xl bg-hover">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <AppImage
                 src={uploadedClothing.previewUrl}
                 alt={uploadedClothing.fileName}
-                className="h-full w-full object-contain p-1"
+                fill
+                sizes="200px"
+                className="object-contain p-1"
               />
             </div>
             <div className="text-center">

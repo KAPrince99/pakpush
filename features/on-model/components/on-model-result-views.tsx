@@ -62,7 +62,7 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
             disabled={isGenerating}
             onClick={() => setResultView(view.id)}
             className={cn(
-              "flex aspect-[4/5] w-full items-center justify-center overflow-hidden border bg-surface p-3",
+              "relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden border bg-surface p-3",
               selected ? "border-foreground" : "border-border hover:bg-hover",
               isGenerating ? "cursor-not-allowed" : "cursor-pointer",
             )}
@@ -70,7 +70,8 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
             <StudioImage
               src={src}
               alt=""
-              className="max-h-full max-w-full object-contain"
+              sizes="160px"
+              className="object-contain p-3"
             />
           </button>
         );

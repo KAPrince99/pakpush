@@ -1,5 +1,7 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -70,11 +72,12 @@ export function StudioGenerationOutputsPanel() {
                 )}
               >
                 <div className="relative aspect-[4/3] bg-hover">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <AppImage
                     src={output.url}
                     alt={`${output.label} generated try-on`}
-                    className="absolute inset-0 h-full w-full object-contain p-2 transition-transform group-hover:scale-[1.02]"
+                    fill
+                    sizes="(max-width: 640px) 50vw, 200px"
+                    className="object-contain p-2 transition-transform group-hover:scale-[1.02]"
                   />
                 </div>
                 <div className="border-t border-border px-3 py-2">

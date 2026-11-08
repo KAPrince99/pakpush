@@ -1,3 +1,4 @@
+import { AppImage } from "@/components/ui/app-image";
 import { cn } from "@/lib/utils";
 
 export function LibraryImage({
@@ -12,16 +13,13 @@ export function LibraryImage({
   eager?: boolean;
 }) {
   return (
-    // The library grid loads many remote files at once. The Next image
-    // optimizer fetches each one on the server, and those requests time out.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <AppImage
       src={src}
       alt={alt}
-      loading={eager ? "eager" : "lazy"}
-      fetchPriority={eager ? "high" : "auto"}
-      decoding="async"
-      className={cn("absolute inset-0 h-full w-full", className)}
+      fill
+      sizes="(max-width: 640px) 50vw, 25vw"
+      priority={eager}
+      className={cn("object-cover", className)}
     />
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { useReferenceStore } from "@/features/reference/store/reference-store";
 import { Button } from "@/components/ui/button";
@@ -38,22 +38,13 @@ export function ReferenceSelectedModelPanel() {
         {activeModel ? (
           <div className="space-y-4">
             <div className="relative mx-auto aspect-[3/4] w-full max-w-[180px] overflow-hidden rounded-xl bg-hover">
-              {activeModel.source === "upload" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={activeModel.imageUrl}
-                  alt={activeModel.name}
-                  className="h-full w-full object-contain p-1"
-                />
-              ) : (
-                <Image
-                  src={activeModel.imageUrl}
-                  alt={activeModel.name}
-                  fill
-                  sizes="180px"
-                  className="object-contain p-1"
-                />
-              )}
+              <AppImage
+                src={activeModel.imageUrl}
+                alt={activeModel.name}
+                fill
+                sizes="180px"
+                className="object-contain p-1"
+              />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">

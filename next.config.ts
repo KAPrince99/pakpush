@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
         ? [{ protocol: "https" as const, hostname: supabaseHostname }]
         : []),
       { protocol: "https" as const, hostname: "**.supabase.co" },
+      { protocol: "https" as const, hostname: "**.buffer.com" },
+      { protocol: "https" as const, hostname: "**.bufferapp.com" },
+      { protocol: "https" as const, hostname: "**.cloudfront.net" },
     ],
   },
 };

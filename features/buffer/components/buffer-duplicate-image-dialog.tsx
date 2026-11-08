@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 
 type BufferDuplicateImageDialogProps = {
@@ -47,11 +48,12 @@ export function BufferDuplicateImageDialog({
                 key={url}
                 className="relative h-16 w-16 overflow-hidden border border-border bg-hover"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AppImage
                   src={url}
                   alt="Image already in the post"
-                  className="h-full w-full object-contain p-1"
+                  fill
+                  sizes="64px"
+                  className="object-contain p-1"
                 />
               </div>
             ))}

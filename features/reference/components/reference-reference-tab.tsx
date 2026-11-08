@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import { ReferenceSelectionBar } from "@/features/reference/components/reference-selection-bar";
 import { ReferenceUploadZone } from "@/features/reference/components/reference-upload-zone";
 import { useReferenceStore } from "@/features/reference/store/reference-store";
@@ -15,11 +16,12 @@ export function ReferenceReferenceTab() {
         {reference ? (
           <div className="flex w-full max-w-xl flex-col gap-4">
             <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-border bg-hover">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <AppImage
                 src={reference.previewUrl}
                 alt={reference.fileName}
-                className="absolute inset-0 h-full w-full object-contain p-2"
+                fill
+                sizes="(max-width: 640px) 100vw, 480px"
+                className="object-contain p-2"
               />
             </div>
             <ReferenceUploadZone />

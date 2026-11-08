@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { BufferPendingSpinner } from "@/features/buffer/components/buffer-pending-spinner";
 import { prepareContentDraftPreview } from "@/features/buffer/lib/prepare-content-draft-preview";
@@ -122,11 +123,12 @@ export function BufferPostDraftsList({
                 >
                   <div className="relative h-16 w-16 shrink-0 overflow-hidden border border-border bg-background">
                     {preview.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <AppImage
                         src={preview.imageUrl}
                         alt=""
-                        className="h-full w-full object-contain p-1"
+                        fill
+                        sizes="64px"
+                        className="object-contain p-1"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-xs text-muted">

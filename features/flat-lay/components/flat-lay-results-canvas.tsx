@@ -49,7 +49,7 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
                 <StudioImage
                   src={resultUrl}
                   alt="Generated product photo"
-                  className="h-full w-full object-contain"
+                  className="object-contain"
                 />
               </div>
             </div>

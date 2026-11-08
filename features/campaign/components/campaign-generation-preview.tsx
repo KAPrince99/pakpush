@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import {
   getGenerationStatusLabel,
@@ -84,11 +85,12 @@ export function CampaignGenerationPreview() {
           <div className="relative min-h-[560px] flex-1 bg-hover lg:min-h-[680px]">
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative aspect-[3/4] h-full max-h-[min(92vh,1000px)] w-full max-w-[min(100%,800px)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AppImage
                   src={activeGeneration.output_url}
                   alt="Glasses campaign product photo"
-                  className="absolute inset-0 h-full w-full object-contain"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 800px"
+                  className="object-contain"
                 />
               </div>
             </div>

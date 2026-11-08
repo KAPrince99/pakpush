@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { getActiveProduct } from "@/features/products/get-active-product";
 import {
   CAMPAIGN_STEPS,
@@ -50,11 +50,12 @@ export function CampaignSelectionBar() {
               name={reference.fileName}
               detail="Pose lock"
               image={
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
                   src={reference.previewUrl}
                   alt={reference.fileName}
-                  className="h-full w-full object-contain p-1"
+                  fill
+                  sizes="64px"
+                  className="object-contain p-1"
                 />
               }
               imageClassName="h-20 w-16"
@@ -76,22 +77,13 @@ export function CampaignSelectionBar() {
                   : `${product.color} · Glasses`
               }
               image={
-                product.source === "upload" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    className="h-full w-full object-contain p-1"
-                  />
-                ) : (
-                  <Image
-                    src={product.imageUrl}
-                    alt={product.name}
-                    fill
-                    sizes="80px"
-                    className="object-contain p-1"
-                  />
-                )
+                <AppImage
+                  src={product.imageUrl}
+                  alt={product.name}
+                  fill
+                  sizes="80px"
+                  className="object-contain p-1"
+                />
               }
               imageClassName="h-16 w-20"
               onClear={clearSelectedProduct}

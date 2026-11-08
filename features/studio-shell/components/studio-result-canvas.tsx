@@ -35,7 +35,7 @@ export const StudioResultCanvas = memo(function StudioResultCanvas({
             <StudioImage
               src={outputUrl}
               alt={outputAlt}
-              className="absolute inset-0 h-full w-full object-contain"
+              className="object-contain"
             />
           ))
         ) : (

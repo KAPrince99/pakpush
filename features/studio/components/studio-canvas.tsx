@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { getActiveProduct } from "@/features/products/get-active-product";
 import type { StudioStepId } from "@/features/studio/constants";
@@ -13,7 +13,6 @@ type PreviewContent = {
   alt: string;
   title: string;
   subtitle: string;
-  isBlob: boolean;
   kind: "model" | "product";
 };
 
@@ -41,7 +40,6 @@ function getStepPreview({
         activeModel.source === "upload"
           ? "Uploaded model · continue to product selection"
           : "Preset model · continue to product selection",
-      isBlob: activeModel.source === "upload",
       kind: "model",
     };
   }
@@ -59,7 +57,6 @@ function getStepPreview({
         product.source === "upload"
           ? "Custom glasses · product identity preserved in generation"
           : `${product.color} · product identity preserved in generation`,
-      isBlob: product.source === "upload",
       kind: "product",
     };
   }
@@ -74,7 +71,6 @@ function getStepPreview({
         : activeModel.source === "upload"
           ? "Uploaded model · select a product to generate"
           : "Preset model · select a product to generate",
-      isBlob: activeModel.source === "upload",
       kind: "model",
     };
   }
@@ -88,7 +84,6 @@ function getStepPreview({
         product.source === "upload"
           ? "Custom glasses · add a model to generate the try-on"
           : `${product.color} · add a model to generate the try-on`,
-      isBlob: product.source === "upload",
       kind: "product",
     };
   }
@@ -127,28 +122,9 @@ function getEmptyStateCopy(activeStep: StudioStepId) {
   };
 }
 
-function PreviewImage({
-  src,
-  alt,
-  isBlob,
-}: {
-  src: string;
-  alt: string;
-  isBlob: boolean;
-}) {
-  if (isBlob) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src}
-        alt={alt}
-        className="absolute inset-0 h-full w-full object-contain p-3"
-      />
-    );
-  }
-
+function PreviewImage({ src, alt }: { src: string; alt: string }) {
   return (
-    <Image
+    <AppImage
       src={src}
       alt={alt}
       fill
@@ -168,22 +144,14 @@ function PreviewMedia({
     return (
       <div className="absolute inset-0 flex items-center justify-center p-6">
         <div className="relative aspect-[3/4] w-full max-w-[240px] sm:max-w-[300px]">
-          <PreviewImage
-            src={preview.src}
-            alt={preview.alt}
-            isBlob={preview.isBlob}
-          />
+          <PreviewImage src={preview.src} alt={preview.alt} />
         </div>
       </div>
     );
   }
 
   return (
-    <PreviewImage
-      src={preview.src}
-      alt={preview.alt}
-      isBlob={preview.isBlob}
-    />
+    <PreviewImage src={preview.src} alt={preview.alt} />
   );
 }
 

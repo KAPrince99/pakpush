@@ -1,3 +1,5 @@
+import { AppImage } from "@/components/ui/app-image";
+
 export function LibraryAssetRow({
   src,
   label,
@@ -13,8 +15,13 @@ export function LibraryAssetRow({
     <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3">
       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border bg-hover">
         {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={name} className="h-full w-full object-contain p-1" />
+          <AppImage
+            src={src}
+            alt={name}
+            fill
+            sizes="64px"
+            className="object-contain p-1"
+          />
         ) : null}
       </div>
       <div className="min-w-0 flex-1">

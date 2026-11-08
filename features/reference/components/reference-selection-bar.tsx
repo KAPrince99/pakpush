@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { getActiveModel } from "@/features/models/get-active-model";
 import { getActiveProduct } from "@/features/products/get-active-product";
 import {
@@ -61,11 +61,12 @@ export function ReferenceSelectionBar() {
               name={reference.fileName}
               detail="Scene lock"
               image={
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
                   src={reference.previewUrl}
                   alt={reference.fileName}
-                  className="h-full w-full object-contain p-1"
+                  fill
+                  sizes="64px"
+                  className="object-contain p-1"
                 />
               }
               imageClassName="h-20 w-16"
@@ -83,22 +84,13 @@ export function ReferenceSelectionBar() {
                   : "Preset model"
               }
               image={
-                activeModel.source === "upload" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={activeModel.imageUrl}
-                    alt={activeModel.name}
-                    className="h-full w-full object-contain p-1"
-                  />
-                ) : (
-                  <Image
-                    src={activeModel.imageUrl}
-                    alt={activeModel.name}
-                    fill
-                    sizes="64px"
-                    className="object-contain p-1"
-                  />
-                )
+                <AppImage
+                  src={activeModel.imageUrl}
+                  alt={activeModel.name}
+                  fill
+                  sizes="64px"
+                  className="object-contain p-1"
+                />
               }
               imageClassName="h-20 w-16"
               onClear={clearSelectedModel}
@@ -115,22 +107,13 @@ export function ReferenceSelectionBar() {
                   : `${product.color} · Glasses`
               }
               image={
-                product.source === "upload" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    className="h-full w-full object-contain p-1"
-                  />
-                ) : (
-                  <Image
-                    src={product.imageUrl}
-                    alt={product.name}
-                    fill
-                    sizes="80px"
-                    className="object-contain p-1"
-                  />
-                )
+                <AppImage
+                  src={product.imageUrl}
+                  alt={product.name}
+                  fill
+                  sizes="80px"
+                  className="object-contain p-1"
+                />
               }
               imageClassName="h-16 w-20"
               onClear={clearSelectedProduct}
@@ -143,11 +126,12 @@ export function ReferenceSelectionBar() {
               name={uploadedClothing.fileName}
               detail="Top only"
               image={
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
                   src={uploadedClothing.previewUrl}
                   alt={uploadedClothing.fileName}
-                  className="h-full w-full object-contain p-1"
+                  fill
+                  sizes="64px"
+                  className="object-contain p-1"
                 />
               }
               imageClassName="h-20 w-16"

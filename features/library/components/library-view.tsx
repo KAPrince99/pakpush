@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { arrivalClass } from "@/features/apps/arrival";
 import { LibraryCard } from "@/features/library/components/library-card";
 import { LibraryDeleteDialog } from "@/features/library/components/library-delete-dialog";
 import { LibraryEmptyState } from "@/features/library/components/library-empty-state";
@@ -167,6 +168,7 @@ export function LibraryView({
                     selected={selectedKeys.has(key)}
                     selectionActive={selectionActive}
                     onToggleSelect={() => toggleSelect(item)}
+                    className={arrivalClass(index + 1)}
                   />
                 );
               })}

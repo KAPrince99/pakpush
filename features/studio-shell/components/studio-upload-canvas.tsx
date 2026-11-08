@@ -82,7 +82,7 @@ export const StudioUploadCanvas = memo(function StudioUploadCanvas({
             <StudioImage
               src={previewUrl}
               alt={previewAlt}
-              className="absolute inset-0 h-full w-full object-contain"
+              className="object-contain"
             />
             <Button
               type="button"

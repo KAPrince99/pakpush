@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 
 type StudioImageProps = {
   src: string;
@@ -6,31 +6,24 @@ type StudioImageProps = {
   className?: string;
   fill?: boolean;
   sizes?: string;
+  priority?: boolean;
 };
 
 export function StudioImage({
   src,
   alt,
   className,
-  fill = false,
-  sizes,
+  fill = true,
+  sizes = "100vw",
+  priority,
 }: StudioImageProps) {
-  const isLocal = src.startsWith("blob:") || src.startsWith("data:");
-
-  if (!fill || isLocal) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={alt} className={className} />
-    );
-  }
-
   return (
-    <Image
+    <AppImage
       src={src}
       alt={alt}
-      fill
-      unoptimized
+      fill={fill}
       sizes={sizes}
+      priority={priority}
       className={className}
     />
   );

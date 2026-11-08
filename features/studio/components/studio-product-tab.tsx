@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AppImage } from "@/components/ui/app-image";
 import { ProductCatalog } from "@/features/studio/components/product-catalog";
 import { ProductUploadZone } from "@/features/studio/components/product-upload-zone";
 import {
@@ -29,11 +30,12 @@ export function StudioProductTab() {
           <div className="flex w-full max-w-xl flex-col items-center gap-6">
             {uploadedProduct ? (
               <div className="relative aspect-[4/3] w-full max-w-[280px] overflow-hidden rounded-xl bg-hover">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AppImage
                   src={uploadedProduct.previewUrl}
                   alt={uploadedProduct.fileName}
-                  className="h-full w-full object-contain p-4"
+                  fill
+                  sizes="280px"
+                  className="object-contain p-4"
                 />
               </div>
             ) : null}
