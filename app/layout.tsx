@@ -24,7 +24,8 @@ const syne = localFont({
 
 export const metadata: Metadata = {
   title: "pakpush",
-  description: "AI-powered virtual try-on for fashion marketing",
+  description:
+    "Create professional product images with AI, prepare social content, and publish across your channels.",
 };
 
 export default function RootLayout({

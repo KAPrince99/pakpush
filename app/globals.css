@@ -98,6 +98,48 @@ body {
   }
 }
 
+.landing-reveal {
+  opacity: 0;
+  translate: 0 0.75rem;
+  transition:
+    opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-reveal-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@keyframes landing-flow-dash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes landing-flow-dash-vert {
+  to {
+    background-position: 0 24px;
+  }
+}
+
+.landing-flow-line {
+  stroke-dasharray: 5 7;
+  stroke-dashoffset: 0;
+  opacity: 0.7;
+  animation: landing-flow-dash 1.4s linear infinite;
+}
+
+.landing-flow-line-vert {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--muted) 70%, transparent) 0 4px,
+    transparent 4px 10px
+  );
+  background-size: 1px 24px;
+  animation: landing-flow-dash-vert 1s linear infinite;
+}
+
 @keyframes apps-arrive {
   from {
     opacity: 0;
@@ -343,6 +385,17 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing-reveal {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+
+  .landing-flow-line,
+  .landing-flow-line-vert {
+    animation: none;
+  }
+
   .apps-arrive,
   .apps-tab-in,
   .apps-tab-out {

@@ -1,26 +1,29 @@
-import Link from "next/link";
-import {
-  LANDING_BRAND,
-  LANDING_COPY,
-  LANDING_ROUTES,
-} from "@/features/landing/constants";
-import { ThemeToggle } from "@/features/theme/theme-toggle";
+import { LandingFaq } from "@/features/landing/components/landing-faq";
+import { LandingFeatures } from "@/features/landing/components/landing-features";
+import { LandingFinalCta } from "@/features/landing/components/landing-final-cta";
+import { LandingFooter } from "@/features/landing/components/landing-footer";
+import { LandingHero } from "@/features/landing/components/landing-hero";
+import { LandingHowItWorks } from "@/features/landing/components/landing-how-it-works";
+import { LandingNav } from "@/features/landing/components/landing-nav";
+import { LandingProblem } from "@/features/landing/components/landing-problem";
+import { LandingPublishing } from "@/features/landing/components/landing-publishing";
+import { LandingResults } from "@/features/landing/components/landing-results";
 
 export function LandingPage() {
   return (
-    <main className="relative flex min-h-full flex-1 flex-col items-center justify-center gap-8 bg-background px-6 text-foreground">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-      <h1 className="font-display text-center text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
-        {LANDING_BRAND}
-      </h1>
-      <Link
-        href={LANDING_ROUTES.studio}
-        className="inline-flex h-12 items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-      >
-        {LANDING_COPY.studio}
-      </Link>
-    </main>
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-background text-foreground">
+      <LandingNav />
+      <main>
+        <LandingHero />
+        <LandingProblem />
+        <LandingFeatures />
+        <LandingHowItWorks />
+        <LandingPublishing />
+        <LandingResults />
+        <LandingFaq />
+        <LandingFinalCta />
+      </main>
+      <LandingFooter />
+    </div>
   );
 }
