@@ -231,7 +231,7 @@ export function useBufferHandoff({
   }, []);
 
   const onBufferClick = useCallback(async () => {
-    if (checking || status === "checking" || isGenerating) {
+    if (checking || isGenerating) {
       takeStudioTourPostHandoffDelay();
       return;
     }

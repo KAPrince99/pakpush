@@ -366,6 +366,7 @@ export type Database = {
           caption: string;
           image_urls: string[];
           image_key: string;
+          format: "post" | "story";
           mode: "now" | "schedule";
           scheduled_at: string | null;
           created_at: string;
@@ -376,6 +377,7 @@ export type Database = {
           caption: string;
           image_urls: string[];
           image_key: string;
+          format?: "post" | "story";
           mode: "now" | "schedule";
           scheduled_at?: string | null;
           created_at?: string;
@@ -386,6 +388,7 @@ export type Database = {
           caption?: string;
           image_urls?: string[];
           image_key?: string;
+          format?: "post" | "story";
           mode?: "now" | "schedule";
           scheduled_at?: string | null;
           created_at?: string;
