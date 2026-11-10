@@ -9,7 +9,7 @@ export function LandingProblem() {
   return (
     <LandingSection
       aria-label={problem.headline}
-      className="border-y border-border/60 bg-surface/70"
+      className="landing-section-defer border-y border-border/60 bg-surface/70"
     >
       <LandingReveal className="w-full space-y-5">
         <h2 className="font-display w-full text-pretty text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.75rem] lg:leading-[1.05]">

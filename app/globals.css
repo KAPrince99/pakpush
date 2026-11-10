@@ -111,6 +111,21 @@ body {
   translate: 0 0;
 }
 
+/* Skip layout/paint work for below-fold landing bands until near viewport */
+.landing-section-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+@keyframes landing-stage-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes landing-flow-dash {
   to {
     stroke-dashoffset: -48;
@@ -516,6 +531,10 @@ body {
   .landing-flow-line,
   .landing-flow-line-vert {
     animation: none;
+  }
+
+  [class*="landing-stage-in"] {
+    animation: none !important;
   }
 
   .apps-arrive,

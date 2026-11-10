@@ -11,7 +11,7 @@ export function LandingPublishing() {
   const { publishing } = LANDING_COPY;
 
   return (
-    <LandingSection>
+    <LandingSection className="landing-section-defer">
       <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <LandingReveal className="space-y-5">
           <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">

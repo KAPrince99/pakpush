@@ -20,7 +20,7 @@ export function LandingFaq() {
   return (
     <LandingSection
       id={LANDING_SECTION_IDS.faq}
-      className="border-t border-border/60"
+      className="landing-section-defer border-t border-border/60"
     >
       <LandingReveal className="mx-auto max-w-3xl space-y-4 text-center">
         <LandingHeading>Questions?</LandingHeading>

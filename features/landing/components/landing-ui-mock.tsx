@@ -14,12 +14,23 @@ const MOCK_CHANNELS = [
 ] as const;
 
 /** Compact static replica of BufferPostSheet for the Content preparation feature row. */
-export function LandingPrepareMock() {
-  const image = LANDING_ASSETS.workflow.post;
+export function LandingPrepareMock({
+  image = LANDING_ASSETS.workflow.post,
+  className,
+}: {
+  image?: {
+    src: string;
+    alt?: string;
+    caption: string;
+  };
+  className?: string;
+} = {}) {
   const captionLength = image.caption.length;
 
   return (
-    <LandingCompareContainer className="aspect-[16/11] max-w-2xl p-2.5 sm:p-3">
+    <LandingCompareContainer
+      className={cn("aspect-[16/11] max-w-2xl p-2.5 sm:p-3", className)}
+    >
       {/* Inner sheet card — mirrors BufferPostFrame dialog surface */}
       <div
         className="grid h-full grid-cols-1 gap-3 overflow-hidden border border-border bg-background p-3 shadow-sm sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:gap-4 sm:p-4"
@@ -31,7 +42,7 @@ export function LandingPrepareMock() {
             <div className="relative flex h-full min-h-28 w-full items-center justify-center p-2 sm:min-h-0">
               <Image
                 src={image.src}
-                alt=""
+                alt={image.alt ?? ""}
                 fill
                 sizes="(max-width: 768px) 90vw, 280px"
                 className="object-contain p-2"

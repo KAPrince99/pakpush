@@ -18,7 +18,10 @@ import { cn } from "@/lib/utils";
 export function LandingFeatures() {
   return (
     <>
-      <LandingSection id={LANDING_SECTION_IDS.features}>
+      <LandingSection
+        id={LANDING_SECTION_IDS.features}
+        className="landing-section-defer"
+      >
         <LandingReveal className="mx-auto max-w-3xl space-y-5 text-center">
           <LandingHeading>
             {LANDING_COPY.featuresIntro.headline}
@@ -75,7 +78,7 @@ function FeatureRow({
   reverse: boolean;
 }) {
   return (
-    <LandingSection className="pt-4 sm:pt-6">
+    <LandingSection className="landing-section-defer pt-4 sm:pt-6">
       <div
         className={cn(
           "grid items-center gap-10 lg:grid-cols-2 lg:gap-16",

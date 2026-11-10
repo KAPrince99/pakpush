@@ -11,7 +11,7 @@ export function LandingFinalCta() {
   const { finalCta } = LANDING_COPY;
 
   return (
-    <LandingSection className="pb-24 sm:pb-32">
+    <LandingSection className="landing-section-defer pb-24 sm:pb-32">
       <LandingReveal className="mx-auto max-w-3xl space-y-6 text-center">
         <LandingHeading>{finalCta.headline}</LandingHeading>
         <LandingLead className="mx-auto text-center">

@@ -11,7 +11,6 @@ import {
   LANDING_ROUTES,
 } from "@/features/landing/constants";
 import { LandingCtaLink } from "@/features/landing/components/landing-cta-link";
-import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 export function LandingNav() {
@@ -60,7 +59,6 @@ export function LandingNav() {
           <LandingCtaLink href={LANDING_ROUTES.signUp} className="h-9 px-4">
             Get started
           </LandingCtaLink>
-          <ThemeToggle />
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center text-foreground md:hidden"

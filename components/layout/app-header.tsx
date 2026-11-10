@@ -5,8 +5,6 @@ import { Suspense } from "react";
 import { ShellToolTabs } from "@/components/layout/shell-tool-tabs";
 import { StudioHeaderNav } from "@/components/layout/studio-header-nav";
 import { APP_ROUTES } from "@/features/auth/constants";
-import { ThemeToggle } from "@/features/theme/theme-toggle";
-
 export type AppHeaderVariant = "search" | "studio";
 
 function ShellToolTabsFallback() {
@@ -52,7 +50,6 @@ export function AppHeader({
 
             <div className="flex w-28 shrink-0 items-center justify-end gap-1.5 sm:w-36 sm:gap-2 lg:w-auto">
               <UserButton />
-              <ThemeToggle />
             </div>
           </div>
         </div>

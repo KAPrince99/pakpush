@@ -22,6 +22,7 @@ export function LandingFooter() {
               alt=""
               width={28}
               height={26}
+              sizes="28px"
               className="size-7 shrink-0"
             />
             {LANDING_BRAND}

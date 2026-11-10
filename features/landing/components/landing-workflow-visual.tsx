@@ -1,97 +1,127 @@
 import Image from "next/image";
-import { BufferServiceIcon } from "@/features/buffer/components/buffer-service-icon";
-import { LANDING_ASSETS } from "@/features/landing/constants";
+import { LANDING_ASSETS, LANDING_COPY } from "@/features/landing/constants";
+import { cn } from "@/lib/utils";
 
-/** Single product screen for the hero — one composition, not a card grid. */
+/**
+ * Hero under-visual — wireframe positions:
+ *
+ *   BUILT
+ *   [TOP]  FOR
+ *   E-COMMERCE  [BOTTOM]
+ *   BUSINESSES
+ *                    | tall model |
+ */
 export function LandingWorkflowVisual() {
-  const { workflow, publishChannels } = LANDING_ASSETS;
+  const { builtFor: copy } = LANDING_COPY;
+  const { builtFor: assets } = LANDING_ASSETS;
 
   return (
-    <div className="overflow-hidden border border-border bg-surface">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3 sm:px-5">
-        <span className="text-xs font-medium text-foreground">pakpush</span>
-        <span className="text-xs text-muted">/</span>
-        <span className="text-xs text-muted">Studio</span>
-        <span className="text-xs text-muted">/</span>
-        <span className="text-xs text-muted">Publish</span>
-      </div>
-
-      <div className="grid min-h-[20rem] sm:min-h-[24rem] lg:min-h-[28rem] lg:grid-cols-[4.5rem_minmax(0,1fr)]">
-        <aside className="hidden border-r border-border bg-background/60 p-3 lg:block">
-          <div className="flex flex-col gap-3">
-            <span className="size-8 bg-hover" aria-hidden />
-            <span className="size-8 bg-hover" aria-hidden />
-            <span className="size-8 bg-hover" aria-hidden />
-          </div>
-        </aside>
-
-        <div className="grid min-h-0 md:grid-cols-[1.1fr_0.9fr]">
-          <div className="relative min-h-[16rem] border-b border-border md:min-h-0 md:border-r md:border-b-0">
-            <Image
-              src={workflow.generated.src}
-              alt={workflow.generated.alt}
-              fill
-              sizes="(max-width: 768px) 100vw, 55vw"
-              className="object-cover"
+    <div
+      className="overflow-hidden border border-border bg-white"
+      role="img"
+      aria-label={copy.ariaLabel}
+    >
+      <div className="grid lg:grid-cols-[minmax(0,1.45fr)_minmax(12rem,0.55fr)]">
+        <div
+          className={cn(
+            "grid items-start gap-x-5 gap-y-4 p-5 sm:gap-x-7 sm:gap-y-5 sm:p-7 lg:min-h-[28rem] lg:content-between lg:gap-x-8 lg:p-8",
+            "[grid-template-columns:auto_auto]",
+            "[grid-template-rows:auto_auto_auto]",
+          )}
+        >
+          <div className="col-start-1 row-start-1 flex flex-col translate-y-4 sm:translate-y-6 lg:translate-y-8">
+            <Word
+              className="mb-2 flex w-[12rem] -translate-y-3 justify-center sm:mb-3 sm:w-[16rem] sm:-translate-y-4 lg:w-[18rem] lg:-translate-y-5"
+              text={copy.line1}
+            />
+            <SquareImage
+              className="size-[12rem] sm:size-[16rem] lg:size-[18rem]"
+              src={assets.top.src}
+              alt={assets.top.alt}
+              sizes="(max-width: 640px) 192px, (max-width: 1024px) 256px, 288px"
               priority
             />
-            <div className="absolute bottom-3 left-3 flex items-center gap-2 bg-background/92 px-2.5 py-1.5">
-              <div className="relative size-8 overflow-hidden">
-                <Image
-                  src={workflow.input.src}
-                  alt=""
-                  fill
-                  sizes="32px"
-                  className="object-cover"
-                />
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] tracking-wide text-muted uppercase">
-                  From product photo
-                </p>
-                <p className="text-xs font-medium text-foreground">
-                  Professional imagery
-                </p>
-              </div>
-            </div>
           </div>
 
-          <div className="flex flex-col bg-background">
-            <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-              <BufferServiceIcon service="instagram" className="size-4" />
-              <span className="text-sm font-medium text-foreground">
-                yourstore
-              </span>
-            </div>
-            <div className="relative aspect-[4/5] max-h-[14rem] w-full bg-hover sm:max-h-[18rem] lg:max-h-none lg:flex-1">
-              <Image
-                src={workflow.post.src}
-                alt={workflow.post.alt}
-                fill
-                sizes="(max-width: 768px) 100vw, 35vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="space-y-3 border-t border-border p-4">
-              <p className="line-clamp-2 text-sm leading-relaxed text-foreground">
-                {workflow.post.caption}
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                {publishChannels.map((service) => (
-                  <BufferServiceIcon
-                    key={service}
-                    service={service}
-                    className="size-4"
-                  />
-                ))}
-                <span className="ml-auto bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-                  Post now
-                </span>
-              </div>
-            </div>
+          <Word
+            className="col-start-1 row-start-2 -translate-y-10 self-center sm:-translate-y-14 lg:-translate-y-16"
+            text={copy.line3}
+          />
+          <div className="col-start-2 row-start-2 flex -translate-y-28 flex-col sm:-translate-y-40 lg:-translate-y-48">
+            <Word
+              className="mb-2 flex w-[12rem] -translate-y-3 justify-center sm:mb-3 sm:w-[16rem] sm:-translate-y-4 lg:w-[18rem] lg:-translate-y-5"
+              text={copy.line2}
+            />
+            <SquareImage
+              className="size-[12rem] sm:size-[16rem] lg:size-[18rem]"
+              src={assets.bottom.src}
+              alt={assets.bottom.alt}
+              sizes="(max-width: 640px) 192px, (max-width: 1024px) 256px, 288px"
+            />
           </div>
+
+          <Word
+            className="col-start-2 row-start-3 -translate-y-16 justify-self-start sm:-translate-y-24 lg:-translate-y-28"
+            text={copy.line4}
+          />
+        </div>
+
+        <div className="relative min-h-[22rem] border-t border-border sm:min-h-[26rem] lg:min-h-0 lg:border-t-0 lg:border-l">
+          <Image
+            src={assets.model.src}
+            alt={assets.model.alt}
+            fill
+            sizes="(max-width: 1024px) 100vw, 32vw"
+            className="object-cover object-[center_18%]"
+            priority
+          />
         </div>
       </div>
+    </div>
+  );
+}
+
+function Word({ text, className }: { text: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "font-display text-3xl font-bold tracking-tight whitespace-nowrap text-foreground uppercase sm:text-4xl lg:text-[2.75rem] lg:leading-none",
+        className,
+      )}
+    >
+      {text}
+    </span>
+  );
+}
+
+function SquareImage({
+  src,
+  alt,
+  sizes,
+  className,
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  sizes: string;
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative size-[7.25rem] shrink-0 overflow-hidden border border-border bg-hover sm:size-[9.5rem] lg:size-[10.5rem]",
+        className,
+      )}
+    >
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        className="object-cover"
+        priority={priority}
+      />
     </div>
   );
 }

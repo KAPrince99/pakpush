@@ -32,6 +32,13 @@ export const LANDING_COPY = {
     primaryCta: "Start creating",
     secondaryCta: "See how it works",
   },
+  builtFor: {
+    line1: "Built",
+    line2: "for",
+    line3: "e-commerce",
+    line4: "businesses",
+    ariaLabel: "Built for e-commerce businesses",
+  },
   problem: {
     headline:
       "Creating content is hard enough. Publishing it everywhere shouldn't be.",
@@ -95,25 +102,32 @@ export const LANDING_COPY = {
     steps: [
       {
         number: "01",
-        title: "Add your products",
-        body: "Upload and organise your product photos in Pakpush.",
+        title: "Add your product",
+        body: "Start with an everyday product photo — like a bag from your phone.",
       },
       {
         number: "02",
         title: "Create professional imagery",
-        body: "Use FlatLay, On-Model, or Image Reference to generate product visuals.",
+        body: "Transform it into a clean, sell-ready flat lay visual.",
       },
       {
         number: "03",
         title: "Prepare your content",
-        body: "Choose your images and write the caption for your social post.",
+        body: "Add a caption and pick the channels you want to post to.",
       },
       {
         number: "04",
         title: "Publish everywhere",
-        body: "Connect social channels through Buffer, then publish immediately, schedule, or save as a draft.",
+        body: "One click sends the post across your connected socials.",
       },
     ],
+    stage: {
+      caption:
+        "New drop. Soft structure, everyday carry. Available now in the shop.",
+      channels: ["instagram", "facebook", "x", "linkedin"] as const,
+      postCta: "Post now",
+      postedLabel: "Posted",
+    },
   },
   publishing: {
     eyebrow: "Social publishing",
@@ -197,6 +211,30 @@ export const LANDING_FAQ = [
 ] as const;
 
 export const LANDING_ASSETS = {
+  builtFor: {
+    top: {
+      src: "/landing/built-for-top.jpg",
+      alt: "Burgundy workwear jacket product still",
+    },
+    bottom: {
+      src: "/landing/built-for-bottom.jpg",
+      alt: "Olive pleated shorts product still",
+    },
+    model: {
+      src: "/landing/built-for-model.jpg",
+      alt: "Model wearing the jacket and shorts look",
+    },
+  },
+  howItWorks: {
+    product: {
+      src: "/apps/showcase/flat-lay-presets/tote-bag.png",
+      alt: "Everyday tote bag product photo",
+    },
+    flatLay: {
+      src: "/landing/how-it-works-flat-lay.jpg",
+      alt: "Professional flat lay of an olive corduroy tote bag",
+    },
+  },
   workflow: {
     input: {
       src: "/apps/showcase/flat-lay-1-input.jpg",

@@ -15,11 +15,11 @@ export function LandingPage() {
       <LandingNav />
       <main>
         <LandingHero />
+        <LandingResults />
         <LandingProblem />
         <LandingFeatures />
         <LandingHowItWorks />
         <LandingPublishing />
-        <LandingResults />
         <LandingFaq />
         <LandingFinalCta />
       </main>
