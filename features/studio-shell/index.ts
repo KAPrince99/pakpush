@@ -18,7 +18,12 @@ export { StudioModelCard } from "@/features/studio-shell/components/studio-model
 export { StudioModelPanel } from "@/features/studio-shell/components/studio-model-panel";
 export { StudioModelSheet } from "@/features/studio-shell/components/studio-model-sheet";
 export { StudioModelUploadZone } from "@/features/studio-shell/components/studio-model-upload-zone";
+export { StudioSamplePhotosSheet } from "@/features/studio-shell/components/studio-sample-photos-sheet";
 export { StudioUploadTrigger } from "@/features/studio-shell/components/studio-upload-trigger";
+export {
+  loadSamplePhotoAsUpload,
+  type StudioSamplePhoto,
+} from "@/features/studio-shell/sample-photos";
 export { StudioProjectHeading } from "@/features/studio-shell/components/studio-project-heading";
 export { StudioRefineEditor } from "@/features/studio-shell/components/studio-refine-editor";
 export { StudioResultCanvas } from "@/features/studio-shell/components/studio-result-canvas";
@@ -44,6 +49,7 @@ export {
   STUDIO_BACKGROUND_PRESET_IDS,
   STUDIO_GENERATION_NOTE_MAX_LENGTH,
   formatStudioGenerationNote,
+  resolveStudioGenerationNote,
   getStudioBackgroundPreset,
   getStudioBackgroundPresetMeta,
   getStudioBackgroundPromptPhrase,

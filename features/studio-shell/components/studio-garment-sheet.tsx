@@ -3,6 +3,7 @@
 import { memo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { StudioGarmentAngleBox } from "@/features/studio-shell/components/studio-garment-angle-box";
+import type { StudioSamplePhoto } from "@/features/studio-shell/sample-photos";
 import type {
   StudioGarmentKind,
   StudioGarmentViews,
@@ -17,6 +18,7 @@ const TITLES: Record<StudioGarmentKind, string> = {
 export const StudioGarmentSheet = memo(function StudioGarmentSheet({
   kind,
   views,
+  frontSamples,
   onFrontFile,
   onBackFile,
   onFrontClear,
@@ -25,6 +27,7 @@ export const StudioGarmentSheet = memo(function StudioGarmentSheet({
 }: {
   kind: StudioGarmentKind | null;
   views: StudioGarmentViews | null;
+  frontSamples?: readonly StudioSamplePhoto[];
   onFrontFile: (file: UploadedModel) => void;
   onBackFile: (file: UploadedModel) => void;
   onFrontClear: () => void;
@@ -74,6 +77,7 @@ export const StudioGarmentSheet = memo(function StudioGarmentSheet({
           <StudioGarmentAngleBox
             label="Front"
             photo={views.front}
+            samples={frontSamples}
             onFile={onFrontFile}
             onClear={onFrontClear}
           />

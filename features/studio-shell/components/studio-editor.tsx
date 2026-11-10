@@ -21,6 +21,7 @@ type StudioEditorProps = {
   onGenerate: () => void;
   settings: ReactNode;
   refine: ReactNode;
+  generateButtonId?: string;
 };
 
 export const StudioEditor = memo(function StudioEditor({
@@ -33,6 +34,7 @@ export const StudioEditor = memo(function StudioEditor({
   onGenerate,
   settings,
   refine,
+  generateButtonId,
 }: StudioEditorProps) {
   const showResultEditor = panel === "result" && hasGeneratedResult;
   const idleLabel = hasGeneratedResult ? "Regenerate" : "Generate";
@@ -81,6 +83,7 @@ export const StudioEditor = memo(function StudioEditor({
           <p className="mr-auto min-w-0 flex-1 text-xs text-muted">{helperText}</p>
         )}
         <StudioGenerateButton
+          id={generateButtonId}
           canStart={canStart}
           isGenerating={isGenerating}
           isRegenerate={hasGeneratedResult}

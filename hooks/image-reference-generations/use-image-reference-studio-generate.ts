@@ -19,6 +19,7 @@ import {
   IMAGE_REFERENCE_RETRY_MUTATION_KEY,
   useRetryImageReferenceGeneration,
 } from "@/hooks/image-reference-generations/use-retry-image-reference-generation";
+import { resolveStudioGenerationNote } from "@/features/studio-shell/generation-options";
 import { toSafeError } from "@/lib/errors";
 
 export function useImageReferenceStudioGenerate() {
@@ -41,6 +42,7 @@ export function useImageReferenceStudioGenerate() {
   const generationNote = useImageReferenceStore(
     (state) => state.generationNote,
   );
+  const changePrompt = useImageReferenceStore((state) => state.changePrompt);
   const setProjectId = useImageReferenceStore((state) => state.setProjectId);
   const setView = useImageReferenceStore((state) => state.setView);
   const setEditorPanel = useImageReferenceStore((state) => state.setEditorPanel);
@@ -118,7 +120,7 @@ export function useImageReferenceStudioGenerate() {
       bottom,
       projectName,
       projectId,
-      generationNote,
+      generationNote: resolveStudioGenerationNote(changePrompt, generationNote),
     });
 
     if (!input) {

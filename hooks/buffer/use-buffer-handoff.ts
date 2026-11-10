@@ -16,6 +16,7 @@ import {
   resolveBufferReturn,
 } from "@/features/buffer/lib/buffer-return";
 import { bufferStudioStatus } from "@/features/buffer/lib/buffer-studio-status";
+import { takeStudioTourPostHandoffDelay } from "@/features/studio-tour/post-handoff";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useBufferConnection } from "@/hooks/buffer/use-buffer-connection";
 import { BUFFER_CHANNELS_URL } from "@/lib/buffer/channels";
@@ -44,7 +45,8 @@ export function useBufferHandoff({
     channelsFailed: connected && bufferChannels.isError,
     channelCount: bufferChannels.data?.length ?? 0,
   });
-  const checking = bufferConnection.isPending;
+  // Include status===checking so channels-pending does not flash the green Post button.
+  const checking = bufferConnection.isPending || status === "checking";
   const [postOpen, setPostOpen] = useState(false);
   const [guide, setGuide] = useState<BufferGuideKind | null>(null);
   const [watching, setWatching] = useState(false);
@@ -60,8 +62,35 @@ export function useBufferHandoff({
   const showCheckNotice =
     bufferConnection.isError && !checkDismissed && shownReturn === null;
   const handoffRunRef = useRef(0);
+  const deferredUiRef = useRef<number | null>(null);
   const refetchConnection = bufferConnection.refetch;
   const refetchChannels = bufferChannels.refetch;
+
+  const scheduleUi = useCallback((action: () => void) => {
+    if (deferredUiRef.current !== null) {
+      window.clearTimeout(deferredUiRef.current);
+      deferredUiRef.current = null;
+    }
+
+    const delayMs = takeStudioTourPostHandoffDelay();
+    if (delayMs <= 0) {
+      action();
+      return;
+    }
+
+    deferredUiRef.current = window.setTimeout(() => {
+      deferredUiRef.current = null;
+      action();
+    }, delayMs);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (deferredUiRef.current !== null) {
+        window.clearTimeout(deferredUiRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const result = readBufferReturn();
@@ -123,8 +152,10 @@ export function useBufferHandoff({
       if (outcome === "connect") {
         setWatching(false);
         setHandoffPhase("idle");
-        setGuide("connect");
-        setTabBlocked(false);
+        scheduleUi(() => {
+          setGuide("connect");
+          setTabBlocked(false);
+        });
         return;
       }
 
@@ -137,7 +168,7 @@ export function useBufferHandoff({
       setHandoffPhase("idle");
 
       if (outcome === "composer") {
-        setPostOpen(true);
+        scheduleUi(() => setPostOpen(true));
       }
     } catch {
       if (!bufferHandoffIsCurrent(runId, handoffRunRef.current)) {
@@ -147,7 +178,7 @@ export function useBufferHandoff({
       setCheckDismissed(false);
       setHandoffPhase("idle");
     }
-  }, [hasResult, refetchChannels, refetchConnection]);
+  }, [hasResult, refetchChannels, refetchConnection, scheduleUi]);
 
   const resolveRef = useRef(resolveHandoff);
 
@@ -201,6 +232,7 @@ export function useBufferHandoff({
 
   const onBufferClick = useCallback(async () => {
     if (checking || status === "checking" || isGenerating) {
+      takeStudioTourPostHandoffDelay();
       return;
     }
 
@@ -209,6 +241,7 @@ export function useBufferHandoff({
         const next = await refetchConnection();
 
         if (next.isError) {
+          takeStudioTourPostHandoffDelay();
           setCheckDismissed(false);
           return;
         }
@@ -216,50 +249,72 @@ export function useBufferHandoff({
         setCheckDismissed(true);
 
         if (next.data?.connected !== true) {
-          setGuide("connect");
-          setTabBlocked(false);
+          scheduleUi(() => {
+            setGuide("connect");
+            setTabBlocked(false);
+          });
           return;
         }
 
         const channels = await refetchChannels();
 
         if (channels.isError) {
+          takeStudioTourPostHandoffDelay();
           setCheckDismissed(false);
           return;
         }
 
         if ((channels.data?.length ?? 0) === 0) {
-          setGuide("channels");
-          setTabBlocked(false);
+          scheduleUi(() => {
+            setGuide("channels");
+            setTabBlocked(false);
+          });
           return;
         }
       } catch {
+        takeStudioTourPostHandoffDelay();
         setCheckDismissed(false);
         return;
       }
 
       if (resultUrl) {
-        setPostOpen(true);
+        scheduleUi(() => setPostOpen(true));
+      } else {
+        takeStudioTourPostHandoffDelay();
       }
       return;
     }
 
     if (status === "not_connected") {
-      setGuide("connect");
-      setTabBlocked(false);
+      scheduleUi(() => {
+        setGuide("connect");
+        setTabBlocked(false);
+      });
       return;
     }
 
     if (status === "connected_no_channels") {
-      setGuide("channels");
-      setTabBlocked(false);
+      scheduleUi(() => {
+        setGuide("channels");
+        setTabBlocked(false);
+      });
       return;
     }
 
     if (resultUrl) {
-      setPostOpen(true);
+      scheduleUi(() => setPostOpen(true));
+    } else {
+      takeStudioTourPostHandoffDelay();
     }
-  }, [checking, status, isGenerating, refetchChannels, refetchConnection, resultUrl]);
+  }, [
+    checking,
+    status,
+    isGenerating,
+    refetchChannels,
+    refetchConnection,
+    resultUrl,
+    scheduleUi,
+  ]);
 
   const closePostSheet = useCallback(() => {
     setPostOpen(false);

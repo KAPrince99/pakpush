@@ -87,10 +87,10 @@ Toolbar **Buffer** opens the shared post sheet (same stack as Image Reference / 
 
 **Per network:**
 
-- **Instagram** — masters are prepared for **feed** (1080×1350). On-Model’s native **4:5** (1024×1280) usually means a clean resize, not letterboxed side bars. Pad color `#F5F0E8` matches the ivory cyclorama when padding is still needed. Instagram is always queued as a **feed post** today (story / reel picker is on the global bucket list).
-- **Twitter/X and other Buffer channels** — original image URLs; no Instagram feed transform.
+- **Instagram Story** — prepare masters to **1080×1920** (9:16). On-Model’s native **4:5** letterboxes into 9:16 with ivory pads.
+- **Instagram Post and every other Buffer channel** (Twitter/X, LinkedIn, etc.) — prepare masters to **1080×1350** (4:5). On-Model’s native **4:5** (1024×1280) usually means a clean fill resize; other ratios use contain + ivory. Pad color `#F5F0E8` matches the ivory cyclorama. The post sheet can queue **Post** (feed) or **Story** (Instagram only). Reels stay on the global bucket list.
 
-So “posting to social” in product terms is: **one Buffer connect → multiple channels**, with Instagram specially prepared for feed dimensions. It is not a separate native Instagram/TikTok/etc. integration per network beyond what Buffer exposes.
+So “posting to social” in product terms is: **one Buffer connect → multiple channels**, with a shared Instagram-feed-sized master for all non-story sends. It is not a separate native Instagram/TikTok/etc. integration per network beyond what Buffer exposes.
 
 ### 8. Library
 
@@ -139,7 +139,7 @@ Refine tab has a “What should change?” field and next-action chips (e.g. Fla
 | AI       | `features/on-model/prompt.ts` + `generateOnModel` on the shared OpenAI provider                                  |
 | DB       | `027` table + RLS + `on_model` project tool; `028` output choice + back URL; `029` capacity claim RPC            |
 | Library  | Merged list kind `on-model`, detail, open, delete                                                                |
-| Social   | Shared `StudioToolbar` → Buffer post sheet → publish service → Instagram feed prep when needed                   |
+| Social   | Shared `StudioToolbar` → Buffer post sheet → publish service → feed-size prep for all channels (story 9:16 on IG) |
 
 ---
 
@@ -200,7 +200,7 @@ Refine tab has a “What should change?” field and next-action chips (e.g. Fla
 | Projects / auth / apps    | `on_model` tool, protected `/on-model`, featured catalog card                                   |
 | OpenAI provider           | Dedicated `generateOnModel` + on-model retry policy                                             |
 | Library                   | Own kind in merged timeline, detail, delete batching                                            |
-| Buffer / Instagram export | Multi-image posts; 4:5 masters help feed prep used by all studios                               |
+| Buffer / Instagram export | Multi-image posts; 4:5 feed masters for all channels; IG stories use 9:16                        |
 | Flat Lay (later)          | Modeled after On-Model UI patterns but **without** the queue — On-Model set the “heavy job” bar |
 
 ---
@@ -222,7 +222,7 @@ Apps → /on-model → OnModelWorkspace (StudioShell)
        → save output_url / output_back_url
   → UI polls getOnModelGenerationQuery
   → StudioToolbar → BufferPostSheet → Buffer publish
-       → Instagram: ensureInstagramFeedImageUrls
+       → ensureInstagramExportImageUrls (story on IG; feed elsewhere)
   → Library lists / opens / deletes
 ```
 

@@ -37,7 +37,10 @@ export const FlatLaySessionItems = memo(function FlatLaySessionItems() {
   }, [clearBackgroundPreset]);
 
   return (
-    <StudioSessionList isGenerating={isGenerating}>
+    <StudioSessionList
+      id="flat-lay-session-items"
+      isGenerating={isGenerating}
+    >
       {productPhotos.map((photo, index) => {
         const label =
           productPhotos.length > 1 ? `Product ${index + 1}` : "Product";

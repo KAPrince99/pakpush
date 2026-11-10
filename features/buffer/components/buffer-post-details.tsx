@@ -120,7 +120,10 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
           onModeChange={sheet.setPostMode}
           onSchedule={sheet.openSchedule}
         />
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div
+          id="buffer-post-editor-actions"
+          className="flex flex-wrap items-center justify-end gap-2"
+        >
           <Button
             type="button"
             variant="secondary"

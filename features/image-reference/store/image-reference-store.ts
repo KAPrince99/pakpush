@@ -31,6 +31,7 @@ type ImageReferenceStore = {
   settingsScrollId: number;
   modelSheetOpen: boolean;
   garmentSheetKind: GarmentKind | null;
+  garmentUploadSheetKind: GarmentKind | null;
   setView: (view: ImageReferenceView) => void;
   setEditorPanel: (panel: ImageReferenceEditorPanel) => void;
   editSettingsSection: (section: ImageReferenceSettingsSection) => void;
@@ -47,6 +48,8 @@ type ImageReferenceStore = {
   closeModelSheet: () => void;
   openGarmentSheet: (kind: GarmentKind) => void;
   closeGarmentSheet: () => void;
+  openGarmentUploadSheet: (kind: GarmentKind) => void;
+  closeGarmentUploadSheet: () => void;
   setActiveGenerationId: (generationId: string | null) => void;
   setChangePrompt: (prompt: string) => void;
   setGenerationNote: (generationNote: string) => void;
@@ -93,6 +96,7 @@ function createEmptySession() {
     settingsScrollId: 0,
     modelSheetOpen: false,
     garmentSheetKind: null as GarmentKind | null,
+    garmentUploadSheetKind: null as GarmentKind | null,
   };
 }
 
@@ -182,8 +186,12 @@ export const useImageReferenceStore = create<ImageReferenceStore>(
     },
     openModelSheet: () => set({ modelSheetOpen: true }),
     closeModelSheet: () => set({ modelSheetOpen: false }),
-    openGarmentSheet: (kind) => set({ garmentSheetKind: kind }),
+    openGarmentSheet: (kind) =>
+      set({ garmentSheetKind: kind, garmentUploadSheetKind: null }),
     closeGarmentSheet: () => set({ garmentSheetKind: null }),
+    openGarmentUploadSheet: (kind) =>
+      set({ garmentUploadSheetKind: kind, garmentSheetKind: null }),
+    closeGarmentUploadSheet: () => set({ garmentUploadSheetKind: null }),
     setActiveGenerationId: (generationId) =>
       set({ activeGenerationId: generationId }),
     setChangePrompt: (prompt) => set({ changePrompt: prompt }),

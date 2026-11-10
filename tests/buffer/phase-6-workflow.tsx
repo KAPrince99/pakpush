@@ -63,6 +63,7 @@ describe("Phase 6 prepared publish", () => {
         channelId: defaultBufferChannel.id,
         imageUrls: [IMAGE_A],
         caption: "IG copy",
+        format: "post",
         mode: "now",
         scheduledAt: undefined,
       },
@@ -70,6 +71,7 @@ describe("Phase 6 prepared publish", () => {
         channelId: facebookChannel.id,
         imageUrls: [IMAGE_A],
         caption: "FB copy",
+        format: "post",
         mode: "schedule",
         scheduledAt: new Date("2099-11-04T18:00").toISOString(),
       },
@@ -78,6 +80,46 @@ describe("Phase 6 prepared publish", () => {
     expect(publishPreparedBufferPostsInputSchema.safeParse({ posts }).success).toBe(
       true,
     );
+  });
+
+  it("includes story format and rejects more than 10 story images", () => {
+    const storyPosts = buildPreparedContentPosts({
+      selectedChannelIds: [defaultBufferChannel.id],
+      draftsByChannelId: {
+        [defaultBufferChannel.id]: createBufferChannelDraft({
+          imageUrls: [IMAGE_A],
+          caption: "Story copy",
+          format: "story",
+          mode: "now",
+        }),
+      },
+      sharedView: createBufferChannelDraft({ imageUrls: [IMAGE_A] }),
+      editSeparately: true,
+    });
+
+    expect(storyPosts[0]?.format).toBe("story");
+    expect(
+      publishPreparedBufferPostsInputSchema.safeParse({ posts: storyPosts })
+        .success,
+    ).toBe(true);
+
+    const tooMany = Array.from({ length: 11 }, (_, index) => {
+      return `https://cdn.example.com/${index}.jpg`;
+    });
+
+    expect(
+      publishPreparedBufferPostsInputSchema.safeParse({
+        posts: [
+          {
+            channelId: defaultBufferChannel.id,
+            imageUrls: tooMany,
+            caption: "Too many",
+            format: "story",
+            mode: "now",
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
 
   it("posts now with per-channel captions via prepared posts", async () => {

@@ -1,6 +1,10 @@
 "use client";
 
 import { memo, useCallback } from "react";
+import {
+  IMAGE_REFERENCE_BOTTOM_SAMPLE_PHOTOS,
+  IMAGE_REFERENCE_TOP_SAMPLE_PHOTOS,
+} from "@/features/image-reference/sample-photos";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import type { UploadedModel } from "@/features/models/types";
 import { StudioGarmentSheet } from "@/features/studio-shell/components/studio-garment-sheet";
@@ -67,10 +71,18 @@ export const ImageReferenceGarmentSheet = memo(
       clearGarmentBack(kind);
     }, [clearGarmentBack, kind]);
 
+    const frontSamples =
+      kind === "top"
+        ? IMAGE_REFERENCE_TOP_SAMPLE_PHOTOS
+        : kind === "bottom"
+          ? IMAGE_REFERENCE_BOTTOM_SAMPLE_PHOTOS
+          : undefined;
+
     return (
       <StudioGarmentSheet
         kind={kind}
         views={kind === "top" ? top : kind === "bottom" ? bottom : null}
+        frontSamples={frontSamples}
         onFrontFile={onFrontFile}
         onBackFile={onBackFile}
         onFrontClear={onFrontClear}

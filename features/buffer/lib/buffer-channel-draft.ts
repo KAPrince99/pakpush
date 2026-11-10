@@ -3,7 +3,13 @@ import type { PrepareContentDraftChannel } from "@/schemas/buffer/prepare-conten
 /** Internal key when a draft has images/captions but no selected channels yet. */
 export const PREPARE_CONTENT_SHARED_CHANNEL_KEY = "__shared__";
 
-export type BufferChannelPostFormat = "post" | "reel" | "story";
+export type BufferChannelPostFormat = "post" | "story";
+
+function normalizeBufferChannelPostFormat(
+  value: string | undefined,
+): BufferChannelPostFormat {
+  return value === "story" ? "story" : "post";
+}
 
 export type BufferChannelDraft = {
   imageUrls: string[];
@@ -22,7 +28,7 @@ export function createBufferChannelDraft(
   return {
     imageUrls: partial?.imageUrls ? [...partial.imageUrls] : [],
     caption: partial?.caption ?? "",
-    format: partial?.format ?? "post",
+    format: normalizeBufferChannelPostFormat(partial?.format),
     music: partial?.music ?? false,
     firstComment: partial?.firstComment ?? "",
     collaborators: partial?.collaborators ?? "",
@@ -51,7 +57,10 @@ export function captionsByChannelIdFromDrafts(
 export function bufferChannelDraftFromPrepare(
   channel: PrepareContentDraftChannel,
 ): BufferChannelDraft {
-  return createBufferChannelDraft(channel);
+  return createBufferChannelDraft({
+    ...channel,
+    format: normalizeBufferChannelPostFormat(channel.format),
+  });
 }
 
 export function prepareChannelFromBufferDraft(

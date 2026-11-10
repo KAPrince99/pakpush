@@ -1,13 +1,14 @@
 "use client";
 
 import { memo, useEffect } from "react";
+import { ImageReferenceGarmentTrigger } from "@/features/image-reference/components/image-reference-garment-trigger";
 import { ImageReferenceUploader } from "@/features/image-reference/components/image-reference-uploader";
+import { openImageReferenceGarmentPicker } from "@/features/image-reference/open-garment-picker";
 import {
   selectHasActiveModel,
   useImageReferenceStore,
 } from "@/features/image-reference/store/image-reference-store";
 import { StudioActionTrigger } from "@/features/studio-shell/components/studio-action-trigger";
-import { StudioGarmentTrigger } from "@/features/studio-shell/components/studio-garment-trigger";
 import { StudioGenerationNote } from "@/features/studio-shell/components/studio-generation-note";
 import { useImageReferenceStudioGenerate } from "@/hooks/image-reference-generations/use-image-reference-studio-generate";
 
@@ -33,13 +34,8 @@ export const ImageReferenceSetupEditor = memo(
       (state) => state.setGenerationNote,
     );
     const hasModel = useImageReferenceStore(selectHasActiveModel);
-    const top = useImageReferenceStore((state) => state.top);
-    const bottom = useImageReferenceStore((state) => state.bottom);
     const openModelSheet = useImageReferenceStore(
       (state) => state.openModelSheet,
-    );
-    const openGarmentSheet = useImageReferenceStore(
-      (state) => state.openGarmentSheet,
     );
     const { isGenerating } = useImageReferenceStudioGenerate();
 
@@ -54,7 +50,7 @@ export const ImageReferenceSetupEditor = memo(
       }
 
       if (settingsSection === "top" || settingsSection === "bottom") {
-        openGarmentSheet(settingsSection);
+        openImageReferenceGarmentPicker(settingsSection);
         return;
       }
 
@@ -74,7 +70,7 @@ export const ImageReferenceSetupEditor = memo(
         scroller.getBoundingClientRect().top +
         scroller.scrollTop;
       scroller.scrollTo({ top: topOffset, behavior: "smooth" });
-    }, [openGarmentSheet, openModelSheet, settingsScrollId, settingsSection]);
+    }, [openModelSheet, settingsScrollId, settingsSection]);
 
     return (
       <>
@@ -93,19 +89,15 @@ export const ImageReferenceSetupEditor = memo(
 
         <div className="space-y-3">
           <div id={SECTION_ID.top}>
-            <StudioGarmentTrigger
+            <ImageReferenceGarmentTrigger
               kind="top"
-              views={top}
               disabled={isGenerating}
-              onOpen={() => openGarmentSheet("top")}
             />
           </div>
           <div id={SECTION_ID.bottom}>
-            <StudioGarmentTrigger
+            <ImageReferenceGarmentTrigger
               kind="bottom"
-              views={bottom}
               disabled={isGenerating}
-              onOpen={() => openGarmentSheet("bottom")}
             />
           </div>
         </div>

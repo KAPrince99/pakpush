@@ -61,6 +61,7 @@ export function StudioToolbar(props: StudioToolbarProps) {
         onClick={onNewProject}
       />
       <PostToSocialsButton
+        id="studio-toolbar-post-to-socials"
         status={handoff.status}
         checking={handoff.checking}
         hasResult={hasResult}

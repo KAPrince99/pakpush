@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OnModelGarmentTrigger } from "@/features/on-model/components/on-model-garment-trigger";
 import { OnModelOutputChoiceControl } from "@/features/on-model/components/on-model-output-choice";
+import { openOnModelGarmentPicker } from "@/features/on-model/open-garment-picker";
 import {
   selectHasActiveModel,
   useOnModelStore,
@@ -18,6 +19,7 @@ const SECTION_ID = {
   top: "on-model-editor-top",
   bottom: "on-model-editor-bottom",
   photos: "on-model-editor-photos",
+  background: "on-model-editor-background",
 } as const;
 
 export const OnModelSetupEditor = memo(function OnModelSetupEditor() {
@@ -31,7 +33,6 @@ export const OnModelSetupEditor = memo(function OnModelSetupEditor() {
     (state) => state.openBackgroundSheet,
   );
   const openModelSheet = useOnModelStore((state) => state.openModelSheet);
-  const openGarmentSheet = useOnModelStore((state) => state.openGarmentSheet);
   const { isGenerating } = useOnModelStudioGenerate();
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export const OnModelSetupEditor = memo(function OnModelSetupEditor() {
     }
 
     if (settingsSection === "top" || settingsSection === "bottom") {
-      openGarmentSheet(settingsSection);
+      openOnModelGarmentPicker(settingsSection);
       return;
     }
 
@@ -65,7 +66,7 @@ export const OnModelSetupEditor = memo(function OnModelSetupEditor() {
       scroller.getBoundingClientRect().top +
       scroller.scrollTop;
     scroller.scrollTo({ top, behavior: "smooth" });
-  }, [openGarmentSheet, openModelSheet, settingsScrollId, settingsSection]);
+  }, [openModelSheet, settingsScrollId, settingsSection]);
 
   return (
     <>
@@ -92,6 +93,7 @@ export const OnModelSetupEditor = memo(function OnModelSetupEditor() {
       </div>
 
       <Button
+        id={SECTION_ID.background}
         type="button"
         variant="secondary"
         className={

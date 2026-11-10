@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BUFFER_CAPTION_MAX_LENGTH } from "@/lib/buffer/caption";
 import {
   BUFFER_POST_IMAGE_LIMIT,
+  BUFFER_STORY_IMAGE_LIMIT,
   bufferPublishImageKey,
 } from "@/lib/buffer/image-assets";
 
@@ -171,6 +172,7 @@ export const publishBufferPostInputSchema = z
       .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
     channelIds: z.array(z.string().min(1)).min(1, "Choose a channel."),
     imageUrls: bufferImageUrlsSchema,
+    format: z.enum(["post", "story"]).default("post"),
     mode: z.enum(["now", "schedule"]),
     scheduledAt: z.string().optional(),
   })
@@ -184,15 +186,26 @@ export const publishBufferPostInputSchema = z
         message: "Choose each channel once.",
       });
     }
+
+    if (
+      value.format === "story" &&
+      value.imageUrls.length > BUFFER_STORY_IMAGE_LIMIT
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["imageUrls"],
+        message: "A story can include up to 10 photos.",
+      });
+    }
   })
   .transform((value) => ({
     ...value,
-    imageKey: bufferPublishImageKey(
-      value.imageUrls,
-      value.channelIds.length === 1
+    imageKey: bufferPublishImageKey(value.imageUrls, {
+      ...(value.channelIds.length === 1
         ? { channelId: value.channelIds[0] }
-        : undefined,
-    ),
+        : {}),
+      format: value.format,
+    }),
   }));
 
 export type BufferChannel = z.infer<typeof bufferChannelSchema>;

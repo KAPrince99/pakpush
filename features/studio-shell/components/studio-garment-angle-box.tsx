@@ -1,9 +1,20 @@
 "use client";
 
-import { memo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import {
+  memo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
+import { StudioSamplePhotosSheet } from "@/features/studio-shell/components/studio-sample-photos-sheet";
 import { parseStudioUpload } from "@/features/studio-shell/parse-upload";
+import {
+  loadSamplePhotoAsUpload,
+  type StudioSamplePhoto,
+} from "@/features/studio-shell/sample-photos";
 import type { UploadedModel } from "@/features/models/types";
 import { cn } from "@/lib/utils";
 
@@ -11,18 +22,22 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
   label,
   optional = false,
   photo,
+  samples,
   onFile,
   onClear,
 }: {
   label: string;
   optional?: boolean;
   photo: UploadedModel | null;
+  samples?: readonly StudioSamplePhoto[];
   onFile: (file: UploadedModel) => void;
   onClear: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const hasSamples = Boolean(samples && samples.length > 0);
 
   function handleFile(file: File) {
     const parsed = parseStudioUpload(file);
@@ -34,6 +49,7 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
 
     setError(null);
     onFile(parsed.value);
+    setSheetOpen(false);
   }
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -51,6 +67,24 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
     if (file) {
       handleFile(file);
     }
+  }
+
+  function openDevicePicker() {
+    inputRef.current?.click();
+  }
+
+  function openUpload() {
+    if (hasSamples) {
+      setSheetOpen(true);
+      return;
+    }
+    openDevicePicker();
+  }
+
+  async function onPickSample(sample: StudioSamplePhoto) {
+    const uploaded = await loadSamplePhotoAsUpload(sample);
+    setError(null);
+    onFile(uploaded);
   }
 
   return (
@@ -86,15 +120,15 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => inputRef.current?.click()}
-            >
+            <Button type="button" size="sm" onClick={openUpload}>
               Upload
             </Button>
             <p className="mt-2 text-xs text-muted">
-              {optional ? "Skip if you only have the front" : "JPG, PNG, or WebP"}
+              {optional
+                ? "Skip if you only have the front"
+                : hasSamples
+                  ? "Try a preset or upload"
+                  : "JPG, PNG, or WebP"}
             </p>
           </div>
         )}
@@ -104,7 +138,7 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => inputRef.current?.click()}
+              onClick={openUpload}
             >
               Replace
             </Button>
@@ -123,6 +157,18 @@ export const StudioGarmentAngleBox = memo(function StudioGarmentAngleBox({
       </div>
       {error ? (
         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+      ) : null}
+      {hasSamples ? (
+        <StudioSamplePhotosSheet
+          open={sheetOpen}
+          samples={samples ?? []}
+          remainingSlots={1}
+          title={`Add ${label.toLowerCase()} photo`}
+          description="Try a preset garment or upload from your device."
+          onClose={() => setSheetOpen(false)}
+          onPickSample={onPickSample}
+          onPickDevice={openDevicePicker}
+        />
       ) : null}
     </div>
   );

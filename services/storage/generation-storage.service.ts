@@ -72,8 +72,10 @@ export function buildBufferInstagramExportPath(
   operationId: string,
   index: number,
   extension = "jpg",
+  format: "post" | "story" = "post",
 ) {
-  return `buffer/${userId}/${operationId}/ig/${index}.${extension}`;
+  const folder = format === "story" ? "ig-story" : "ig";
+  return `buffer/${userId}/${operationId}/${folder}/${index}.${extension}`;
 }
 
 export function getGenerationPublicUrl(path: string): string {
@@ -177,7 +179,7 @@ export async function uploadBufferInstagramExport(
   operationId: string,
   index: number,
   body: UploadBody,
-  options: UploadOptions,
+  options: UploadOptions & { format?: "post" | "story" },
 ) {
   const extension = options.extension ?? extensionFromContentType(options.contentType);
   const path = buildBufferInstagramExportPath(
@@ -185,6 +187,7 @@ export async function uploadBufferInstagramExport(
     operationId,
     index,
     extension,
+    options.format ?? "post",
   );
 
   const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);

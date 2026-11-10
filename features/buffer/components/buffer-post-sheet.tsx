@@ -13,6 +13,7 @@ import { BufferPostPreview } from "@/features/buffer/components/buffer-post-prev
 import { BufferPostSchedule } from "@/features/buffer/components/buffer-post-schedule";
 import { BufferPublishMixedNotice } from "@/features/buffer/components/buffer-publish-mixed-notice";
 import { BufferReturnNotice } from "@/features/buffer/components/buffer-return-notice";
+import { BufferPostTour } from "@/features/studio-tour/buffer-post/buffer-post-tour";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import { cn } from "@/lib/utils";
 
@@ -66,11 +67,23 @@ export const BufferPostSheet = memo(function BufferPostSheet({
     );
   }
 
+  const tourHidden =
+    sheet.viewingDrafts ||
+    sheet.pickingImage ||
+    sheet.pickingTime ||
+    Boolean(sheet.pendingImageUrls) ||
+    sheet.confirmingClose ||
+    Boolean(sheet.addedMessage) ||
+    Boolean(sheet.draftSavedMessage);
+
   return (
     <>
       <BufferPostFrame customiseActive={sheet.editSeparately}>
         {!sheet.viewingDrafts ? (
-          <div className="min-h-0 space-y-1.5 overflow-y-auto">
+          <div
+            id="buffer-post-editor-images"
+            className="min-h-0 space-y-1.5 overflow-y-auto"
+          >
             <BufferPostPreview
               imageUrls={sheet.imageUrls}
               onRemoveImage={sheet.removeImageAt}
@@ -119,6 +132,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
           )}
         </form>
       </BufferPostFrame>
+      <BufferPostTour spotlightHidden={tourHidden} />
       {sheet.addedMessage ? (
         <BufferConnectedNotice
           message={sheet.addedMessage}

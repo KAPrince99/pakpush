@@ -8,6 +8,7 @@ import { OnModelSessionItems } from "@/features/on-model/components/on-model-ses
 import { OnModelSetupEditor } from "@/features/on-model/components/on-model-setup-editor";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import { MODEL_CATALOG } from "@/features/models/catalog";
+import { onModelTourStorage } from "@/features/studio-tour/on-model/storage";
 import {
   createImageFile,
   createUploadedGarment,
@@ -24,6 +25,7 @@ describe("on-model editor", () => {
     resetMockOnModelStudioGenerate();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:on-model");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(onModelTourStorage, "isCompleted").mockReturnValue(true);
   });
 
   afterEach(() => {

@@ -227,6 +227,7 @@ export function useMockPublishPreparedBufferPosts() {
         channelId: string;
         caption: string;
         imageUrls: string[];
+        format?: "post" | "story";
         mode: "now" | "schedule";
         scheduledAt?: string;
       }[];
@@ -303,7 +304,7 @@ export type MockPrepareContentDraft = {
     {
       imageUrls: string[];
       caption: string;
-      format: "post" | "reel" | "story";
+      format: "post" | "story";
       music: boolean;
       firstComment: string;
       collaborators: string;

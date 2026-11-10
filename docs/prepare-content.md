@@ -31,7 +31,7 @@ That is the foundation we upgrade.
 
 Keep V1 focused on **regular image posts** — that is what the existing Buffer integration supports.
 
-Do **not** add Reels, Stories, or video publishing as part of this upgrade.
+Do **not** add Reels or video publishing as part of this upgrade. Instagram Stories for still images are supported separately.
 
 Complete these six phases before moving on to more advanced features.
 

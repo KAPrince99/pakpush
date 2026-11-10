@@ -1,6 +1,10 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
+import {
+  ON_MODEL_BOTTOM_SAMPLE_PHOTOS,
+  ON_MODEL_TOP_SAMPLE_PHOTOS,
+} from "@/features/on-model/sample-photos";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import type { UploadedModel } from "@/features/models/types";
 import { StudioGarmentSheet } from "@/features/studio-shell/components/studio-garment-sheet";
@@ -56,10 +60,21 @@ export const OnModelGarmentSheet = memo(function OnModelGarmentSheet() {
     clearGarmentBack(kind);
   }, [clearGarmentBack, kind]);
 
+  const frontSamples = useMemo(() => {
+    if (kind === "top") {
+      return ON_MODEL_TOP_SAMPLE_PHOTOS;
+    }
+    if (kind === "bottom") {
+      return ON_MODEL_BOTTOM_SAMPLE_PHOTOS;
+    }
+    return undefined;
+  }, [kind]);
+
   return (
     <StudioGarmentSheet
       kind={kind}
       views={kind === "top" ? top : kind === "bottom" ? bottom : null}
+      frontSamples={frontSamples}
       onFrontFile={onFrontFile}
       onBackFile={onBackFile}
       onFrontClear={onFrontClear}

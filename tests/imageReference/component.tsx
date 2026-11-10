@@ -11,6 +11,7 @@ import { ImageReferenceResultsCanvas } from "@/features/image-reference/componen
 import { ImageReferenceSessionItems } from "@/features/image-reference/components/image-reference-session-items";
 import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
+import { imageReferenceTourStorage } from "@/features/studio-tour/image-reference/storage";
 import {
   createImageReferenceGeneration,
   createUploadedGarment,
@@ -32,10 +33,12 @@ describe("image reference studio layout", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
+    vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(true);
   });
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it("hides Studio/Results tabs and keeps the center for results only", () => {
@@ -173,10 +176,12 @@ describe("ImageReferenceSessionItems", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
+    vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(true);
   });
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it("lists uploaded garments as ready", () => {

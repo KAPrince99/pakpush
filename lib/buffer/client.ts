@@ -255,9 +255,13 @@ export async function createBufferPost(
     mode: "now" | "schedule";
     scheduledAt?: string;
     service?: string;
+    format?: "post" | "story";
   },
 ) {
-  const metadata = bufferPostMetadata(input.service ?? "");
+  const metadata = bufferPostMetadata(
+    input.service ?? "",
+    input.format === "story" ? "story" : "post",
+  );
   const body = await bufferGraphql(
     accessToken,
     `mutation CreateBufferPost($input: CreatePostInput!) {

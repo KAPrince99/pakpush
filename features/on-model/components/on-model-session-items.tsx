@@ -3,6 +3,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { getActiveModel } from "@/features/models/get-active-model";
+import { openOnModelGarmentPicker } from "@/features/on-model/open-garment-picker";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import { getStudioBackgroundPresetMeta } from "@/features/studio-shell/generation-options";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
@@ -28,7 +29,6 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
     (state) => state.openBackgroundSheet,
   );
   const openModelSheet = useOnModelStore((state) => state.openModelSheet);
-  const openGarmentSheet = useOnModelStore((state) => state.openGarmentSheet);
   const clearGarmentFront = useOnModelStore((state) => state.clearGarmentFront);
   const clearGarmentBack = useOnModelStore((state) => state.clearGarmentBack);
   const outputChoice = useOnModelStore((state) => state.outputChoice);
@@ -45,11 +45,11 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
     openModelSheet();
   }, [openModelSheet]);
   const editTop = useCallback(() => {
-    openGarmentSheet("top");
-  }, [openGarmentSheet]);
+    openOnModelGarmentPicker("top");
+  }, []);
   const editBottom = useCallback(() => {
-    openGarmentSheet("bottom");
-  }, [openGarmentSheet]);
+    openOnModelGarmentPicker("bottom");
+  }, []);
   const clearTopFront = useCallback(() => {
     clearGarmentFront("top");
   }, [clearGarmentFront]);
@@ -131,7 +131,10 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
   );
 
   return (
-    <StudioSessionList isGenerating={isGenerating}>
+    <StudioSessionList
+      id="on-model-session-items"
+      isGenerating={isGenerating}
+    >
       {modelCard ? (
         <StudioSelectionCard
           label="Model"

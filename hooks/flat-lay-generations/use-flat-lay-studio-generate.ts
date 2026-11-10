@@ -23,6 +23,7 @@ import {
   FLAT_LAY_RETRY_MUTATION_KEY,
   useRetryFlatLayGeneration,
 } from "@/hooks/flat-lay-generations/use-retry-flat-lay-generation";
+import { resolveStudioGenerationNote } from "@/features/studio-shell/generation-options";
 import { toSafeError } from "@/lib/errors";
 import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 
@@ -34,6 +35,7 @@ export function useFlatLayStudioGenerate() {
   const projectName = useFlatLayStore((state) => state.projectName);
   const projectId = useFlatLayStore((state) => state.projectId);
   const generationNote = useFlatLayStore((state) => state.generationNote);
+  const changePrompt = useFlatLayStore((state) => state.changePrompt);
   const backgroundPreset = useFlatLayStore((state) => state.backgroundPreset);
   const activeGenerationId = useFlatLayStore(
     (state) => state.activeGenerationId,
@@ -186,7 +188,7 @@ export function useFlatLayStudioGenerate() {
       multiDetection,
       projectName,
       projectId,
-      generationNote,
+      generationNote: resolveStudioGenerationNote(changePrompt, generationNote),
       backgroundPreset,
     });
 

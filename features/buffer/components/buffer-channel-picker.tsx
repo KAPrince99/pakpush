@@ -80,6 +80,7 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
           </p>
           {pending ? (
             <div
+              id="buffer-post-editor-channels"
               className="flex flex-wrap items-center gap-2"
               aria-busy="true"
               aria-label="Loading channels"
@@ -98,72 +99,75 @@ export const BufferChannelPicker = memo(function BufferChannelPicker({
             </div>
           ) : null}
           {failed ? (
-            <p className="text-sm text-red-600">
+            <p id="buffer-post-editor-channels" className="text-sm text-red-600">
               Buffer channels could not be loaded.
             </p>
           ) : null}
           {!pending && !failed && channels.length === 0 ? (
-            <p className="text-sm text-muted">
+            <p id="buffer-post-editor-channels" className="text-sm text-muted">
               Connect a social channel in Buffer first.
             </p>
           ) : null}
           {!pending && channels.length > 0 ? (
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-labelledby="buffer-channels-label"
-            >
-              {addedChannels.map((channel) => {
-                const selected = selectedIds.includes(channel.id);
-                const active =
-                  editSeparately && activeChannelId === channel.id;
-                const label = bufferChannelLabel(channel);
-                const title = `${label} · ${channel.name}`;
-
-                return (
-                  <button
-                    key={channel.id}
-                    type="button"
-                    aria-pressed={selected}
-                    aria-current={active ? "true" : undefined}
-                    aria-label={title}
-                    title={title}
-                    disabled={disabled}
-                    style={active ? { borderColor: "#f97316" } : undefined}
-                    className={cn(
-                      "flex size-10 shrink-0 items-center justify-center p-0.5 hover:bg-hover",
-                      active
-                        ? "border-2 border-orange-500 bg-hover text-foreground"
-                        : editSeparately
-                          ? selected
-                            ? "border-0 bg-hover text-foreground"
-                            : "border-0 text-muted opacity-70"
-                          : selected
-                            ? "border border-foreground bg-hover text-foreground"
-                            : "border border-border text-muted",
-                      disabled && "opacity-50",
-                    )}
-                    onClick={() => onToggle(channel.id)}
-                  >
-                    <BufferChannelAvatar
-                      name={channel.name}
-                      service={channel.service}
-                      avatarUrl={channel.avatar}
-                      size="sm"
-                    />
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                aria-label="Add more channels"
-                title="Add more channels"
-                disabled={disabled}
-                className="flex size-10 shrink-0 items-center justify-center border border-dashed border-border text-muted hover:bg-hover hover:text-foreground disabled:opacity-50"
-                onClick={openChannelTab}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                id="buffer-post-editor-channels"
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-labelledby="buffer-channels-label"
               >
-                <Plus className="size-4" aria-hidden />
-              </button>
+                {addedChannels.map((channel) => {
+                  const selected = selectedIds.includes(channel.id);
+                  const active =
+                    editSeparately && activeChannelId === channel.id;
+                  const label = bufferChannelLabel(channel);
+                  const title = `${label} · ${channel.name}`;
+
+                  return (
+                    <button
+                      key={channel.id}
+                      type="button"
+                      aria-pressed={selected}
+                      aria-current={active ? "true" : undefined}
+                      aria-label={title}
+                      title={title}
+                      disabled={disabled}
+                      style={active ? { borderColor: "#f97316" } : undefined}
+                      className={cn(
+                        "flex size-10 shrink-0 items-center justify-center p-0.5 hover:bg-hover",
+                        active
+                          ? "border-2 border-orange-500 bg-hover text-foreground"
+                          : editSeparately
+                            ? selected
+                              ? "border-0 bg-hover text-foreground"
+                              : "border-0 text-muted opacity-70"
+                            : selected
+                              ? "border border-foreground bg-hover text-foreground"
+                              : "border border-border text-muted",
+                        disabled && "opacity-50",
+                      )}
+                      onClick={() => onToggle(channel.id)}
+                    >
+                      <BufferChannelAvatar
+                        name={channel.name}
+                        service={channel.service}
+                        avatarUrl={channel.avatar}
+                        size="sm"
+                      />
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  aria-label="Add more channels"
+                  title="Add more channels"
+                  disabled={disabled}
+                  className="flex size-10 shrink-0 items-center justify-center border border-dashed border-border text-muted hover:bg-hover hover:text-foreground disabled:opacity-50"
+                  onClick={openChannelTab}
+                >
+                  <Plus className="size-4" aria-hidden />
+                </button>
+              </div>
               {afterChannels}
             </div>
           ) : null}

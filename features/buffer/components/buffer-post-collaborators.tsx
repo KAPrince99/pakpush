@@ -1,11 +1,7 @@
 "use client";
 
 /** Layout shell — collaborator tagging is not wired to Buffer yet. */
-export function BufferPostCollaborators({
-  value,
-  disabled,
-  onChange,
-}: {
+export function BufferPostCollaborators(_props: {
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -17,12 +13,13 @@ export function BufferPostCollaborators({
       </p>
       <input
         type="text"
-        value={value}
-        disabled={disabled}
-        placeholder="Add Collaborators"
-        title="Collaborators are saved per channel; Buffer send comes later"
-        className="flex h-8 min-w-0 flex-1 border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-70"
-        onChange={(event) => onChange(event.target.value)}
+        value=""
+        disabled
+        readOnly
+        placeholder="Coming soon"
+        title="Collaborators are coming soon"
+        aria-label="Collaborators coming soon"
+        className="flex h-8 min-w-0 flex-1 cursor-not-allowed border border-border bg-background px-3 text-sm text-muted placeholder:text-muted opacity-70"
       />
     </div>
   );

@@ -9,7 +9,12 @@ import {
 } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StudioSamplePhotosSheet } from "@/features/studio-shell/components/studio-sample-photos-sheet";
 import { parseStudioUpload } from "@/features/studio-shell/parse-upload";
+import {
+  loadSamplePhotoAsUpload,
+  type StudioSamplePhoto,
+} from "@/features/studio-shell/sample-photos";
 import type { UploadedModel } from "@/features/models/types";
 
 export const StudioUploadTrigger = memo(function StudioUploadTrigger({
@@ -18,6 +23,7 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
   disabled = false,
   multiple = false,
   maxFiles,
+  samples,
   onFiles,
 }: {
   label: string;
@@ -25,10 +31,15 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
   disabled?: boolean;
   multiple?: boolean;
   maxFiles?: number;
+  samples?: readonly StudioSamplePhoto[];
   onFiles: (files: UploadedModel[]) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const remainingSlots =
+    typeof maxFiles === "number" ? Math.max(maxFiles, 0) : multiple ? 4 : 1;
+  const hasSamples = Boolean(samples && samples.length > 0);
 
   const handleFiles = useCallback(
     (fileList: FileList | File[]) => {
@@ -76,6 +87,7 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
       }
 
       onFiles(limited);
+      setSheetOpen(false);
     },
     [maxFiles, multiple, onFiles],
   );
@@ -86,6 +98,21 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
       handleFiles(files);
     }
     event.target.value = "";
+  }
+
+  function openDevicePicker() {
+    inputRef.current?.click();
+  }
+
+  async function onPickSample(sample: StudioSamplePhoto) {
+    if (remainingSlots <= 0) {
+      setError("No more photos can be added.");
+      return;
+    }
+
+    const uploaded = await loadSamplePhotoAsUpload(sample);
+    setError(null);
+    onFiles([uploaded]);
   }
 
   return (
@@ -99,7 +126,13 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
             : "h-12 w-full justify-center gap-2 rounded-xl bg-background text-sm hover:bg-hover"
         }
         disabled={disabled}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => {
+          if (hasSamples) {
+            setSheetOpen(true);
+            return;
+          }
+          openDevicePicker();
+        }}
       >
         <span>{label}</span>
         {ready ? (
@@ -121,6 +154,21 @@ export const StudioUploadTrigger = memo(function StudioUploadTrigger({
       />
       {error ? (
         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+      ) : null}
+      {hasSamples ? (
+        <StudioSamplePhotosSheet
+          open={sheetOpen}
+          samples={samples ?? []}
+          disabled={disabled}
+          remainingSlots={remainingSlots}
+          title=""
+          description=""
+          onClose={() => setSheetOpen(false)}
+          onPickSample={onPickSample}
+          onPickDevice={() => {
+            openDevicePicker();
+          }}
+        />
       ) : null}
     </div>
   );

@@ -23,6 +23,7 @@ import {
   ON_MODEL_RETRY_MUTATION_KEY,
   useRetryOnModelGeneration,
 } from "@/hooks/on-model-generations/use-retry-on-model-generation";
+import { resolveStudioGenerationNote } from "@/features/studio-shell/generation-options";
 import { toSafeError } from "@/lib/errors";
 
 export function useOnModelStudioGenerate() {
@@ -34,6 +35,7 @@ export function useOnModelStudioGenerate() {
   const projectName = useOnModelStore((state) => state.projectName);
   const projectId = useOnModelStore((state) => state.projectId);
   const generationNote = useOnModelStore((state) => state.generationNote);
+  const changePrompt = useOnModelStore((state) => state.changePrompt);
   const backgroundPreset = useOnModelStore((state) => state.backgroundPreset);
   const outputChoice = useOnModelStore((state) => state.outputChoice);
   const resultView = useOnModelStore((state) => state.resultView);
@@ -130,7 +132,7 @@ export function useOnModelStudioGenerate() {
       projectName,
       projectId,
       outputChoice,
-      generationNote,
+      generationNote: resolveStudioGenerationNote(changePrompt, generationNote),
       backgroundPreset,
     });
 

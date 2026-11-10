@@ -5,6 +5,7 @@ import { FlatLayControls } from "@/features/flat-lay/components/flat-lay-control
 import { FlatLayResultsCanvas } from "@/features/flat-lay/components/flat-lay-results-canvas";
 import { FlatLayStudioColumn } from "@/features/flat-lay/components/flat-lay-studio-column";
 import { FlatLayStudioToolbar } from "@/features/flat-lay/components/flat-lay-studio-toolbar";
+import { FlatLayTour } from "@/features/studio-tour/flat-lay/flat-lay-tour";
 import { StudioShell } from "@/features/studio-shell/components/studio-shell";
 
 export function FlatLayWorkspace() {
@@ -17,6 +18,7 @@ export function FlatLayWorkspace() {
         editor={<FlatLayControls />}
       />
       <FlatLayBackgroundSheet />
+      <FlatLayTour />
     </>
   );
 }

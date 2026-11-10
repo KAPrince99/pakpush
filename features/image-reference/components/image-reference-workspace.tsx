@@ -6,6 +6,7 @@ import { ImageReferenceModelSheet } from "@/features/image-reference/components/
 import { ImageReferenceResultsCanvas } from "@/features/image-reference/components/image-reference-results-canvas";
 import { ImageReferenceSessionItems } from "@/features/image-reference/components/image-reference-session-items";
 import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
+import { ImageReferenceTour } from "@/features/studio-tour/image-reference/image-reference-tour";
 import { StudioShell } from "@/features/studio-shell/components/studio-shell";
 
 export function ImageReferenceWorkspace() {
@@ -19,6 +20,7 @@ export function ImageReferenceWorkspace() {
       />
       <ImageReferenceModelSheet />
       <ImageReferenceGarmentSheet />
+      <ImageReferenceTour />
     </>
   );
 }

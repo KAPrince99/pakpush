@@ -29,6 +29,7 @@ export const ImageReferenceControls = memo(function ImageReferenceControls() {
       canStart={canStart}
       helperText=""
       onGenerate={startGeneration}
+      generateButtonId="image-reference-editor-generate"
       settings={settings}
       refine={refine}
     />

@@ -14,6 +14,7 @@ export const BufferPostCustomiseChannels = memo(
   }) {
     return (
       <button
+        id="buffer-post-editor-customise"
         type="button"
         disabled={disabled}
         aria-pressed={active}

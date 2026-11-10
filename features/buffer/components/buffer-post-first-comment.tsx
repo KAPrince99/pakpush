@@ -1,11 +1,7 @@
 "use client";
 
 /** Layout shell — first-comment publishing is not wired to Buffer yet. */
-export function BufferPostFirstComment({
-  value,
-  disabled,
-  onChange,
-}: {
+export function BufferPostFirstComment(_props: {
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -17,12 +13,13 @@ export function BufferPostFirstComment({
       </p>
       <input
         type="text"
-        value={value}
-        disabled={disabled}
-        placeholder="Add First Comment"
-        title="First comment is saved per channel; Buffer send comes later"
-        className="flex h-8 min-w-0 flex-1 border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-70"
-        onChange={(event) => onChange(event.target.value)}
+        value=""
+        disabled
+        readOnly
+        placeholder="Coming soon"
+        title="First comment is coming soon"
+        aria-label="First comment coming soon"
+        className="flex h-8 min-w-0 flex-1 cursor-not-allowed border border-border bg-background px-3 text-sm text-muted placeholder:text-muted opacity-70"
       />
     </div>
   );

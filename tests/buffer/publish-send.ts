@@ -193,16 +193,25 @@ vi.mock("@/services/buffer/buffer-post.service", () => ({
   withFreshBufferToken: publishTables.withFreshBufferToken,
 }));
 
-const ensureInstagramFeedImageUrls = vi.hoisted(() =>
-  vi.fn(async (input: { imageUrls: readonly string[] }) =>
-    input.imageUrls.map(
-      (_url, index) => `https://cdn.example.com/ig-feed-${index}.jpg`,
-    ),
+const ensureInstagramExportImageUrls = vi.hoisted(() =>
+  vi.fn(
+    async (input: {
+      imageUrls: readonly string[];
+      format?: "post" | "story";
+    }) =>
+      input.imageUrls.map((_url, index) =>
+        input.format === "story"
+          ? `https://cdn.example.com/ig-story-${index}.jpg`
+          : `https://cdn.example.com/ig-feed-${index}.jpg`,
+      ),
   ),
 );
 
 vi.mock("@/services/buffer/instagram-feed-images.service", () => ({
-  ensureInstagramFeedImageUrls,
+  ensureInstagramExportImageUrls,
+  ensureInstagramFeedImageUrls: (input: {
+    imageUrls: readonly string[];
+  }) => ensureInstagramExportImageUrls({ ...input, format: "post" }),
 }));
 
 import {
@@ -234,7 +243,7 @@ describe("Buffer publish send", () => {
     publishTables.createBufferPost.mockReset();
     publishTables.listBufferChannels.mockReset();
     publishTables.withFreshBufferToken.mockReset();
-    ensureInstagramFeedImageUrls.mockClear();
+    ensureInstagramExportImageUrls.mockClear();
     publishTables.listBufferChannels.mockResolvedValue([
       {
         id: "channel-instagram",
@@ -277,11 +286,12 @@ describe("Buffer publish send", () => {
         .map((call) => call[1].channelId)
         .sort(),
     ).toEqual(["channel-instagram", "channel-twitter"]);
-    expect(ensureInstagramFeedImageUrls).toHaveBeenCalledTimes(1);
-    expect(ensureInstagramFeedImageUrls).toHaveBeenCalledWith({
+    expect(ensureInstagramExportImageUrls).toHaveBeenCalledTimes(2);
+    expect(ensureInstagramExportImageUrls).toHaveBeenCalledWith({
       userId: "user-1",
       operationId: saved.id,
       imageUrls,
+      format: "post",
     });
     expect(
       publishTables.createBufferPost.mock.calls.find(
@@ -292,7 +302,7 @@ describe("Buffer publish send", () => {
       publishTables.createBufferPost.mock.calls.find(
         (call) => call[1].channelId === "channel-twitter",
       )?.[1].imageUrls,
-    ).toEqual(imageUrls);
+    ).toEqual(instagramFeedUrls);
     expect(sent.id).toBe(saved.id);
     expect(sent.imageKey).toBe(bufferPublishImageKey(imageUrls));
     expect(channels).toEqual([

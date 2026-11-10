@@ -8,7 +8,7 @@ describe("Buffer post caption", () => {
     cleanup();
   });
 
-  it("keeps the caption text box with Post selected inside it", () => {
+  it("keeps shared-mode caption with Post only", () => {
     render(
       <BufferPostCaption
         value=""
@@ -24,12 +24,65 @@ describe("Buffer post caption", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Reel" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Story" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Story" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reel" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add emoji" })).toBeInTheDocument();
     expect(screen.queryByText("Caption", { selector: "p" })).not.toBeInTheDocument();
   });
 
+  it("shows Story only when customising an Instagram channel", () => {
+    const onFormatChange = vi.fn();
+
+    render(
+      <BufferPostCaption
+        value=""
+        format="post"
+        disabled={false}
+        edited={false}
+        channel={{ name: "shop", service: "instagram" }}
+        onChange={vi.fn()}
+        onFormatChange={onFormatChange}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Story" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Story" }));
+    expect(onFormatChange).toHaveBeenCalledWith("story");
+  });
+
+  it("hides Story for non-Instagram customise channels", () => {
+    render(
+      <BufferPostCaption
+        value=""
+        format="post"
+        disabled={false}
+        edited={false}
+        channel={{ name: "shop", service: "twitter" }}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Post" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Story" })).not.toBeInTheDocument();
+  });
+
+  it("resets Story to Post when Story is not allowed", () => {
+    const onFormatChange = vi.fn();
+
+    render(
+      <BufferPostCaption
+        value=""
+        format="story"
+        disabled={false}
+        edited={false}
+        channel={{ name: "shop", service: "facebook" }}
+        onChange={vi.fn()}
+        onFormatChange={onFormatChange}
+      />,
+    );
+
+    expect(onFormatChange).toHaveBeenCalledWith("post");
+  });
 
   it("shows the character count", () => {
     render(

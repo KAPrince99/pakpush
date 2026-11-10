@@ -186,7 +186,7 @@ export const LANDING_FAQ = [
     question: "How does the Buffer integration work?",
     chip: "Buffer integration?",
     answer:
-      "Connect your Buffer account in Pakpush, choose which channels to post to, preview the post, and publish. Pakpush currently supports regular image posts — not Reels, Stories, or video formats.",
+      "Connect your Buffer account in Pakpush, choose which channels to post to, preview the post, and publish. Pakpush supports Instagram image posts and Stories. Reels and video formats are not supported yet.",
   },
   {
     question: "Can I schedule posts?",

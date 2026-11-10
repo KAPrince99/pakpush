@@ -14,13 +14,11 @@ import { BUFFER_CAPTION_MAX_LENGTH } from "@/lib/buffer/caption";
 import { cn } from "@/lib/utils";
 
 const FORMATS = [
-  { id: "post", label: "Post", enabled: true },
-  { id: "reel", label: "Reel", enabled: false },
-  { id: "story", label: "Story", enabled: false },
+  { id: "post", label: "Post" },
+  { id: "story", label: "Story" },
 ] as const satisfies ReadonlyArray<{
   id: BufferChannelPostFormat;
   label: string;
-  enabled: boolean;
 }>;
 
 /** Default emoji-mart footprint (theme defaults). */
@@ -32,6 +30,10 @@ type PickerPosition = {
   top: number;
   left: number;
 };
+
+function isInstagramService(service: string) {
+  return service.trim().toLowerCase() === "instagram";
+}
 
 export function BufferPostCaption({
   value,
@@ -64,6 +66,10 @@ export function BufferPostCaption({
   const platformLabel = channel
     ? bufferServiceDisplayName(channel.service)
     : null;
+  const allowStory = Boolean(channel && isInstagramService(channel.service));
+  const formatOptions = allowStory
+    ? FORMATS
+    : FORMATS.filter((option) => option.id === "post");
   const boxRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
@@ -80,6 +86,14 @@ export function BufferPostCaption({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (allowStory || format !== "story") {
+      return;
+    }
+
+    onFormatChange?.("post");
+  }, [allowStory, format, onFormatChange]);
 
   const rememberSelection = useCallback(() => {
     const field = textareaRef.current;
@@ -215,7 +229,7 @@ export function BufferPostCaption({
   }, [pickerOpen]);
 
   return (
-    <div className="space-y-1.5">
+    <div id="buffer-post-editor-caption" className="space-y-1.5">
       <div
         ref={boxRef}
         className={cn(
@@ -247,27 +261,22 @@ export function BufferPostCaption({
             role="group"
             aria-label="Post format"
           >
-            {FORMATS.map((option) => {
+            {formatOptions.map((option) => {
               const selected = option.id === format;
 
               return (
                 <button
                   key={option.id}
                   type="button"
-                  disabled={!option.enabled || disabled}
+                  disabled={disabled}
                   aria-pressed={selected}
-                  title={
-                    option.enabled
-                      ? undefined
-                      : `${option.label} publishing is coming soon`
-                  }
                   className={cn(
                     "inline-flex items-center gap-2 bg-transparent p-0 text-sm shadow-none",
                     selected ? "text-foreground" : "text-muted",
-                    (!option.enabled || disabled) && "cursor-not-allowed opacity-60",
+                    disabled && "cursor-not-allowed opacity-60",
                   )}
                   onClick={() => {
-                    if (!option.enabled || disabled) {
+                    if (disabled) {
                       return;
                     }
                     onFormatChange?.(option.id);

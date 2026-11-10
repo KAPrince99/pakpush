@@ -33,6 +33,7 @@ export const OnModelControls = memo(function OnModelControls() {
       onGenerate={startGeneration}
       settings={settings}
       refine={refine}
+      generateButtonId="on-model-editor-generate"
     />
   );
 });

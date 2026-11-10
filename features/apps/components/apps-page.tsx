@@ -29,7 +29,7 @@ export function AppsPage() {
   );
 
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-white [scrollbar-width:none] px-4 pb-8 pt-0 sm:px-6 sm:pb-10 lg:px-8 [&::-webkit-scrollbar]:hidden">
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-white outline-none [scrollbar-width:none] px-4 pb-8 pt-0 sm:px-6 sm:pb-10 lg:px-8 [&::-webkit-scrollbar]:hidden">
       <div className="mx-auto max-w-6xl">
         <ToolResults tab={tab} arrivalClassFor={introArrival} />
       </div>

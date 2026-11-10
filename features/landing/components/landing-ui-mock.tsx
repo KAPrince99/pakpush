@@ -89,39 +89,12 @@ export function LandingPrepareMock() {
           {/* Caption — BufferPostCaption */}
           <div className="shrink-0 overflow-hidden rounded-2xl border border-border bg-background px-2.5 py-2">
             <div className="flex flex-wrap items-center gap-2.5">
-              {(
-                [
-                  { id: "post", label: "Post", selected: true, enabled: true },
-                  { id: "reel", label: "Reel", selected: false, enabled: false },
-                  {
-                    id: "story",
-                    label: "Story",
-                    selected: false,
-                    enabled: false,
-                  },
-                ] as const
-              ).map((option) => (
-                <span
-                  key={option.id}
-                  className={cn(
-                    "inline-flex items-center gap-1 text-[9px] font-medium",
-                    option.selected ? "text-foreground" : "text-muted",
-                    !option.enabled && "cursor-not-allowed opacity-60",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex size-2.5 shrink-0 items-center justify-center border text-[6px] leading-none",
-                      option.selected
-                        ? "border-accent bg-accent text-white"
-                        : "border-border",
-                    )}
-                  >
-                    {option.selected ? "✓" : ""}
-                  </span>
-                  {option.label}
+              <span className="inline-flex items-center gap-1 text-[9px] font-medium text-foreground">
+                <span className="flex size-2.5 shrink-0 items-center justify-center border border-accent bg-accent text-[6px] leading-none text-white">
+                  ✓
                 </span>
-              ))}
+                Post
+              </span>
             </div>
 
             <p className="mt-1.5 line-clamp-3 text-[9px] font-medium leading-snug text-foreground">

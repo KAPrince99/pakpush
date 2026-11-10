@@ -4,9 +4,13 @@ import {
   INSTAGRAM_FEED_HEIGHT,
   INSTAGRAM_FEED_WIDTH,
   INSTAGRAM_PAD_COLOR,
+  INSTAGRAM_STORY_HEIGHT,
+  INSTAGRAM_STORY_WIDTH,
   isNearInstagramFeedRatio,
+  isNearInstagramStoryRatio,
   toInstagramFeedImage,
   toInstagramFeedImages,
+  toInstagramStoryImage,
 } from "@/lib/buffer/instagram-export";
 
 async function solidJpeg(
@@ -31,6 +35,14 @@ describe("isNearInstagramFeedRatio", () => {
     expect(isNearInstagramFeedRatio(1024, 1280)).toBe(true);
     expect(isNearInstagramFeedRatio(1080, 1350)).toBe(true);
     expect(isNearInstagramFeedRatio(1024, 1536)).toBe(false);
+  });
+});
+
+describe("isNearInstagramStoryRatio", () => {
+  it("treats 1080x1920 as Instagram 9:16", () => {
+    expect(isNearInstagramStoryRatio(1080, 1920)).toBe(true);
+    expect(isNearInstagramStoryRatio(540, 960)).toBe(true);
+    expect(isNearInstagramStoryRatio(1024, 1280)).toBe(false);
   });
 });
 
@@ -104,5 +116,45 @@ describe("toInstagramFeedImage", () => {
       expect(meta.width).toBe(INSTAGRAM_FEED_WIDTH);
       expect(meta.height).toBe(INSTAGRAM_FEED_HEIGHT);
     }
+  });
+});
+
+describe("toInstagramStoryImage", () => {
+  it("resizes a 9:16 image to 1080x1920 without ivory bars", async () => {
+    const source = await solidJpeg(540, 960, { r: 20, g: 40, b: 60 });
+    const result = await toInstagramStoryImage(source);
+    const meta = await sharp(result.imageBuffer).metadata();
+
+    expect(result.contentType).toBe("image/jpeg");
+    expect(meta.width).toBe(INSTAGRAM_STORY_WIDTH);
+    expect(meta.height).toBe(INSTAGRAM_STORY_HEIGHT);
+  });
+
+  it("contains a 4:5 image with ivory top/bottom padding for stories", async () => {
+    const source = await solidJpeg(1024, 1280, { r: 20, g: 40, b: 60 });
+    const result = await toInstagramStoryImage(source);
+    const meta = await sharp(result.imageBuffer).metadata();
+
+    expect(meta.width).toBe(INSTAGRAM_STORY_WIDTH);
+    expect(meta.height).toBe(INSTAGRAM_STORY_HEIGHT);
+
+    const { data, info } = await sharp(result.imageBuffer)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const sample = (x: number, y: number) => {
+      const index = (y * info.width + x) * info.channels;
+      return [data[index]!, data[index + 1]!, data[index + 2]!] as const;
+    };
+
+    // 4:5 into 9:16 letterboxes top/bottom, not the sides.
+    const [padR] = sample(Math.floor(INSTAGRAM_STORY_WIDTH / 2), 0);
+    expect(padR).toBeGreaterThan(230);
+
+    const [centerR] = sample(
+      Math.floor(INSTAGRAM_STORY_WIDTH / 2),
+      Math.floor(INSTAGRAM_STORY_HEIGHT / 2),
+    );
+    expect(centerR).toBeLessThan(40);
   });
 });

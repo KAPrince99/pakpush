@@ -35,6 +35,7 @@ type OnModelStore = {
   backgroundSheetOpen: boolean;
   modelSheetOpen: boolean;
   garmentSheetKind: OnModelGarmentKind | null;
+  garmentUploadSheetKind: OnModelGarmentKind | null;
   setSelectedModelId: (modelId: string) => void;
   setUploadedModel: (model: UploadedModel) => void;
   clearSelectedModel: () => void;
@@ -72,6 +73,8 @@ type OnModelStore = {
   closeModelSheet: () => void;
   openGarmentSheet: (kind: OnModelGarmentKind) => void;
   closeGarmentSheet: () => void;
+  openGarmentUploadSheet: (kind: OnModelGarmentKind) => void;
+  closeGarmentUploadSheet: () => void;
   resetSession: () => void;
 };
 
@@ -106,6 +109,7 @@ function createEmptySession() {
     backgroundSheetOpen: false,
     modelSheetOpen: false,
     garmentSheetKind: null as OnModelGarmentKind | null,
+    garmentUploadSheetKind: null as OnModelGarmentKind | null,
   };
 }
 
@@ -226,8 +230,12 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
   closeBackgroundSheet: () => set({ backgroundSheetOpen: false }),
   openModelSheet: () => set({ modelSheetOpen: true }),
   closeModelSheet: () => set({ modelSheetOpen: false }),
-  openGarmentSheet: (kind) => set({ garmentSheetKind: kind }),
+  openGarmentSheet: (kind) =>
+    set({ garmentSheetKind: kind, garmentUploadSheetKind: null }),
   closeGarmentSheet: () => set({ garmentSheetKind: null }),
+  openGarmentUploadSheet: (kind) =>
+    set({ garmentUploadSheetKind: kind, garmentSheetKind: null }),
+  closeGarmentUploadSheet: () => set({ garmentUploadSheetKind: null }),
   resetSession: () => {
     const current = get();
     revokeBlobPreview(current.uploadedModel?.previewUrl);

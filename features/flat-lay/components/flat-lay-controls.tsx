@@ -29,6 +29,7 @@ export const FlatLayControls = memo(function FlatLayControls() {
       onGenerate={startGeneration}
       settings={settings}
       refine={refine}
+      generateButtonId="flat-lay-editor-generate"
     />
   );
 });

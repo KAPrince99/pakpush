@@ -26,7 +26,7 @@ import {
   listBufferChannels,
   withFreshBufferToken,
 } from "@/services/buffer/buffer-post.service";
-import { ensureInstagramFeedImageUrls } from "@/services/buffer/instagram-feed-images.service";
+import { ensureInstagramExportImageUrls } from "@/services/buffer/instagram-feed-images.service";
 
 export type SavedBufferPublishChannel = {
   id: string;
@@ -48,6 +48,7 @@ type OperationRow = {
   image_key: string;
   caption: string;
   image_urls: string[];
+  format?: "post" | "story" | null;
   mode: "now" | "schedule";
   scheduled_at: string | null;
   created_at?: string;
@@ -116,7 +117,7 @@ async function readOperationsForPhotos(userId: string, imageKey: string) {
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
     .from("buffer_publish_operations")
-    .select("id, image_key, caption, mode, scheduled_at, created_at")
+    .select("id, image_key, caption, format, mode, scheduled_at, created_at")
     .eq("user_id", userId)
     .eq("image_key", imageKey)
     .order("created_at", { ascending: false });
@@ -138,7 +139,9 @@ async function readOperationsForPhotoSet(
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
     .from("buffer_publish_operations")
-    .select("id, image_key, caption, mode, scheduled_at, created_at, image_urls")
+    .select(
+      "id, image_key, caption, format, mode, scheduled_at, created_at, image_urls",
+    )
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -201,6 +204,7 @@ type PublishInput = {
   channelIds: string[];
   imageUrls: string[];
   imageKey: string;
+  format: "post" | "story";
   mode: "now" | "schedule";
   scheduledAt?: string;
 };
@@ -238,10 +242,11 @@ async function insertBufferPublish(userId: string, input: PublishInput) {
       caption: input.caption,
       image_urls: input.imageUrls,
       image_key: input.imageKey,
+      format: input.format,
       mode: input.mode,
       scheduled_at: scheduledAt,
     })
-    .select("id, image_key, caption, image_urls, mode, scheduled_at")
+    .select("id, image_key, caption, image_urls, format, mode, scheduled_at")
     .single();
 
   if (createError || !created) {
@@ -364,7 +369,7 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
     .from("buffer_publish_operations")
-    .select("id, image_key, caption, image_urls, mode, scheduled_at")
+    .select("id, image_key, caption, image_urls, format, mode, scheduled_at")
     .eq("id", operationId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -420,13 +425,18 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
         }
 
         try {
-          const imageUrls = isBufferInstagramService(service)
-            ? await ensureInstagramFeedImageUrls({
-                userId,
-                operationId: operation.id,
-                imageUrls: operation.image_urls,
-              })
-            : operation.image_urls;
+          const format = operation.format === "story" ? "story" : "post";
+          // Instagram stories stay 9:16; every other send uses the 4:5 feed master.
+          const exportFormat =
+            isBufferInstagramService(service) && format === "story"
+              ? "story"
+              : "post";
+          const imageUrls = await ensureInstagramExportImageUrls({
+            userId,
+            operationId: operation.id,
+            imageUrls: operation.image_urls,
+            format: exportFormat,
+          });
 
           const post = await createBufferPost(accessToken, {
             caption: operation.caption,
@@ -435,6 +445,7 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
             mode: operation.mode,
             scheduledAt: operation.scheduled_at ?? undefined,
             service,
+            format,
           });
           const succeeded = {
             status: "succeeded" as const,
@@ -581,6 +592,7 @@ export async function publishPreparedBufferPosts(
         caption: post.caption,
         channelIds: [post.channelId],
         imageUrls: post.imageUrls,
+        format: post.format,
         mode: post.mode,
         scheduledAt: post.scheduledAt,
       });

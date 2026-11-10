@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useMemo } from "react";
 import { getActiveModel } from "@/features/models/get-active-model";
+import { openImageReferenceGarmentPicker } from "@/features/image-reference/open-garment-picker";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { StudioSelectionCard } from "@/features/studio-shell/components/studio-selection-card";
@@ -38,9 +39,6 @@ export const ImageReferenceSessionItems = memo(
     const openModelSheet = useImageReferenceStore(
       (state) => state.openModelSheet,
     );
-    const openGarmentSheet = useImageReferenceStore(
-      (state) => state.openGarmentSheet,
-    );
     const { hasGeneratedResult, isGenerating } =
       useImageReferenceStudioGenerate();
     const showEdit = hasGeneratedResult;
@@ -51,11 +49,11 @@ export const ImageReferenceSessionItems = memo(
       openModelSheet();
     }, [openModelSheet]);
     const editTop = useCallback(() => {
-      openGarmentSheet("top");
-    }, [openGarmentSheet]);
+      openImageReferenceGarmentPicker("top");
+    }, []);
     const editBottom = useCallback(() => {
-      openGarmentSheet("bottom");
-    }, [openGarmentSheet]);
+      openImageReferenceGarmentPicker("bottom");
+    }, []);
     const clearTopFront = useCallback(() => {
       clearGarmentFront("top");
     }, [clearGarmentFront]);
@@ -142,7 +140,10 @@ export const ImageReferenceSessionItems = memo(
     );
 
     return (
-      <StudioSessionList isGenerating={isGenerating}>
+      <StudioSessionList
+        id="image-reference-session-items"
+        isGenerating={isGenerating}
+      >
         {reference && referenceImage ? (
           <StudioSelectionCard
             label="Photo"

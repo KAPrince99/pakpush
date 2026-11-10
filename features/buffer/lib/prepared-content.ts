@@ -20,6 +20,7 @@ export function buildPreparedContentPosts(input: {
       channelId,
       imageUrls: [...draft.imageUrls],
       caption: draft.caption,
+      format: draft.format === "story" ? "story" : "post",
       mode: draft.mode,
       scheduledAt:
         scheduled && draft.scheduledAt

@@ -252,13 +252,17 @@ describe("Buffer post preview", () => {
     }
   });
 
-  it("marks an Instagram channel as a feed post", () => {
+  it("marks an Instagram channel as a feed post or story", () => {
     expect(bufferPostMetadata("instagram")).toEqual({
       instagram: { type: "post", shouldShareToFeed: true },
     });
     expect(bufferPostMetadata("Instagram")).toEqual({
       instagram: { type: "post", shouldShareToFeed: true },
     });
+    expect(bufferPostMetadata("instagram", "story")).toEqual({
+      instagram: { type: "story", shouldShareToFeed: false },
+    });
     expect(bufferPostMetadata("linkedin")).toBeUndefined();
+    expect(bufferPostMetadata("linkedin", "story")).toBeUndefined();
   });
 });

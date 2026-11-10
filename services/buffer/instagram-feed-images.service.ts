@@ -1,6 +1,10 @@
 import "server-only";
 
-import { toInstagramFeedImage } from "@/lib/buffer/instagram-export";
+import {
+  toInstagramFeedImage,
+  toInstagramStoryImage,
+} from "@/lib/buffer/instagram-export";
+import type { BufferPublishFormat } from "@/lib/buffer/image-assets";
 import { AppError, logServerError } from "@/lib/errors";
 import { uploadBufferInstagramExport } from "@/services/storage";
 
@@ -15,26 +19,32 @@ async function loadImageBuffer(url: string): Promise<Buffer> {
 }
 
 /**
- * Build public 4:5 Instagram feed URLs for a Buffer publish operation.
- * Masters stay untouched; variants are uploaded under buffer/{user}/{op}/ig/.
+ * Build public Instagram-sized URLs for a Buffer publish operation.
+ * Feed → 1080×1350; Story → 1080×1920. Masters stay untouched.
  */
-export async function ensureInstagramFeedImageUrls(input: {
+export async function ensureInstagramExportImageUrls(input: {
   userId: string;
   operationId: string;
   imageUrls: readonly string[];
+  format?: BufferPublishFormat;
 }): Promise<string[]> {
+  const format = input.format === "story" ? "story" : "post";
+
   try {
     const urls: string[] = [];
 
     for (const [index, sourceUrl] of input.imageUrls.entries()) {
       const source = await loadImageBuffer(sourceUrl);
-      const feedImage = await toInstagramFeedImage(source);
+      const exportImage =
+        format === "story"
+          ? await toInstagramStoryImage(source)
+          : await toInstagramFeedImage(source);
       const uploaded = await uploadBufferInstagramExport(
         input.userId,
         input.operationId,
         index,
-        feedImage.imageBuffer,
-        { contentType: feedImage.contentType },
+        exportImage.imageBuffer,
+        { contentType: exportImage.contentType, format },
       );
       urls.push(uploaded.publicUrl);
     }
@@ -45,11 +55,20 @@ export async function ensureInstagramFeedImageUrls(input: {
       throw error;
     }
 
-    logServerError(error, "instagramFeedImages.ensureInstagramFeedImageUrls");
+    logServerError(error, "instagramFeedImages.ensureInstagramExportImageUrls");
     throw new AppError(
-      "Unable to prepare Instagram feed images.",
+      "Unable to prepare Instagram images.",
       "INTERNAL",
       500,
     );
   }
+}
+
+/** @deprecated Prefer ensureInstagramExportImageUrls — feed/post only. */
+export async function ensureInstagramFeedImageUrls(input: {
+  userId: string;
+  operationId: string;
+  imageUrls: readonly string[];
+}): Promise<string[]> {
+  return ensureInstagramExportImageUrls({ ...input, format: "post" });
 }

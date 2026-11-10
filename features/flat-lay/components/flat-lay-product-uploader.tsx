@@ -7,8 +7,9 @@ import {
   useFlatLayStore,
 } from "@/features/flat-lay/store/flat-lay-store";
 import type { FlatLayProductPhoto } from "@/features/flat-lay/types";
-import { StudioUploadTrigger } from "@/features/studio-shell/components/studio-upload-trigger";
+import { FLAT_LAY_SAMPLE_PHOTOS } from "@/features/flat-lay/sample-photos";
 import type { UploadedModel } from "@/features/models/types";
+import { StudioUploadTrigger } from "@/features/studio-shell/components/studio-upload-trigger";
 
 function createPhotoId() {
   return crypto.randomUUID();
@@ -64,6 +65,7 @@ export const FlatLayProductUploader = memo(function FlatLayProductUploader({
         FLAT_LAY_MAX_PRODUCT_IMAGES - productPhotos.length,
         0,
       )}
+      samples={FLAT_LAY_SAMPLE_PHOTOS}
       onFiles={onFiles}
     />
   );

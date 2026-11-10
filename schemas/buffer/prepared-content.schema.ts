@@ -4,7 +4,10 @@ import {
   isBufferScheduleInPast,
   isPublicImageUrl,
 } from "@/schemas/buffer/buffer.schema";
-import { BUFFER_POST_IMAGE_LIMIT } from "@/lib/buffer/image-assets";
+import {
+  BUFFER_POST_IMAGE_LIMIT,
+  BUFFER_STORY_IMAGE_LIMIT,
+} from "@/lib/buffer/image-assets";
 
 const preparedImageUrlsSchema = z
   .array(z.string().refine(isPublicImageUrl, "Buffer needs a public image link."))
@@ -19,10 +22,22 @@ export const preparedBufferPostSchema = z
       .string()
       .trim()
       .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
+    format: z.enum(["post", "story"]).default("post"),
     mode: z.enum(["now", "schedule"]),
     scheduledAt: z.string().optional(),
   })
   .superRefine((value, context) => {
+    if (
+      value.format === "story" &&
+      value.imageUrls.length > BUFFER_STORY_IMAGE_LIMIT
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["imageUrls"],
+        message: "A story can include up to 10 photos.",
+      });
+    }
+
     if (value.mode !== "schedule") {
       return;
     }

@@ -88,6 +88,14 @@ export function getStudioBackgroundPresetMeta(
   );
 }
 
+/** Prefer refine text after generate; fall back to the setup note. */
+export function resolveStudioGenerationNote(
+  changePrompt: string,
+  generationNote: string,
+) {
+  return changePrompt.trim() || generationNote.trim();
+}
+
 /** Returns null when empty so callers can omit the block. */
 export function formatStudioGenerationNote(
   note: string | null | undefined,

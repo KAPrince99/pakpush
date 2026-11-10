@@ -41,7 +41,7 @@ export function BufferPostTiming({
   const scheduleIsPast = isBufferScheduleInPast(mode, scheduledAt);
 
   return (
-    <fieldset className="min-w-0 space-y-1.5">
+    <fieldset id="buffer-post-editor-timing" className="min-w-0 space-y-1.5">
       <legend className="sr-only">When to post</legend>
       <input
         type="hidden"

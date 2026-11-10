@@ -7,6 +7,7 @@ import { OnModelModelSheet } from "@/features/on-model/components/on-model-model
 import { OnModelResultsCanvas } from "@/features/on-model/components/on-model-results-canvas";
 import { OnModelStudioColumn } from "@/features/on-model/components/on-model-studio-column";
 import { OnModelStudioToolbar } from "@/features/on-model/components/on-model-studio-toolbar";
+import { OnModelTour } from "@/features/studio-tour/on-model/on-model-tour";
 import { StudioShell } from "@/features/studio-shell/components/studio-shell";
 
 export function OnModelWorkspace() {
@@ -21,6 +22,7 @@ export function OnModelWorkspace() {
       <OnModelModelSheet />
       <OnModelGarmentSheet />
       <OnModelBackgroundSheet />
+      <OnModelTour />
     </>
   );
 }

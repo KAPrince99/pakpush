@@ -11,6 +11,7 @@ import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-
 
 const SECTION_ID = {
   product: "flat-lay-editor-product",
+  background: "flat-lay-editor-background",
 } as const;
 
 export const FlatLaySetupEditor = memo(function FlatLaySetupEditor() {
@@ -55,6 +56,7 @@ export const FlatLaySetupEditor = memo(function FlatLaySetupEditor() {
       </div>
 
       <Button
+        id={SECTION_ID.background}
         type="button"
         variant="secondary"
         className={

@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type StudioGenerateButtonProps = {
+  id?: string;
   canStart: boolean;
   isGenerating: boolean;
   isRegenerate?: boolean;
@@ -13,6 +14,7 @@ type StudioGenerateButtonProps = {
 };
 
 export const StudioGenerateButton = memo(function StudioGenerateButton({
+  id,
   canStart,
   isGenerating,
   isRegenerate = false,
@@ -21,6 +23,7 @@ export const StudioGenerateButton = memo(function StudioGenerateButton({
 }: StudioGenerateButtonProps) {
   return (
     <button
+      id={id}
       type="button"
       aria-busy={isGenerating}
       aria-disabled={!canStart || isGenerating}

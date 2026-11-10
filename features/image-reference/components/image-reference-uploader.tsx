@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback } from "react";
+import { IMAGE_REFERENCE_SAMPLE_PHOTOS } from "@/features/image-reference/sample-photos";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
 import { StudioUploadTrigger } from "@/features/studio-shell/components/studio-upload-trigger";
 import type { UploadedModel } from "@/features/models/types";
@@ -27,6 +28,7 @@ export const ImageReferenceUploader = memo(function ImageReferenceUploader() {
       label="Upload Reference"
       ready={Boolean(reference)}
       disabled={isGenerating}
+      samples={IMAGE_REFERENCE_SAMPLE_PHOTOS}
       onFiles={onFiles}
     />
   );

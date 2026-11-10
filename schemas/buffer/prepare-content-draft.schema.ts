@@ -10,7 +10,9 @@ export const prepareContentDraftChannelSchema = z.object({
   caption: z
     .string()
     .max(BUFFER_CAPTION_MAX_LENGTH, "Caption is too long."),
-  format: z.enum(["post", "reel", "story"]),
+  format: z
+    .enum(["post", "reel", "story"])
+    .transform((value) => (value === "story" ? "story" : "post")),
   music: z.boolean(),
   firstComment: z.string().max(BUFFER_CAPTION_MAX_LENGTH, "First comment is too long."),
   collaborators: z.string().max(500, "Collaborators text is too long."),
