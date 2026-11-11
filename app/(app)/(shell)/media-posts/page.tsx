@@ -1,5 +1,5 @@
-import { ShellPlaceholderPage } from "@/components/layout/shell-placeholder-page";
+import { MediaPostsView } from "@/features/media-posts/components/media-posts-view";
 
 export default function MediaPostsPage() {
-  return <ShellPlaceholderPage title="Media Post" />;
+  return <MediaPostsView />;
 }

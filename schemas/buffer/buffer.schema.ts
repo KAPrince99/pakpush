@@ -106,6 +106,19 @@ export const bufferCreatePostResponseSchema = z.object({
   }),
 });
 
+export const bufferDeletePostResponseSchema = z.object({
+  data: z.object({
+    deletePost: z.union([
+      z.object({
+        id: z.union([z.string().min(1), z.number().int()]).transform(String),
+      }),
+      z.object({
+        message: z.string().min(1),
+      }),
+    ]),
+  }),
+});
+
 const bufferImageUrlsSchema = z
   .array(z.string().refine(isPublicImageUrl, "Buffer needs a public image link."))
   .min(1, "Buffer needs a public image link.")

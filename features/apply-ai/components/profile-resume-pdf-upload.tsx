@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { ApplyAiSection } from "@/features/apply-ai/components/apply-ai-section";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
@@ -105,7 +106,10 @@ export function ProfileResumePdfUpload({
           disabled={disabled || isReading}
           onClick={() => inputRef.current?.click()}
         >
-          {isReading ? APPLY_AI_COPY.readingPdf : APPLY_AI_COPY.browsePdf}
+          <span className="inline-flex items-center gap-2">
+            {isReading ? <PakpushSpinner tone="onSurface" /> : null}
+            {isReading ? APPLY_AI_COPY.readingPdf : APPLY_AI_COPY.browsePdf}
+          </span>
         </Button>
       </div>
       {error ? (

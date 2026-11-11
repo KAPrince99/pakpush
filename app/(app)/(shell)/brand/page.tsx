@@ -1,5 +1,5 @@
-import { ShellPlaceholderPage } from "@/components/layout/shell-placeholder-page";
+import { BrandView } from "@/features/brand/components/brand-view";
 
 export default function BrandPage() {
-  return <ShellPlaceholderPage title="Brand" />;
+  return <BrandView />;
 }

@@ -1,3 +1,4 @@
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { BufferIcon } from "@/features/buffer/components/buffer-icon";
 import {
@@ -48,7 +49,14 @@ export function PostToSocialsButton({
         className,
       )}
     >
-      <BufferIcon className="h-4 w-4 shrink-0" />
+      {checking ? (
+        <PakpushSpinner
+          tone={muted ? "onSurface" : "onPrimary"}
+          className="h-4 w-4"
+        />
+      ) : (
+        <BufferIcon className="h-4 w-4 shrink-0" />
+      )}
       <span className="relative inline-grid justify-items-start overflow-hidden">
         <span className="invisible col-start-1 row-start-1 whitespace-nowrap">
           {spacer}

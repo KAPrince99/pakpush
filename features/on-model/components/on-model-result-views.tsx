@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import type { OnModelResultView } from "@/features/on-model/types";
@@ -41,10 +42,7 @@ export const OnModelResultViews = memo(function OnModelResultViews() {
                 aria-label="Generating the back photo"
                 className="flex aspect-[4/5] w-full items-center justify-center border border-border bg-surface"
               >
-                <span
-                  aria-hidden="true"
-                  className="size-8 animate-spin rounded-full border-2 border-border border-t-foreground"
-                />
+                <PakpushSpinner className="size-8" tone="onSurface" />
               </div>
             );
           }

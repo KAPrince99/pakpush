@@ -1,3 +1,4 @@
+import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FlatLayWorkspace } from "@/features/flat-lay/components/flat-lay-workspace";
@@ -21,6 +22,7 @@ describe("flat-lay studio shell", () => {
   beforeEach(() => {
     useFlatLayStore.getState().resetSession();
     resetMockFlatLayStudioGenerate();
+    resetMockUsageSummary();
   });
 
   afterEach(() => {

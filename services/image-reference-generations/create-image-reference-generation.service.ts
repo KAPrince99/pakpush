@@ -20,6 +20,15 @@ import { processLiveImageReferenceGeneration } from "@/services/image-reference-
 import { toImageReferenceGenerationView } from "@/services/image-reference-generations/image-reference-generation-view";
 import { createProject, getProjectById } from "@/services/projects";
 import { uploadModelImage } from "@/services/storage";
+import {
+  assertHasCredits,
+  getUserPlan,
+  reserveCreditsForGeneration,
+} from "@/services/usage";
+import {
+  creditsPerImage,
+  estimateImageReferenceCredits,
+} from "@/features/usage/credit-costs";
 import type {
   ImageReferenceGeneration,
   ImageReferenceGenerationErrorCode,
@@ -90,12 +99,34 @@ export async function createImageReferenceGenerationForUser(
   userId: string,
   parsed: CreateImageReferenceGenerationActionInput,
 ): Promise<ImageReferenceGenerationView> {
+  await assertHasCredits(userId, estimateImageReferenceCredits());
+
   const project = await resolveImageReferenceProject(userId, parsed);
   const generation = await createImageReferenceGeneration(userId, project.id, {
     generationNote: parsed.generationNote?.trim()
       ? parsed.generationNote.trim()
       : null,
   });
+
+  try {
+    const billingPlan = await getUserPlan(userId);
+    await reserveCreditsForGeneration({
+      userId,
+      tool: "image_reference",
+      generationId: generation.id,
+      amount: creditsPerImage("image_reference"),
+      billingPlan,
+    });
+  } catch (error) {
+    return failJob(
+      generation.id,
+      userId,
+      error instanceof AppError
+        ? error
+        : AppError.validation("Not enough credits."),
+      "validation",
+    );
+  }
 
   let assets: AttachImageReferenceGenerationAssetsInput;
 

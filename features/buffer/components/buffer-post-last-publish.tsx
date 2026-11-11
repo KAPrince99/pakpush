@@ -1,3 +1,5 @@
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
+
 type BufferPostLastPublishProps = {
   pending: boolean;
   failed: boolean;
@@ -12,7 +14,13 @@ export function BufferPostLastPublish({
   return (
     <>
       {pending ? (
-        <p className="text-sm text-muted">Loading the last post...</p>
+        <div
+          role="status"
+          aria-label="Loading the last post"
+          className="flex items-center py-0.5"
+        >
+          <PakpushSpinner tone="onSurface" />
+        </div>
       ) : null}
       {failed ? (
         <p className="text-sm text-red-600">The last post could not be loaded.</p>

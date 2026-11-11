@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { ApplyAiShell } from "@/features/apply-ai/components/apply-ai-shell";
 import { APPLY_AI_COPY } from "@/features/apply-ai/constants";
@@ -67,7 +68,10 @@ function ApplyAiDeleteCvDialog({
             disabled={isDeleting}
             className="bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
           >
-            {isDeleting ? APPLY_AI_COPY.deletingCv : APPLY_AI_COPY.deleteCv}
+            <span className="inline-flex items-center gap-2">
+              {isDeleting ? <PakpushSpinner /> : null}
+              {isDeleting ? APPLY_AI_COPY.deletingCv : APPLY_AI_COPY.deleteCv}
+            </span>
           </Button>
         </div>
       </div>

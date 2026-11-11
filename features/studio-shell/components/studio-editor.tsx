@@ -9,6 +9,7 @@ import {
   STUDIO_LOCKED_CONTROL_CLASS,
   type StudioEditorPanel,
 } from "@/features/studio-shell/constants";
+import { useUsageSummary } from "@/hooks/usage/use-usage-summary";
 import { cn } from "@/lib/utils";
 
 type StudioEditorProps = {
@@ -18,6 +19,8 @@ type StudioEditorProps = {
   hasGeneratedResult: boolean;
   canStart: boolean;
   helperText: string;
+  /** Estimated credits for the current selection (Free plan). Hidden on Pro. */
+  creditCost?: number | null;
   onGenerate: () => void;
   settings: ReactNode;
   refine: ReactNode;
@@ -31,13 +34,21 @@ export const StudioEditor = memo(function StudioEditor({
   hasGeneratedResult,
   canStart,
   helperText,
+  creditCost = null,
   onGenerate,
   settings,
   refine,
   generateButtonId,
 }: StudioEditorProps) {
+  const usageQuery = useUsageSummary("month");
+  const isPro = usageQuery.data?.plan === "pro";
   const showResultEditor = panel === "result" && hasGeneratedResult;
   const idleLabel = hasGeneratedResult ? "Regenerate" : "Generate";
+  const showCreditCost =
+    !isGenerating &&
+    !isPro &&
+    typeof creditCost === "number" &&
+    creditCost > 0;
   const togglePanel = useCallback(() => {
     onPanelChange(panel === "result" ? "settings" : "result");
   }, [onPanelChange, panel]);
@@ -82,14 +93,24 @@ export const StudioEditor = memo(function StudioEditor({
         {isGenerating || !helperText ? null : (
           <p className="mr-auto min-w-0 flex-1 text-xs text-muted">{helperText}</p>
         )}
-        <StudioGenerateButton
-          id={generateButtonId}
-          canStart={canStart}
-          isGenerating={isGenerating}
-          isRegenerate={hasGeneratedResult}
-          label={idleLabel}
-          onClick={onGenerate}
-        />
+        <div className="flex shrink-0 items-center gap-3">
+          {showCreditCost ? (
+            <p
+              className="text-sm tabular-nums text-muted"
+              aria-label={`${creditCost} credit${creditCost === 1 ? "" : "s"} for this generation`}
+            >
+              {creditCost} Credit{creditCost === 1 ? "" : "s"}
+            </p>
+          ) : null}
+          <StudioGenerateButton
+            id={generateButtonId}
+            canStart={canStart}
+            isGenerating={isGenerating}
+            isRegenerate={hasGeneratedResult}
+            label={idleLabel}
+            onClick={onGenerate}
+          />
+        </div>
       </div>
     </>
   );

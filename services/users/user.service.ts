@@ -5,10 +5,11 @@ import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { upsertUserSchema, type UpsertUserInput } from "@/schemas/users/user.schema";
+import { ensureCreditWallet } from "@/services/usage";
 import type { User, UserInsert } from "@/types/user";
 
 const USER_COLUMNS =
-  "id, clerk_id, email, full_name, avatar_url, created_at, updated_at";
+  "id, clerk_id, email, full_name, avatar_url, plan, created_at, updated_at";
 
 export async function getUserByClerkId(clerkId: string): Promise<User | null> {
   const supabase = await createServerSupabaseClient();
@@ -75,6 +76,7 @@ export async function requireCurrentUser(): Promise<User> {
   const existing = await getUserByClerkIdAdmin(userId);
 
   if (existing) {
+    await ensureCreditWallet(existing.id);
     return existing;
   }
 
@@ -101,7 +103,9 @@ export async function syncCurrentUser(): Promise<User> {
     avatarUrl: clerkUser.imageUrl || null,
   });
 
-  return upsertUser(input);
+  const user = await upsertUser(input);
+  await ensureCreditWallet(user.id);
+  return user;
 }
 
 export async function upsertUser(input: UpsertUserInput): Promise<User> {

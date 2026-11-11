@@ -16,6 +16,13 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
+import {
+  getUserPlan,
+  releaseGenerationReservation,
+  reserveCreditsForGeneration,
+  settleGenerationSlot,
+} from "@/services/usage";
+import { creditsPerImage } from "@/features/usage/credit-costs";
 import type {
   ImageReferenceGeneration,
   ImageReferenceGenerationErrorCode,
@@ -204,6 +211,25 @@ export async function markImageReferenceGenerationCompleted(
     await touchProjectUpdatedAt(generation.project_id);
   }
 
+  await settleGenerationSlot({
+    userId: generation.user_id,
+    tool: "image_reference",
+    generationId: generation.id,
+    imageSlot: "output",
+  });
+  try {
+    await releaseGenerationReservation({
+      userId: generation.user_id,
+      tool: "image_reference",
+      generationId: generation.id,
+    });
+  } catch (error) {
+    logServerError(
+      error,
+      "imageReferenceGenerationService.releaseAfterComplete",
+    );
+  }
+
   return generation;
 }
 
@@ -215,13 +241,25 @@ export async function markImageReferenceGenerationFailed(
 ): Promise<ImageReferenceGeneration> {
   const timestamp = nowIso();
 
-  return updateImageReferenceGeneration(generationId, {
+  const generation = await updateImageReferenceGeneration(generationId, {
     status: "failed",
     error: errorMessage,
     error_code: errorCode,
     ...(outputUrl !== undefined ? { output_url: outputUrl } : {}),
     completed_at: timestamp,
   });
+
+  try {
+    await releaseGenerationReservation({
+      userId: generation.user_id,
+      tool: "image_reference",
+      generationId: generation.id,
+    });
+  } catch (error) {
+    logServerError(error, "imageReferenceGenerationService.releaseAfterFail");
+  }
+
+  return generation;
 }
 
 export async function retryImageReferenceGeneration(
@@ -248,6 +286,15 @@ export async function retryImageReferenceGeneration(
       existing.output_url,
     );
   }
+
+  const billingPlan = await getUserPlan(userId);
+  await reserveCreditsForGeneration({
+    userId,
+    tool: "image_reference",
+    generationId,
+    amount: creditsPerImage("image_reference"),
+    billingPlan,
+  });
 
   return updateImageReferenceGeneration(generationId, {
     status: "processing",

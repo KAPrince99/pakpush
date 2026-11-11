@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { getBrandBackgroundPreset } from "@/features/brand/brand-defaults-cache";
 import { FLAT_LAY_SESSION_TITLE } from "@/features/flat-lay/constants";
 import type {
   FlatLayClientOutputMode,
@@ -88,6 +89,8 @@ function syncOutputModeForCount(
 }
 
 function createEmptySession() {
+  const brandBackground = getBrandBackgroundPreset();
+
   return {
     productPhotos: [] as FlatLayProductPhoto[],
     outputMode: null as FlatLayClientOutputMode,
@@ -101,8 +104,8 @@ function createEmptySession() {
     settingsScrollId: 0,
     changePrompt: "",
     generationNote: "",
-    backgroundPreset: DEFAULT_FLAT_LAY_BACKGROUND_PRESET,
-    backgroundChosen: false,
+    backgroundPreset: brandBackground ?? DEFAULT_FLAT_LAY_BACKGROUND_PRESET,
+    backgroundChosen: Boolean(brandBackground),
     backgroundSheetOpen: false,
   };
 }

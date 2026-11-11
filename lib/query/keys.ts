@@ -77,12 +77,31 @@ export const userModelKeys = {
   list: () => [...userModelKeys.all, "list"] as const,
 };
 
+export const brandKeys = {
+  all: ["brand"] as const,
+  settings: () => [...brandKeys.all, "settings"] as const,
+};
+
+export const catalogKeys = {
+  all: ["catalog"] as const,
+  list: () => [...catalogKeys.all, "list"] as const,
+};
+
+export const usageKeys = {
+  all: ["usage"] as const,
+  summary: (period: string) => [...usageKeys.all, "summary", period] as const,
+};
+
 export const bufferKeys = {
   all: ["buffer"] as const,
   connection: () => [...bufferKeys.all, "connection"] as const,
   channels: () => [...bufferKeys.all, "channels"] as const,
   latestPublish: (imageKey: string) =>
     [...bufferKeys.all, "latest-publish", imageKey] as const,
+  publishHistory: (channelId?: string | null) =>
+    channelId
+      ? ([...bufferKeys.all, "publish-history", channelId] as const)
+      : ([...bufferKeys.all, "publish-history"] as const),
   studioImages: () => [...bufferKeys.all, "studio-images"] as const,
   prepareContentDrafts: () =>
     [...bufferKeys.all, "prepare-content-drafts"] as const,

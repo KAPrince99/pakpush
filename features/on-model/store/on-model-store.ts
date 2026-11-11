@@ -1,4 +1,8 @@
 import { create } from "zustand";
+import {
+  getBrandBackgroundPreset,
+  getBrandModelId,
+} from "@/features/brand/brand-defaults-cache";
 import type { UploadedModel } from "@/features/models/types";
 import { ON_MODEL_SESSION_TITLE } from "@/features/on-model/constants";
 import type {
@@ -89,8 +93,11 @@ function emptyGarmentViews(): OnModelGarmentViews {
 }
 
 function createEmptySession() {
+  const brandBackground = getBrandBackgroundPreset();
+  const brandModelId = getBrandModelId();
+
   return {
-    selectedModelId: null,
+    selectedModelId: brandModelId,
     uploadedModel: null,
     top: emptyGarmentViews(),
     bottom: emptyGarmentViews(),
@@ -104,8 +111,8 @@ function createEmptySession() {
     outputChoice: "front" as const,
     changePrompt: "",
     generationNote: "",
-    backgroundPreset: DEFAULT_ON_MODEL_BACKGROUND_PRESET,
-    backgroundChosen: false,
+    backgroundPreset: brandBackground ?? DEFAULT_ON_MODEL_BACKGROUND_PRESET,
+    backgroundChosen: Boolean(brandBackground),
     backgroundSheetOpen: false,
     modelSheetOpen: false,
     garmentSheetKind: null as OnModelGarmentKind | null,

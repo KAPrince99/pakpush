@@ -22,6 +22,16 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
+import {
+  getUserPlan,
+  releaseGenerationReservation,
+  reserveCreditsForGeneration,
+  settleGenerationSlot,
+} from "@/services/usage";
+import {
+  creditsPerImage,
+  estimateOnModelCredits,
+} from "@/features/usage/credit-costs";
 import type {
   OnModelGeneration,
   OnModelGenerationErrorCode,
@@ -235,7 +245,7 @@ export async function saveOnModelGenerationOutputUrl(
   view: "front" | "back",
   outputUrl: string,
 ): Promise<OnModelGeneration> {
-  return updateOnModelGeneration(generationId, {
+  const generation = await updateOnModelGeneration(generationId, {
     status: "processing",
     stage: "generating",
     error: null,
@@ -245,6 +255,15 @@ export async function saveOnModelGenerationOutputUrl(
       ? { output_url: outputUrl }
       : { output_back_url: outputUrl }),
   });
+
+  await settleGenerationSlot({
+    userId: generation.user_id,
+    tool: "on_model",
+    generationId: generation.id,
+    imageSlot: view,
+  });
+
+  return generation;
 }
 
 export async function markOnModelGenerationCompleted(
@@ -266,6 +285,34 @@ export async function markOnModelGenerationCompleted(
     await touchProjectUpdatedAt(generation.project_id);
   }
 
+  await settleGenerationSlot({
+    userId: generation.user_id,
+    tool: "on_model",
+    generationId: generation.id,
+    imageSlot: "front",
+  });
+
+  const backUrl =
+    outputBackUrl !== undefined ? outputBackUrl : generation.output_back_url;
+  if (generation.output_choice === "front_and_back" && backUrl) {
+    await settleGenerationSlot({
+      userId: generation.user_id,
+      tool: "on_model",
+      generationId: generation.id,
+      imageSlot: "back",
+    });
+  }
+
+  try {
+    await releaseGenerationReservation({
+      userId: generation.user_id,
+      tool: "on_model",
+      generationId: generation.id,
+    });
+  } catch (error) {
+    logServerError(error, "onModelGenerationService.releaseAfterComplete");
+  }
+
   return generation;
 }
 
@@ -276,7 +323,7 @@ export async function markOnModelGenerationFailed(
   outputUrl?: string | null,
   outputBackUrl?: string | null,
 ): Promise<OnModelGeneration> {
-  return updateOnModelGeneration(generationId, {
+  const generation = await updateOnModelGeneration(generationId, {
     status: "failed",
     error: errorMessage,
     error_code: errorCode,
@@ -284,6 +331,18 @@ export async function markOnModelGenerationFailed(
     ...(outputBackUrl !== undefined ? { output_back_url: outputBackUrl } : {}),
     completed_at: nowIso(),
   });
+
+  try {
+    await releaseGenerationReservation({
+      userId: generation.user_id,
+      tool: "on_model",
+      generationId: generation.id,
+    });
+  } catch (error) {
+    logServerError(error, "onModelGenerationService.releaseAfterFail");
+  }
+
+  return generation;
 }
 
 export async function retryOnModelGeneration(
@@ -318,7 +377,27 @@ export async function retryOnModelGeneration(
     );
   }
 
+  const remainingImages =
+    (existing.output_url ? 0 : 1) +
+    (existing.output_choice === "front_and_back" && !existing.output_back_url
+      ? 1
+      : 0);
+  const perImage = creditsPerImage("on_model");
+  const reserveAmount =
+    remainingImages > 0
+      ? remainingImages * perImage
+      : estimateOnModelCredits(existing.output_choice);
+
   await assertUserCanStartOnModelGeneration(userId);
+
+  const billingPlan = await getUserPlan(userId);
+  await reserveCreditsForGeneration({
+    userId,
+    tool: "on_model",
+    generationId,
+    amount: reserveAmount,
+    billingPlan,
+  });
 
   return updateOnModelGeneration(generationId, {
     status: "processing",

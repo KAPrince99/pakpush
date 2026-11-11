@@ -2,7 +2,7 @@ import { AUTH_ROUTES } from "@/features/auth/constants";
 
 export const LANDING_BRAND = "pakpush";
 
-export const LANDING_MARK_SRC = "/pakpush-mark-v3.png";
+export const LANDING_MARK_SRC = "/pakpush-mark-v4.png";
 
 export const LANDING_DESCRIPTION =
   "Create professional product images with AI, prepare engaging social media content, and publish across your social channels — all from one platform.";

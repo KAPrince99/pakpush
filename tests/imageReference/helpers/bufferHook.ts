@@ -41,12 +41,17 @@ export const bufferConnectionRefetch = vi.fn(async () => {
 export function useMockBufferConnection() {
   useBufferMockRevision();
 
+  const isPending = bufferConnectionState.isPending;
+  const isError = bufferConnectionState.isError;
+
   return {
-    data: bufferConnectionState.isPending
+    data: isPending
       ? undefined
       : { connected: bufferConnectionState.connected },
-    isPending: bufferConnectionState.isPending,
-    isError: bufferConnectionState.isError,
+    isPending,
+    isLoading: isPending,
+    isError,
+    isSuccess: !isPending && !isError,
     refetch: bufferConnectionRefetch,
   };
 }
@@ -282,10 +287,15 @@ export function useMockPublishPreparedBufferPosts() {
 export function useMockBufferChannels() {
   useBufferMockRevision();
 
+  const isPending = bufferChannelsState.isPending;
+  const isError = bufferChannelsState.isError;
+
   return {
-    data: bufferChannelsState.isPending ? undefined : bufferChannelsState.channels,
-    isPending: bufferChannelsState.isPending,
-    isError: bufferChannelsState.isError,
+    data: isPending ? undefined : bufferChannelsState.channels,
+    isPending,
+    isLoading: isPending,
+    isError,
+    isSuccess: !isPending && !isError,
     error: null,
     refetch: bufferChannelsRefetch,
   };

@@ -159,6 +159,261 @@ export type Database = {
           },
         ];
       };
+      user_catalog_items: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          type: string;
+          image_url: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          type: string;
+          image_url: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          type?: string;
+          image_url?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_catalog_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_brand_settings: {
+        Row: {
+          user_id: string;
+          background_preset: string | null;
+          model_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          background_preset?: string | null;
+          model_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          background_preset?: string | null;
+          model_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_brand_settings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_credit_wallets: {
+        Row: {
+          user_id: string;
+          balance: number;
+          period_key: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          balance?: number;
+          period_key?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          balance?: number;
+          period_key?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_credit_wallets_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_credit_ledger: {
+        Row: {
+          id: string;
+          user_id: string;
+          delta: number;
+          balance_after: number;
+          reason: string;
+          tool: string | null;
+          generation_id: string | null;
+          image_slot: string | null;
+          note: string | null;
+          period_key: string | null;
+          actor_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          delta: number;
+          balance_after: number;
+          reason: string;
+          tool?: string | null;
+          generation_id?: string | null;
+          image_slot?: string | null;
+          note?: string | null;
+          period_key?: string | null;
+          actor_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          delta?: number;
+          balance_after?: number;
+          reason?: string;
+          tool?: string | null;
+          generation_id?: string | null;
+          image_slot?: string | null;
+          note?: string | null;
+          period_key?: string | null;
+          actor_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_credit_ledger_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_credit_charge_outbox: {
+        Row: {
+          id: string;
+          user_id: string;
+          generation_id: string;
+          tool: string;
+          image_slot: string;
+          amount: number;
+          error: string | null;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          generation_id: string;
+          tool: string;
+          image_slot: string;
+          amount: number;
+          error?: string | null;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          generation_id?: string;
+          tool?: string;
+          image_slot?: string;
+          amount?: number;
+          error?: string | null;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_credit_charge_outbox_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_credit_reservations: {
+        Row: {
+          id: string;
+          user_id: string;
+          generation_id: string;
+          tool: string;
+          amount_reserved: number;
+          amount_settled: number;
+          status: string;
+          billing_plan: string;
+          period_key: string;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          generation_id: string;
+          tool: string;
+          amount_reserved: number;
+          amount_settled?: number;
+          status?: string;
+          billing_plan: string;
+          period_key: string;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          generation_id?: string;
+          tool?: string;
+          amount_reserved?: number;
+          amount_settled?: number;
+          status?: string;
+          billing_plan?: string;
+          period_key?: string;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_credit_reservations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       reference_generations: {
         Row: {
           id: string;
@@ -832,6 +1087,7 @@ export type Database = {
           email: string;
           full_name: string | null;
           avatar_url: string | null;
+          plan: "free" | "pro";
           created_at: string;
           updated_at: string;
         };
@@ -841,6 +1097,7 @@ export type Database = {
           email: string;
           full_name?: string | null;
           avatar_url?: string | null;
+          plan?: "free" | "pro";
           created_at?: string;
           updated_at?: string;
         };
@@ -850,6 +1107,7 @@ export type Database = {
           email?: string;
           full_name?: string | null;
           avatar_url?: string | null;
+          plan?: "free" | "pro";
           created_at?: string;
           updated_at?: string;
         };
@@ -866,6 +1124,111 @@ export type Database = {
           p_max_per_user: number;
         };
         Returns: Database["public"]["Tables"]["on_model_generations"]["Row"][];
+      };
+      adjust_user_credits: {
+        Args: {
+          p_user_id: string;
+          p_delta: number;
+          p_reason: string;
+          p_note: string;
+          p_actor_id: string;
+          p_period_key?: string | null;
+        };
+        Returns: {
+          balance: number;
+          ledger_id: string;
+        }[];
+      };
+      debit_user_credits: {
+        Args: {
+          p_user_id: string;
+          p_amount: number;
+          p_tool: string;
+          p_generation_id: string;
+          p_image_slot: string;
+          p_note?: string | null;
+        };
+        Returns: {
+          balance: number;
+          ledger_id: string;
+          already_charged: boolean;
+        }[];
+      };
+      ensure_credit_wallet: {
+        Args: {
+          p_user_id: string;
+          p_period_key?: string;
+          p_starter_amount?: number;
+        };
+        Returns: {
+          balance: number;
+          period_key: string;
+          created: boolean;
+        }[];
+      };
+      ensure_credit_period: {
+        Args: {
+          p_user_id: string;
+          p_period_key: string;
+          p_monthly_amount?: number;
+        };
+        Returns: {
+          balance: number;
+          period_key: string;
+          reset_applied: boolean;
+        }[];
+      };
+      reserve_user_credits: {
+        Args: {
+          p_user_id: string;
+          p_amount: number;
+          p_tool: string;
+          p_generation_id: string;
+          p_billing_plan: string;
+          p_period_key: string;
+          p_note?: string | null;
+        };
+        Returns: {
+          reservation_id: string;
+          available_balance: number;
+          amount_reserved: number;
+          already_reserved: boolean;
+          billing_plan: string;
+        }[];
+      };
+      settle_reservation_slot: {
+        Args: {
+          p_user_id: string;
+          p_generation_id: string;
+          p_tool: string;
+          p_image_slot: string;
+          p_slot_amount: number;
+          p_note?: string | null;
+        };
+        Returns: {
+          reservation_id: string;
+          available_balance: number;
+          amount_settled: number;
+          amount_reserved: number;
+          ledger_id: string;
+          already_settled: boolean;
+          status: string;
+        }[];
+      };
+      release_reservation: {
+        Args: {
+          p_user_id: string;
+          p_generation_id: string;
+          p_tool: string;
+          p_note?: string | null;
+        };
+        Returns: {
+          reservation_id: string;
+          available_balance: number;
+          amount_released: number;
+          already_released: boolean;
+          status: string;
+        }[];
       };
     };
     Enums: {

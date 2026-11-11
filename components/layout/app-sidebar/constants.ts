@@ -26,9 +26,9 @@ export const DESTINATIONS: readonly NavItem[] = [
   },
   { id: "brand", label: "Brand", href: APP_ROUTES.brand, icon: Palette },
   {
-    id: "uploads",
-    label: "Uploads",
-    href: APP_ROUTES.uploads,
+    id: "catalog",
+    label: "Catalog",
+    href: APP_ROUTES.catalog,
     icon: CloudUpload,
   },
   { id: "usage", label: "Usage", href: APP_ROUTES.usage, icon: ChartColumn },

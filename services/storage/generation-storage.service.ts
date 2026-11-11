@@ -58,6 +58,14 @@ export function buildUserModelPresetPath(
   return `${userId}/presets/${slug}.${extension}`;
 }
 
+export function buildCatalogItemPath(
+  userId: string,
+  itemId: string,
+  extension: string,
+) {
+  return `${userId}/catalog/${itemId}.${extension}`;
+}
+
 export function buildOutputPath(
   userId: string,
   generationId: string,
@@ -206,6 +214,23 @@ export async function uploadUserModelPreset(
 ) {
   const extension = options.extension ?? extensionFromContentType(options.contentType);
   const path = buildUserModelPresetPath(userId, slug, extension);
+
+  const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
+
+  return {
+    path,
+    publicUrl,
+  };
+}
+
+export async function uploadCatalogItemImage(
+  userId: string,
+  itemId: string,
+  body: UploadBody,
+  options: UploadOptions,
+) {
+  const extension = options.extension ?? extensionFromContentType(options.contentType);
+  const path = buildCatalogItemPath(userId, itemId, extension);
 
   const publicUrl = await uploadToGenerationsBucket(path, body, options.contentType);
 

@@ -26,16 +26,20 @@ export function BufferChannelAvatar({
   name: string;
   service: string;
   avatarUrl?: string | null;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(avatarUrl) && !imageFailed;
-  const avatarSize = size === "md" ? "size-10" : "size-7";
-  const badgeSize = size === "md" ? "size-4" : "size-3.5";
-  const iconSize = size === "md" ? "size-3.5" : "size-3";
-  const textSize = size === "md" ? "text-xs" : "text-[0.625rem]";
-  const pixelSize = size === "md" ? 40 : 28;
+  const avatarSize =
+    size === "lg" ? "size-20 sm:size-24" : size === "md" ? "size-10" : "size-7";
+  const badgeSize =
+    size === "lg" ? "size-6" : size === "md" ? "size-4" : "size-3.5";
+  const iconSize =
+    size === "lg" ? "size-5" : size === "md" ? "size-3.5" : "size-3";
+  const textSize =
+    size === "lg" ? "text-xl" : size === "md" ? "text-xs" : "text-[0.625rem]";
+  const pixelSize = size === "lg" ? 96 : size === "md" ? 40 : 28;
 
   return (
     <span

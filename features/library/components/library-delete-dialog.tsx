@@ -1,3 +1,4 @@
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 
 type LibraryDeleteDialogProps = {
@@ -52,12 +53,7 @@ export function LibraryDeleteDialog({
             className="bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
           >
             <span className="inline-flex items-center gap-2" aria-live="polite">
-              {isDeleting ? (
-                <span
-                  aria-hidden="true"
-                  className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                />
-              ) : null}
+              {isDeleting ? <PakpushSpinner /> : null}
               Delete
             </span>
           </Button>

@@ -1,10 +1,12 @@
 import { UserButton } from "@clerk/nextjs";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PakpushMark } from "@/components/brand/pakpush-mark";
 import { ShellToolTabs } from "@/components/layout/shell-tool-tabs";
 import { StudioHeaderNav } from "@/components/layout/studio-header-nav";
 import { APP_ROUTES } from "@/features/auth/constants";
+import { HeaderPlanCredits } from "@/features/usage/components/header-plan-credits";
+
 export type AppHeaderVariant = "search" | "studio";
 
 function ShellToolTabsFallback() {
@@ -26,14 +28,7 @@ export function AppHeader({
             href={APP_ROUTES.apps}
             className="flex cursor-pointer items-center gap-1 text-base font-semibold tracking-tight text-foreground sm:text-lg"
           >
-            <Image
-              src="/pakpush-mark-v3.png"
-              alt=""
-              width={32}
-              height={30}
-              className="size-8 shrink-0"
-              priority
-            />
+            <PakpushMark className="size-8" />
             pakpush
           </Link>
         </div>
@@ -48,7 +43,8 @@ export function AppHeader({
               </Suspense>
             )}
 
-            <div className="flex w-28 shrink-0 items-center justify-end gap-1.5 sm:w-36 sm:gap-2 lg:w-auto">
+            <div className="flex min-w-0 shrink-0 items-center justify-end gap-4 sm:gap-5">
+              <HeaderPlanCredits />
               <UserButton />
             </div>
           </div>

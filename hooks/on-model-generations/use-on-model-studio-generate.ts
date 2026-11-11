@@ -24,6 +24,12 @@ import {
   useRetryOnModelGeneration,
 } from "@/hooks/on-model-generations/use-retry-on-model-generation";
 import { resolveStudioGenerationNote } from "@/features/studio-shell/generation-options";
+import {
+  formatPartialChargeNotice,
+  joinGenerationNotices,
+} from "@/features/usage/partial-charge-copy";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
+import { useUsageSummary } from "@/hooks/usage/use-usage-summary";
 import { toSafeError } from "@/lib/errors";
 
 export function useOnModelStudioGenerate() {
@@ -53,12 +59,15 @@ export function useOnModelStudioGenerate() {
   const createGeneration = useCreateOnModelGeneration();
   const retryGeneration = useRetryOnModelGeneration();
   const { data: activeGeneration } = useOnModelGeneration(activeGenerationId);
+  const usageSummary = useUsageSummary("month");
+  const isPro = usageSummary.data?.plan === "pro";
   const creating =
     useIsMutating({ mutationKey: ON_MODEL_CREATE_MUTATION_KEY }) > 0;
   const retrying =
     useIsMutating({ mutationKey: ON_MODEL_RETRY_MUTATION_KEY }) > 0;
 
   const status = activeGeneration?.status;
+  useInvalidateUsageOnSettle(status);
   const stage = activeGeneration?.stage ?? "preparing";
   const isGenerating =
     creating || retrying || (status ? isGenerationActive(status) : false);
@@ -73,7 +82,7 @@ export function useOnModelStudioGenerate() {
     outputBackUrl,
     outputChoice: activeOutputChoice,
   };
-  const hasGeneratedResult = status === "completed" && Boolean(outputUrl);
+  const hasGeneratedResult = Boolean(outputUrl || outputBackUrl);
   const resultUrl = getOnModelResultUrl(resultState);
   const backIsGenerating = getOnModelBackIsGenerating(resultState);
   const showGeneratedViews = getOnModelShowGeneratedViews(resultState);
@@ -85,11 +94,27 @@ export function useOnModelStudioGenerate() {
     : status === "failed"
       ? canRetryFailedJob
       : canGenerate;
-  const generationError =
+  const successCount =
+    (outputUrl ? 1 : 0) + (outputBackUrl ? 1 : 0);
+  const totalCount = activeOutputChoice === "front_and_back" ? 2 : 1;
+  const baseGenerationError =
     status === "failed"
       ? (activeGeneration?.error ??
         toSafeError(createGeneration.error ?? retryGeneration.error).message)
       : null;
+  const chargeNotice =
+    status === "failed"
+      ? formatPartialChargeNotice({
+          tool: "on_model",
+          successCount,
+          totalCount,
+          isPro,
+        })
+      : null;
+  const generationError = joinGenerationNotices(
+    baseGenerationError,
+    chargeNotice,
+  );
   const postImageUrls = useMemo(
     () =>
       outputUrl && outputBackUrl ? [outputUrl, outputBackUrl] : undefined,

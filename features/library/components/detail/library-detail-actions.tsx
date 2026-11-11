@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { PostToSocialsButton } from "@/components/post-to-socials-button";
 import { BufferToolbarNotices } from "@/features/buffer/components/buffer-toolbar-notices";
@@ -66,7 +67,10 @@ export function LibraryDetailActions({
             onClick={open.onOpen}
             disabled={open.isPreparing}
           >
-            {open.isPreparing ? "Opening..." : open.label}
+            <span className="inline-flex items-center gap-2">
+              {open.isPreparing ? <PakpushSpinner /> : null}
+              {open.isPreparing ? "Opening..." : open.label}
+            </span>
           </Button>
           {open.error ? (
             <p className="text-center text-xs text-red-600 dark:text-red-400">
@@ -91,7 +95,10 @@ export function LibraryDetailActions({
           onClick={() => download(downloadUrl, downloadFilename)}
           disabled={isDownloading}
         >
-          {isDownloading ? "Downloading..." : "Download image"}
+          <span className="inline-flex items-center gap-2">
+            {isDownloading ? <PakpushSpinner tone="onSurface" /> : null}
+            {isDownloading ? "Downloading..." : "Download image"}
+          </span>
         </Button>
       ) : null}
       {downloadError ? (

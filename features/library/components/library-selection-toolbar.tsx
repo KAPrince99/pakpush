@@ -1,3 +1,4 @@
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 
 type LibrarySelectionToolbarProps = {
@@ -42,7 +43,10 @@ export function LibrarySelectionToolbar({
           onClick={onToggleSelectAll}
           disabled={isSelectingAll || isDownloading}
         >
-          {selectLabel}
+          <span className="inline-flex items-center gap-2">
+            {isSelectingAll ? <PakpushSpinner tone="onSurface" /> : null}
+            {selectLabel}
+          </span>
         </Button>
         <Button
           variant="secondary"
@@ -50,7 +54,10 @@ export function LibrarySelectionToolbar({
           onClick={onDownload}
           disabled={isSelectingAll || isDownloading}
         >
-          {isDownloading ? "Downloading…" : "Download"}
+          <span className="inline-flex items-center gap-2">
+            {isDownloading ? <PakpushSpinner tone="onSurface" /> : null}
+            {isDownloading ? "Downloading…" : "Download"}
+          </span>
         </Button>
         <Button
           variant="secondary"

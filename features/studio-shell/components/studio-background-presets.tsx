@@ -12,12 +12,16 @@ export function StudioBackgroundPresets({
   disabled = false,
   onChange,
   showHeader = true,
+  size = "md",
 }: {
-  value: StudioBackgroundPreset;
+  value: StudioBackgroundPreset | null;
   disabled?: boolean;
   onChange: (value: StudioBackgroundPreset) => void;
   showHeader?: boolean;
+  size?: "md" | "lg";
 }) {
+  const large = size === "lg";
+
   return (
     <div className="space-y-2">
       {showHeader ? (
@@ -32,7 +36,8 @@ export function StudioBackgroundPresets({
         role="radiogroup"
         aria-label="Background"
         className={cn(
-          "grid grid-cols-2 gap-2",
+          "grid gap-2",
+          large ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-2",
           disabled && STUDIO_LOCKED_CONTROL_CLASS,
         )}
       >
@@ -48,7 +53,10 @@ export function StudioBackgroundPresets({
               disabled={disabled}
               onClick={() => onChange(preset.id)}
               className={cn(
-                "flex items-center gap-3 border px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                "flex items-center border text-left font-medium transition-colors",
+                large
+                  ? "gap-3 px-4 py-4 text-sm sm:flex-col sm:items-start sm:gap-4"
+                  : "gap-3 px-3 py-2.5 text-sm",
                 selected
                   ? "border-foreground bg-foreground text-background"
                   : "border-border bg-surface text-foreground hover:bg-hover",
@@ -58,7 +66,8 @@ export function StudioBackgroundPresets({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "h-8 w-8 shrink-0 border",
+                  "shrink-0 border",
+                  large ? "h-14 w-14 sm:h-16 sm:w-16" : "h-8 w-8",
                   selected ? "border-background/40" : "border-border",
                 )}
                 style={{ backgroundColor: preset.swatch }}

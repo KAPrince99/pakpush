@@ -1,3 +1,4 @@
+import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FlatLayControls } from "@/features/flat-lay/components/flat-lay-controls";
@@ -22,6 +23,7 @@ describe("flat-lay editor", () => {
   beforeEach(() => {
     useFlatLayStore.getState().resetSession();
     resetMockFlatLayStudioGenerate();
+    resetMockUsageSummary();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:flat-lay");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   });
@@ -35,6 +37,7 @@ describe("flat-lay editor", () => {
     render(<FlatLayControls />);
     const generate = () => screen.getByRole("button", { name: "Generate" });
 
+    expect(screen.getByText("2 Credits")).toBeInTheDocument();
     expect(generate()).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Upload Images" }),

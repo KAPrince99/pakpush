@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { RefreshCw } from "lucide-react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { cn } from "@/lib/utils";
 
 type StudioGenerateButtonProps = {
@@ -41,10 +42,7 @@ export const StudioGenerateButton = memo(function StudioGenerateButton({
         aria-live="polite"
       >
         {isGenerating ? (
-          <span
-            aria-hidden="true"
-            className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white"
-          />
+          <PakpushSpinner />
         ) : isRegenerate ? (
           <RefreshCw aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
         ) : null}

@@ -13,6 +13,13 @@ import {
   getGenerationStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
+import {
+  getUserPlan,
+  releaseGenerationReservation,
+  reserveCreditsForGeneration,
+  settleGenerationSlot,
+} from "@/services/usage";
+import { creditsPerImage } from "@/features/usage/credit-costs";
 import { primaryDetectionFromMulti } from "@/lib/ai/flat-lay/detection-from-generation";
 import type {
   FlatLayMultiProductDetection,
@@ -366,6 +373,22 @@ export async function markFlatLayGenerationCompleted(
     await touchProjectUpdatedAt(generation.project_id);
   }
 
+  await settleGenerationSlot({
+    userId: generation.user_id,
+    tool: "flat_lay",
+    generationId: generation.id,
+    imageSlot: "output",
+  });
+  try {
+    await releaseGenerationReservation({
+      userId: generation.user_id,
+      tool: "flat_lay",
+      generationId: generation.id,
+    });
+  } catch (error) {
+    logServerError(error, "flatLayGenerationService.releaseAfterComplete");
+  }
+
   return generation;
 }
 
@@ -377,13 +400,25 @@ export async function markFlatLayGenerationFailed(
 ): Promise<FlatLayGeneration> {
   const timestamp = nowIso();
 
-  return updateGeneration(generationId, {
+  const generation = await updateGeneration(generationId, {
     status: "failed",
     error: errorMessage,
     error_code: errorCode,
     ...(outputUrl !== undefined ? { output_url: outputUrl } : {}),
     completed_at: timestamp,
   });
+
+  try {
+    await releaseGenerationReservation({
+      userId: generation.user_id,
+      tool: "flat_lay",
+      generationId: generation.id,
+    });
+  } catch (error) {
+    logServerError(error, "flatLayGenerationService.releaseAfterFail");
+  }
+
+  return generation;
 }
 
 export async function retryFlatLayGeneration(
@@ -407,6 +442,15 @@ export async function retryFlatLayGeneration(
   if (existing.error_code === "save" && existing.output_url) {
     return markFlatLayGenerationCompleted(existing.id, existing.output_url);
   }
+
+  const billingPlan = await getUserPlan(userId);
+  await reserveCreditsForGeneration({
+    userId,
+    tool: "flat_lay",
+    generationId,
+    amount: creditsPerImage("flat_lay"),
+    billingPlan,
+  });
 
   // Re-run detection from scratch so a prior wrong category cannot stick.
   return updateGeneration(generationId, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import {
   BUFFER_CHECK_AGAIN_LABEL,
@@ -29,18 +30,25 @@ export function BufferHandoffNotice({
         aria-labelledby="buffer-handoff-title"
         className="w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-lg"
       >
-        <h2
-          id="buffer-handoff-title"
-          className={
-            checking
-              ? "text-center text-lg font-semibold"
-              : "text-lg font-semibold"
-          }
-        >
-          {checking
-            ? BUFFER_CHECKING_MESSAGE
-            : BUFFER_NO_ACCOUNTS_TITLE}
-        </h2>
+        {checking ? (
+          <div
+            className="flex flex-col items-center gap-4 py-2"
+            role="status"
+            aria-live="polite"
+          >
+            <PakpushSpinner className="size-6" tone="onSurface" />
+            <h2
+              id="buffer-handoff-title"
+              className="text-center text-lg font-semibold"
+            >
+              {BUFFER_CHECKING_MESSAGE}
+            </h2>
+          </div>
+        ) : (
+          <h2 id="buffer-handoff-title" className="text-lg font-semibold">
+            {BUFFER_NO_ACCOUNTS_TITLE}
+          </h2>
+        )}
         {checking ? null : (
           <>
             <p className="mt-3 text-sm text-muted">

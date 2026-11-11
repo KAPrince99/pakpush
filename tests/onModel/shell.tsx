@@ -1,3 +1,4 @@
+import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OnModelWorkspace } from "@/features/on-model/components/on-model-workspace";
@@ -15,6 +16,7 @@ describe("on-model studio shell", () => {
   beforeEach(() => {
     useOnModelStore.getState().resetSession();
     resetMockOnModelStudioGenerate();
+    resetMockUsageSummary();
   });
 
   afterEach(() => {

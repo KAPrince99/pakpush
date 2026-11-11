@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { ProfileCertificationsFields } from "@/features/apply-ai/components/profile-certifications-fields";
 import { ProfileEducationFields } from "@/features/apply-ai/components/profile-education-fields";
@@ -124,12 +125,22 @@ export function ApplyAiProfileForm({
                 disabled={isBusy}
                 onClick={onDownloadPdf}
               >
-                {downloadProfilePdf.isPending
-                  ? APPLY_AI_COPY.downloadingPdf
-                  : APPLY_AI_COPY.downloadPdf}
+                <span className="inline-flex items-center gap-2">
+                  {downloadProfilePdf.isPending ? (
+                    <PakpushSpinner tone="onSurface" />
+                  ) : null}
+                  {downloadProfilePdf.isPending
+                    ? APPLY_AI_COPY.downloadingPdf
+                    : APPLY_AI_COPY.downloadPdf}
+                </span>
               </Button>
               <Button type="submit" disabled={isBusy}>
-                {saveProfile.isPending ? APPLY_AI_COPY.saving : APPLY_AI_COPY.save}
+                <span className="inline-flex items-center gap-2">
+                  {saveProfile.isPending ? <PakpushSpinner /> : null}
+                  {saveProfile.isPending
+                    ? APPLY_AI_COPY.saving
+                    : APPLY_AI_COPY.save}
+                </span>
               </Button>
             </div>
           </div>

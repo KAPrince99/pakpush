@@ -20,6 +20,7 @@ import {
   useRetryImageReferenceGeneration,
 } from "@/hooks/image-reference-generations/use-retry-image-reference-generation";
 import { resolveStudioGenerationNote } from "@/features/studio-shell/generation-options";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { toSafeError } from "@/lib/errors";
 
 export function useImageReferenceStudioGenerate() {
@@ -60,6 +61,7 @@ export function useImageReferenceStudioGenerate() {
     useIsMutating({ mutationKey: IMAGE_REFERENCE_RETRY_MUTATION_KEY }) > 0;
 
   const status = activeGeneration?.status;
+  useInvalidateUsageOnSettle(status);
   const stage = activeGeneration?.stage ?? "preparing";
   const isGenerating =
     creating || retrying || (status ? isGenerationActive(status) : false);

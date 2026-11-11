@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 
-/** Same border spinner used by Queue/Generate/Library delete actions. */
+/** Pending action spinner — same border spinner used app-wide. */
 export function BufferPendingSpinner({
   className,
   tone = "onPrimary",
@@ -8,16 +8,5 @@ export function BufferPendingSpinner({
   className?: string;
   tone?: "onPrimary" | "onSurface";
 }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "size-4 shrink-0 animate-spin rounded-full border-2",
-        tone === "onPrimary"
-          ? "border-white/40 border-t-white"
-          : "border-foreground/30 border-t-foreground",
-        className,
-      )}
-    />
-  );
+  return <PakpushSpinner className={className} tone={tone} />;
 }

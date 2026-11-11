@@ -1,6 +1,7 @@
 import "server-only";
 
-import { createBufferPost } from "@/lib/buffer/client";
+import { createBufferPost, deleteBufferPost } from "@/lib/buffer/client";
+import { isCancellableScheduledPublish } from "@/lib/buffer/media-posts-delete";
 import { AppError, logServerError } from "@/lib/errors";
 import {
   bufferPublishChannelOutcome,
@@ -27,6 +28,15 @@ import {
   withFreshBufferToken,
 } from "@/services/buffer/buffer-post.service";
 import { ensureInstagramExportImageUrls } from "@/services/buffer/instagram-feed-images.service";
+import type {
+  SucceededBufferPublish,
+  SucceededBufferPublishesPage,
+} from "@/types/buffer-publish-history";
+
+export type {
+  SucceededBufferPublish,
+  SucceededBufferPublishesPage,
+} from "@/types/buffer-publish-history";
 
 export type SavedBufferPublishChannel = {
   id: string;
@@ -604,4 +614,284 @@ export async function publishPreparedBufferPosts(
   }
 
   return { mode: resultMode, channels };
+}
+
+type SucceededOperationJoin = {
+  id: string;
+  user_id: string;
+  caption: string;
+  image_urls: string[];
+  format: "post" | "story" | null;
+  mode: "now" | "schedule";
+  scheduled_at: string | null;
+  created_at: string;
+};
+
+type SucceededAttemptJoinRow = {
+  id: string;
+  channel_id: string;
+  buffer_post_id: string | null;
+  created_at: string;
+  buffer_publish_operations: SucceededOperationJoin | SucceededOperationJoin[] | null;
+};
+
+function operationFromJoin(
+  value: SucceededAttemptJoinRow["buffer_publish_operations"],
+): SucceededOperationJoin | null {
+  if (!value) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+  return value;
+}
+
+export async function listSucceededBufferPublishes(
+  userId: string,
+  options: {
+    channelId?: string | null;
+    offset?: number;
+    limit?: number;
+  } = {},
+): Promise<SucceededBufferPublishesPage> {
+  const offset = Math.max(0, options.offset ?? 0);
+  const limit = Math.min(Math.max(1, options.limit ?? 60), 100);
+  const supabase = createAdminSupabaseClient();
+
+  let query = supabase
+    .from("buffer_publish_channel_attempts")
+    .select(
+      `
+      id,
+      channel_id,
+      buffer_post_id,
+      created_at,
+      buffer_publish_operations!inner (
+        id,
+        user_id,
+        caption,
+        image_urls,
+        format,
+        mode,
+        scheduled_at,
+        created_at
+      )
+    `,
+      { count: "exact" },
+    )
+    .eq("status", "succeeded")
+    .eq("buffer_publish_operations.user_id", userId)
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (options.channelId) {
+    query = query.eq("channel_id", options.channelId);
+  }
+
+  const { data, error, count } = await query;
+
+  if (error) {
+    logServerError(error, "bufferPublish.listSucceeded");
+    throw new AppError("Unable to load media posts.", "INTERNAL", 500);
+  }
+
+  const rows = (data ?? []) as SucceededAttemptJoinRow[];
+  const items: SucceededBufferPublish[] = [];
+
+  for (const row of rows) {
+    const operation = operationFromJoin(row.buffer_publish_operations);
+    if (!operation) {
+      continue;
+    }
+    const imageUrls = Array.isArray(operation.image_urls)
+      ? operation.image_urls.filter((url) => typeof url === "string" && url.length > 0)
+      : [];
+    const imageUrl = imageUrls[0];
+    if (!imageUrl) {
+      continue;
+    }
+
+    items.push({
+      attemptId: row.id,
+      operationId: operation.id,
+      channelId: row.channel_id,
+      imageUrl,
+      imageUrls,
+      caption: operation.caption,
+      format: operation.format === "story" ? "story" : "post",
+      mode: operation.mode,
+      scheduledAt: operation.scheduled_at,
+      createdAt: operation.created_at || row.created_at,
+      bufferPostId: row.buffer_post_id,
+    });
+  }
+
+  const totalCount = count ?? items.length;
+  const nextOffset =
+    offset + limit < totalCount ? offset + limit : null;
+
+  return { items, totalCount, nextOffset };
+}
+
+type OwnedSucceededAttempt = {
+  attemptId: string;
+  operationId: string;
+  channelId: string;
+  bufferPostId: string | null;
+  mode: "now" | "schedule";
+  scheduledAt: string | null;
+};
+
+async function readOwnedSucceededAttempt(
+  userId: string,
+  attemptId: string,
+): Promise<OwnedSucceededAttempt> {
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("buffer_publish_channel_attempts")
+    .select(
+      `
+      id,
+      operation_id,
+      channel_id,
+      status,
+      buffer_post_id,
+      buffer_publish_operations!inner (
+        id,
+        user_id,
+        mode,
+        scheduled_at
+      )
+    `,
+    )
+    .eq("id", attemptId)
+    .eq("status", "succeeded")
+    .eq("buffer_publish_operations.user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    logServerError(error, "bufferPublish.readOwnedAttempt");
+    throw new AppError("Unable to update that post.", "INTERNAL", 500);
+  }
+
+  if (!data) {
+    throw new AppError("That post is no longer available.", "NOT_FOUND", 404);
+  }
+
+  const row = data as {
+    id: string;
+    operation_id: string;
+    channel_id: string;
+    buffer_post_id: string | null;
+    buffer_publish_operations:
+      | {
+          id: string;
+          user_id: string;
+          mode: "now" | "schedule";
+          scheduled_at: string | null;
+        }
+      | Array<{
+          id: string;
+          user_id: string;
+          mode: "now" | "schedule";
+          scheduled_at: string | null;
+        }>
+      | null;
+  };
+
+  const operation = Array.isArray(row.buffer_publish_operations)
+    ? row.buffer_publish_operations[0]
+    : row.buffer_publish_operations;
+
+  if (!operation) {
+    throw new AppError("That post is no longer available.", "NOT_FOUND", 404);
+  }
+
+  return {
+    attemptId: row.id,
+    operationId: operation.id,
+    channelId: row.channel_id,
+    bufferPostId: row.buffer_post_id,
+    mode: operation.mode,
+    scheduledAt: operation.scheduled_at,
+  };
+}
+
+async function deleteOwnedAttempt(attempt: OwnedSucceededAttempt) {
+  const supabase = createAdminSupabaseClient();
+  const { error: deleteAttemptError } = await supabase
+    .from("buffer_publish_channel_attempts")
+    .delete()
+    .eq("id", attempt.attemptId);
+
+  if (deleteAttemptError) {
+    logServerError(deleteAttemptError, "bufferPublish.deleteAttempt");
+    throw new AppError("Unable to remove that post.", "INTERNAL", 500);
+  }
+
+  const { data: remaining, error: remainingError } = await supabase
+    .from("buffer_publish_channel_attempts")
+    .select("id")
+    .eq("operation_id", attempt.operationId)
+    .limit(1);
+
+  if (remainingError) {
+    logServerError(remainingError, "bufferPublish.deleteAttempt");
+    throw new AppError("Unable to remove that post.", "INTERNAL", 500);
+  }
+
+  if ((remaining ?? []).length === 0) {
+    const { error: deleteOperationError } = await supabase
+      .from("buffer_publish_operations")
+      .delete()
+      .eq("id", attempt.operationId);
+
+    if (deleteOperationError) {
+      logServerError(deleteOperationError, "bufferPublish.deleteOperation");
+      throw new AppError("Unable to remove that post.", "INTERNAL", 500);
+    }
+  }
+
+  return {
+    attemptId: attempt.attemptId,
+    channelId: attempt.channelId,
+  };
+}
+
+export async function removeSucceededBufferPublish(
+  userId: string,
+  attemptId: string,
+) {
+  const attempt = await readOwnedSucceededAttempt(userId, attemptId);
+  return deleteOwnedAttempt(attempt);
+}
+
+export async function cancelScheduledBufferPublish(
+  userId: string,
+  attemptId: string,
+) {
+  const attempt = await readOwnedSucceededAttempt(userId, attemptId);
+
+  if (
+    !isCancellableScheduledPublish({
+      mode: attempt.mode,
+      scheduledAt: attempt.scheduledAt,
+      bufferPostId: attempt.bufferPostId,
+    })
+  ) {
+    throw new AppError(
+      "Only future scheduled posts can be cancelled on Buffer.",
+      "VALIDATION",
+      400,
+    );
+  }
+
+  const bufferPostId = attempt.bufferPostId!;
+
+  await withFreshBufferToken(userId, async (accessToken) => {
+    await deleteBufferPost(accessToken, bufferPostId);
+  });
+
+  return deleteOwnedAttempt(attempt);
 }

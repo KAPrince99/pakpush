@@ -1,5 +1,6 @@
 "use client";
 
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { getGenerationOutputByAngle } from "@/features/generations/get-generation-outputs";
@@ -24,12 +25,10 @@ function GenerationLoadingState({
 }: {
   status: "pending" | "processing";
 }) {
-  const SparklesIcon = studioIcons.sparkles;
-
   return (
     <StudioEmptyState
       className="min-h-[360px] flex-1"
-      icon={<SparklesIcon />}
+      icon={<PakpushSpinner className="size-8" tone="onSurface" />}
       title={getGenerationStatusLabel(status)}
       description={
         status === "pending"
@@ -74,7 +73,10 @@ function GenerationOutputImage({
           disabled={!canStart}
           className="w-full sm:w-auto"
         >
-          {isGenerating ? "Generating..." : "Regenerate"}
+          <span className="inline-flex items-center gap-2">
+            {isGenerating ? <PakpushSpinner /> : null}
+            {isGenerating ? "Generating..." : "Regenerate"}
+          </span>
         </Button>
         <p className="text-center text-xs text-muted sm:text-left">
           Try another take if the fit looks off
@@ -118,7 +120,12 @@ function GenerationFailedState({
           onClick={handleRetry}
           disabled={retryGeneration.isPending}
         >
-          {retryGeneration.isPending ? "Retrying..." : "Try again"}
+          <span className="inline-flex items-center gap-2">
+            {retryGeneration.isPending ? (
+              <PakpushSpinner tone="onSurface" />
+            ) : null}
+            {retryGeneration.isPending ? "Retrying..." : "Try again"}
+          </span>
         </Button>
       }
     />

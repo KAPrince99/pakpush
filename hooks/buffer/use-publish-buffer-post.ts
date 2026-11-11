@@ -50,6 +50,14 @@ function useBufferPublishMutation(
       void queryClient.invalidateQueries({
         queryKey: bufferKeys.latestPublish(bufferPublishImageKey(input.imageUrls)),
       });
+      void queryClient.invalidateQueries({
+        queryKey: bufferKeys.publishHistory(),
+      });
+      for (const channelId of input.channelIds) {
+        void queryClient.invalidateQueries({
+          queryKey: bufferKeys.publishHistory(channelId),
+        });
+      }
     },
   });
 }
@@ -77,11 +85,13 @@ export function usePublishPreparedBufferPosts() {
     },
     onSuccess: (_data, input) => {
       const imageUrlSets = new Map<string, string[]>();
+      const channelIds = new Set<string>();
       for (const post of input.posts) {
         const key = bufferPublishImageKey(post.imageUrls);
         if (!imageUrlSets.has(key)) {
           imageUrlSets.set(key, post.imageUrls);
         }
+        channelIds.add(post.channelId);
         void queryClient.invalidateQueries({
           queryKey: bufferKeys.latestPublish(
             bufferPublishImageKey(post.imageUrls, {
@@ -93,6 +103,14 @@ export function usePublishPreparedBufferPosts() {
       for (const imageUrls of imageUrlSets.values()) {
         void queryClient.invalidateQueries({
           queryKey: bufferKeys.latestPublish(bufferPublishImageKey(imageUrls)),
+        });
+      }
+      void queryClient.invalidateQueries({
+        queryKey: bufferKeys.publishHistory(),
+      });
+      for (const channelId of channelIds) {
+        void queryClient.invalidateQueries({
+          queryKey: bufferKeys.publishHistory(channelId),
         });
       }
     },

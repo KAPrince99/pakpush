@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Button } from "@/components/ui/button";
 import { FLAT_LAY_EMPTY_RESULT_LABEL } from "@/features/flat-lay/constants";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
+import { StudioPartialResultBanner } from "@/features/studio-shell/components/studio-partial-result-banner";
 import { StudioResultCanvas } from "@/features/studio-shell/components/studio-result-canvas";
 import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
 
@@ -56,6 +57,12 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
           ) : undefined
         }
       />
+      {generationError && resultUrls.length > 0 && !isGenerating ? (
+        <StudioPartialResultBanner
+          message={generationError}
+          onRetry={retryActiveGeneration}
+        />
+      ) : null}
     </div>
   );
 });

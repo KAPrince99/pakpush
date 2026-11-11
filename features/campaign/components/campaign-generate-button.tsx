@@ -1,5 +1,6 @@
 "use client";
 
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { useCampaignStudioGenerate } from "@/hooks/campaign-generations/use-campaign-studio-generate";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,10 @@ export function CampaignGenerateButton({
       disabled={!canStart}
       onClick={startGeneration}
     >
-      {isGenerating ? "Generating..." : label}
+      <span className="inline-flex items-center gap-2">
+        {isGenerating ? <PakpushSpinner /> : null}
+        {isGenerating ? "Generating..." : label}
+      </span>
     </Button>
   );
 }

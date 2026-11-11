@@ -7,14 +7,19 @@ export {
 } from "@/services/buffer/buffer-connection.service";
 export { listBufferChannels } from "@/services/buffer/buffer-post.service";
 export {
+  cancelScheduledBufferPublish,
+  listSucceededBufferPublishes,
   publishPreparedBufferPosts,
   readLatestBufferPublish,
+  removeSucceededBufferPublish,
   saveBufferPublish,
   saveBufferPublishAgain,
   sendPendingBufferPublish,
   type LatestBufferPublish,
   type PreparedBufferPublishResult,
   type SavedBufferPublish,
+  type SucceededBufferPublish,
+  type SucceededBufferPublishesPage,
 } from "@/services/buffer/buffer-publish.service";
 export {
   deletePrepareContentDraft,

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { BufferActionButton } from "@/features/buffer/components/buffer-action-button";
 
 type BufferGuideProps = {
   title: string;
@@ -43,13 +44,9 @@ export function BufferGuide({
           <Button type="button" variant="ghost" onClick={onClose}>
             Close
           </Button>
-          <Button
-            type="button"
-            className="bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
-            onClick={onAction}
-          >
+          <BufferActionButton type="button" onClick={onAction}>
             {actionLabel}
-          </Button>
+          </BufferActionButton>
         </div>
       </div>
     </div>

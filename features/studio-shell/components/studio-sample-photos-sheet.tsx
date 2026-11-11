@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import type { StudioSamplePhoto } from "@/features/studio-shell/sample-photos";
@@ -188,10 +189,7 @@ export function StudioSamplePhotosSheet({
                       </span>
                       {isPending ? (
                         <span className="absolute inset-0 flex items-center justify-center bg-black/35">
-                          <span
-                            aria-hidden="true"
-                            className="size-6 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                          />
+                          <PakpushSpinner className="size-6" />
                         </span>
                       ) : null}
                     </button>

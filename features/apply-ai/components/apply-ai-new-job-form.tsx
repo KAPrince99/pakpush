@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -94,7 +95,10 @@ export function ApplyAiNewJobForm({
             {rootError ?? null}
           </p>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? APPLY_AI_COPY.creatingCv : APPLY_AI_COPY.createCv}
+            <span className="inline-flex items-center gap-2">
+              {isSubmitting ? <PakpushSpinner /> : null}
+              {isSubmitting ? APPLY_AI_COPY.creatingCv : APPLY_AI_COPY.createCv}
+            </span>
           </Button>
         </div>
       </form>

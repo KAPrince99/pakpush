@@ -1,9 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
+import { PakpushMark } from "@/components/brand/pakpush-mark";
 import {
   LANDING_BRAND,
   LANDING_COPY,
-  LANDING_MARK_SRC,
   LANDING_NAV_LINKS,
   LANDING_ROUTES,
 } from "@/features/landing/constants";
@@ -17,14 +16,7 @@ export function LandingFooter() {
             href="/"
             className="inline-flex items-center gap-1.5 text-base font-semibold tracking-tight text-foreground"
           >
-            <Image
-              src={LANDING_MARK_SRC}
-              alt=""
-              width={28}
-              height={26}
-              sizes="28px"
-              className="size-7 shrink-0"
-            />
+            <PakpushMark className="size-7" />
             {LANDING_BRAND}
           </Link>
           <p className="max-w-sm text-sm leading-relaxed text-muted">

@@ -24,6 +24,12 @@ import {
   useRetryFlatLayGeneration,
 } from "@/hooks/flat-lay-generations/use-retry-flat-lay-generation";
 import { resolveStudioGenerationNote } from "@/features/studio-shell/generation-options";
+import {
+  formatPartialChargeNotice,
+  joinGenerationNotices,
+} from "@/features/usage/partial-charge-copy";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
+import { useUsageSummary } from "@/hooks/usage/use-usage-summary";
 import { toSafeError } from "@/lib/errors";
 import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 
@@ -55,6 +61,8 @@ export function useFlatLayStudioGenerate() {
   const { data: activeGeneration } = useFlatLayGeneration(activeGenerationId);
   const { data: batchGenerations = [] } =
     useFlatLayGenerationsByBatch(activeBatchId);
+  const usageSummary = useUsageSummary("month");
+  const isPro = usageSummary.data?.plan === "pro";
 
   const creating =
     useIsMutating({ mutationKey: FLAT_LAY_CREATE_MUTATION_KEY }) > 0;
@@ -68,9 +76,10 @@ export function useFlatLayStudioGenerate() {
     (generation) =>
       generation.status && isGenerationActive(generation.status),
   );
-  const batchFailed = siblings.find(
+  const failedSiblings = siblings.filter(
     (generation) => generation.status === "failed",
   );
+  const batchFailed = failedSiblings[0];
   const completedSiblings = siblings.filter(
     (generation) =>
       generation.status === "completed" && Boolean(generation.outputUrl),
@@ -78,6 +87,11 @@ export function useFlatLayStudioGenerate() {
   const batchCompletedUrls = completedSiblings.map(
     (generation) => generation.outputUrl!,
   );
+  const isPartialBatch =
+    isBatch &&
+    completedSiblings.length > 0 &&
+    failedSiblings.length > 0 &&
+    !batchActive;
 
   const selectedSibling = isBatch
     ? (siblings.find((generation) => generation.id === activeGenerationId) ??
@@ -95,6 +109,8 @@ export function useFlatLayStudioGenerate() {
           ? "completed"
           : activeGeneration?.status
     : activeGeneration?.status;
+
+  useInvalidateUsageOnSettle(status);
 
   const stage = isBatch
     ? (siblings.find((generation) => isGenerationActive(generation.status))
@@ -149,12 +165,27 @@ export function useFlatLayStudioGenerate() {
       ? canRetryFailedJob
       : canGenerate;
 
-  const generationError =
+  const baseGenerationError =
     status === "failed"
       ? (batchFailed?.error ??
         activeGeneration?.error ??
         toSafeError(createGeneration.error ?? retryGeneration.error).message)
+      : isPartialBatch
+        ? `${failedSiblings.length} of ${siblings.length} images failed.`
+        : null;
+  const chargeNotice =
+    isPartialBatch || (status === "failed" && completedSiblings.length > 0)
+      ? formatPartialChargeNotice({
+          tool: "flat_lay",
+          successCount: completedSiblings.length,
+          totalCount: Math.max(siblings.length, 1),
+          isPro,
+        })
       : null;
+  const generationError = joinGenerationNotices(
+    baseGenerationError,
+    chargeNotice,
+  );
 
   function rememberGeneration(generation: FlatLayGenerationView) {
     setActiveGenerationId(generation.id);

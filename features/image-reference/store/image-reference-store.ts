@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { getBrandModelId } from "@/features/brand/brand-defaults-cache";
 import type { UploadedModel } from "@/features/models/types";
 import {
   DEFAULT_IMAGE_REFERENCE_VIEW,
@@ -82,7 +83,7 @@ function createEmptySession() {
   return {
     view: DEFAULT_IMAGE_REFERENCE_VIEW,
     reference: null,
-    selectedModelId: null,
+    selectedModelId: getBrandModelId(),
     uploadedModel: null,
     top: emptyGarmentViews(),
     bottom: emptyGarmentViews(),

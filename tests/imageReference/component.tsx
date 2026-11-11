@@ -1,3 +1,4 @@
+import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageReferenceControls } from "@/features/image-reference/components/image-reference-controls";
@@ -33,6 +34,7 @@ describe("image reference studio layout", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
+    resetMockUsageSummary();
     vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(true);
   });
 
@@ -69,6 +71,7 @@ describe("ImageReferenceControls", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
+    resetMockUsageSummary();
   });
 
   afterEach(() => {
@@ -78,6 +81,8 @@ describe("ImageReferenceControls", () => {
   it("keeps Generate disabled until a photo and a confirmed garment are ready", () => {
     render(<ImageReferenceControls />);
     const generate = () => screen.getByRole("button", { name: "Generate" });
+
+    expect(screen.getByText("3 Credits")).toBeInTheDocument();
 
     expect(generate()).toBeDisabled();
     expect(

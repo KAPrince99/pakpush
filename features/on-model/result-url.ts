@@ -10,14 +10,6 @@ type OnModelResultState = {
 };
 
 export function getOnModelResultUrl(state: OnModelResultState) {
-  const frontIsVisible =
-    state.status === "completed" ||
-    (state.isGenerating && Boolean(state.outputUrl));
-
-  if (!frontIsVisible) {
-    return null;
-  }
-
   if (state.resultView === "back" && state.outputBackUrl) {
     return state.outputBackUrl;
   }
@@ -35,9 +27,9 @@ export function getOnModelBackIsGenerating(state: OnModelResultState) {
 }
 
 export function getOnModelShowGeneratedViews(state: OnModelResultState) {
-  const pairIsReady =
-    state.status === "completed" &&
-    Boolean(state.outputUrl && state.outputBackUrl);
+  if (state.outputChoice !== "front_and_back") {
+    return false;
+  }
 
-  return pairIsReady || getOnModelBackIsGenerating(state);
+  return Boolean(state.outputUrl || state.outputBackUrl);
 }

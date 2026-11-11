@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 
 type LibraryLoadMoreSentinelProps = {
   hasNextPage: boolean;
@@ -58,9 +59,11 @@ export function LibraryLoadMoreSentinel({
       ref={sentinelRef}
       className="mt-8 flex justify-center py-2"
       aria-hidden={!isFetchingNextPage}
+      role={isFetchingNextPage ? "status" : undefined}
+      aria-label={isFetchingNextPage ? "Loading more" : undefined}
     >
       {isFetchingNextPage ? (
-        <p className="text-sm text-muted">Loading more…</p>
+        <PakpushSpinner tone="onSurface" />
       ) : (
         <span className="sr-only">Scroll for more</span>
       )}

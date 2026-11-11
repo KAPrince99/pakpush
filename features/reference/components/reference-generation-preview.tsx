@@ -1,5 +1,6 @@
 "use client";
 
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,7 +49,7 @@ export function ReferenceGenerationPreview() {
     return (
       <StudioEmptyState
         className="min-h-[360px] flex-1"
-        icon={<SparklesIcon />}
+        icon={<PakpushSpinner className="size-8" tone="onSurface" />}
         title={getGenerationStatusLabel(
           activeGeneration?.status === "processing" ? "processing" : "pending",
         )}
@@ -106,7 +107,10 @@ export function ReferenceGenerationPreview() {
             disabled={!canStart}
             className="w-full sm:w-auto"
           >
-            {isGenerating ? "Generating..." : "Regenerate"}
+            <span className="inline-flex items-center gap-2">
+              {isGenerating ? <PakpushSpinner /> : null}
+              {isGenerating ? "Generating..." : "Regenerate"}
+            </span>
           </Button>
           <Button
             type="button"
@@ -120,7 +124,10 @@ export function ReferenceGenerationPreview() {
             }
             className="w-full sm:w-auto"
           >
-            {isDownloading ? "Downloading..." : "Download"}
+            <span className="inline-flex items-center gap-2">
+              {isDownloading ? <PakpushSpinner tone="onSurface" /> : null}
+              {isDownloading ? "Downloading..." : "Download"}
+            </span>
           </Button>
         </div>
         <p className="text-center text-xs text-muted">

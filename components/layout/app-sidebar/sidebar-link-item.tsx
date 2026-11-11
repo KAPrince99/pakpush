@@ -28,7 +28,14 @@ export const SidebarLinkItem = memo(function SidebarLinkItem({
       )}
     >
       {Icon ? (
-        <Icon aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
+        <Icon
+          aria-hidden
+          className={cn(
+            "size-[18px] shrink-0",
+            isActive && "fill-current",
+          )}
+          strokeWidth={1.75}
+        />
       ) : null}
       <span className="truncate">{label}</span>
     </Link>

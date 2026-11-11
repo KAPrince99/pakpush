@@ -38,9 +38,16 @@ async function failJob(
 ): Promise<OnModelGeneration> {
   logServerError(error, context);
 
+  // Prefer the composed fallback so partial-success copy
+  // ("front photo is saved") is not replaced by a raw AppError.
+  const message =
+    fallback.includes("front photo is saved")
+      ? fallback
+      : failMessage(error, fallback);
+
   return markOnModelGenerationFailed(
     generationId,
-    failMessage(error, fallback),
+    message,
     errorCode,
     outputUrl,
     outputBackUrl,
@@ -163,15 +170,21 @@ export async function processLiveOnModelGeneration(
     const pendingBack = withBusy.find(
       (result) => !result.ok && result.view === "back",
     );
+    const preservedFrontUrl =
+      current.output_url ??
+      (pendingFront && !pendingFront.ok ? pendingFront.pendingUrl : undefined);
+    const preservedBackUrl =
+      current.output_back_url ??
+      (pendingBack && !pendingBack.ok ? pendingBack.pendingUrl : undefined);
 
     return failJob(
       generation.id,
       failure.error,
       failure.errorCode,
-      viewFailureMessage(failure, Boolean(current.output_url)),
+      viewFailureMessage(failure, Boolean(preservedFrontUrl)),
       failure.context,
-      pendingFront && !pendingFront.ok ? pendingFront.pendingUrl : undefined,
-      pendingBack && !pendingBack.ok ? pendingBack.pendingUrl : undefined,
+      preservedFrontUrl,
+      preservedBackUrl,
     );
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { ModelGenerationChangePrompt } from "@/features/model-generation/components/model-generation-change-prompt";
@@ -149,11 +150,14 @@ export function ModelGenerationWorkspace() {
                   disabled={!canStart}
                   onClick={startGeneration}
                 >
-                  {isGenerating
-                    ? "Generating..."
-                    : showResult
-                      ? "Regenerate"
-                      : "Generate model"}
+                  <span className="inline-flex items-center gap-2">
+                    {isGenerating ? <PakpushSpinner /> : null}
+                    {isGenerating
+                      ? "Generating..."
+                      : showResult
+                        ? "Regenerate"
+                        : "Generate model"}
+                  </span>
                 </Button>
                 {error ? (
                   <p className="text-xs text-red-600 dark:text-red-400">
@@ -180,7 +184,7 @@ export function ModelGenerationWorkspace() {
         {showLoading ? (
           <StudioEmptyState
             className="min-h-[360px] flex-1"
-            icon={<SparklesIcon />}
+            icon={<PakpushSpinner className="size-8" tone="onSurface" />}
             title={getGenerationStatusLabel(
               activeGeneration?.status === "processing"
                 ? "processing"
@@ -236,7 +240,10 @@ export function ModelGenerationWorkspace() {
                   disabled={isDownloading}
                   onClick={handleDownload}
                 >
-                  {isDownloading ? "Downloading..." : "Download"}
+                  <span className="inline-flex items-center gap-2">
+                    {isDownloading ? <PakpushSpinner /> : null}
+                    {isDownloading ? "Downloading..." : "Download"}
+                  </span>
                 </Button>
                 <Button
                   type="button"

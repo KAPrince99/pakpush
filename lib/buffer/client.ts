@@ -12,6 +12,7 @@ import {
   bufferAccountResponseSchema,
   bufferChannelsResponseSchema,
   bufferCreatePostResponseSchema,
+  bufferDeletePostResponseSchema,
   bufferOrganizationsResponseSchema,
   bufferTokenResponseSchema,
   type BufferTokenResponse,
@@ -318,4 +319,30 @@ export async function createBufferPost(
     id: result.post.id,
     dueAt: result.post.dueAt ?? null,
   };
+}
+
+export async function deleteBufferPost(accessToken: string, postId: string) {
+  const body = await bufferGraphql(
+    accessToken,
+    `mutation DeleteBufferPost($input: DeletePostInput!) {
+      deletePost(input: $input) {
+        ... on DeletePostSuccess { id }
+        ... on MutationError { message }
+      }
+    }`,
+    { input: { id: postId } },
+  );
+  const parsed = bufferDeletePostResponseSchema.safeParse(body);
+
+  if (!parsed.success) {
+    throw new AppError("Buffer could not delete that post.", "INTERNAL", 500);
+  }
+
+  const result = parsed.data.data.deletePost;
+
+  if ("message" in result) {
+    throw new AppError(result.message.slice(0, 200), "VALIDATION", 400);
+  }
+
+  return { id: result.id };
 }

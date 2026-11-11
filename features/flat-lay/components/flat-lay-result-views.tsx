@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
@@ -38,10 +39,7 @@ export const FlatLayResultViews = memo(function FlatLayResultViews() {
                 aria-label={`Generating product ${index + 1} photo`}
                 className="flex aspect-[4/5] w-full items-center justify-center border border-border bg-surface"
               >
-                <span
-                  aria-hidden="true"
-                  className="size-8 animate-spin rounded-full border-2 border-border border-t-foreground"
-                />
+                <PakpushSpinner className="size-8" tone="onSurface" />
               </div>
             );
           }

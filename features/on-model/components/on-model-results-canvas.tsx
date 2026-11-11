@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Button } from "@/components/ui/button";
 import { ON_MODEL_EMPTY_RESULT_LABEL } from "@/features/on-model/constants";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { StudioPartialResultBanner } from "@/features/studio-shell/components/studio-partial-result-banner";
 import { StudioResultCanvas } from "@/features/studio-shell/components/studio-result-canvas";
 import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
 
@@ -47,6 +48,12 @@ export const OnModelResultsCanvas = memo(function OnModelResultsCanvas() {
         progressMessage={progressMessage}
         emptyLabel={ON_MODEL_EMPTY_RESULT_LABEL}
       />
+      {generationError && resultUrl && !isGenerating ? (
+        <StudioPartialResultBanner
+          message={generationError}
+          onRetry={retryActiveGeneration}
+        />
+      ) : null}
     </div>
   );
 });

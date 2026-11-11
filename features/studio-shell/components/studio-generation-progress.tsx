@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 
 type StudioGenerationProgressProps = {
   message: string;
@@ -9,15 +9,7 @@ export function StudioGenerationProgress({
 }: StudioGenerationProgressProps) {
   return (
     <div className="flex flex-col items-center gap-8">
-      <Image
-        src="/pakpush-mark-v3.png"
-        alt=""
-        width={128}
-        height={120}
-        aria-hidden="true"
-        className="size-32 animate-spin"
-        priority
-      />
+      <PakpushSpinner className="size-16" tone="onSurface" />
       <p
         key={message}
         aria-live="polite"

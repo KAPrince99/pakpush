@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { APP_ROUTES } from "@/features/auth/constants";
 import { LibraryAssetRow } from "@/features/library/components/library-asset-row";
@@ -119,7 +120,10 @@ export function ModelDetailContent({
                 </p>
               ) : null}
               <Button className="w-full" type="submit" disabled={isSaving}>
-                {isSaving ? "Saving..." : "Add to models"}
+                <span className="inline-flex items-center gap-2">
+                  {isSaving ? <PakpushSpinner /> : null}
+                  {isSaving ? "Saving..." : "Add to models"}
+                </span>
               </Button>
               {addUserModel.isError ? (
                 <p className="text-xs text-red-600 dark:text-red-400">

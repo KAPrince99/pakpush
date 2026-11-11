@@ -62,6 +62,20 @@ vi.mock("@/services/storage", () => ({
   uploadModelImage: uploadMock,
 }));
 
+vi.mock("@/services/usage", () => ({
+  assertHasCredits: vi.fn().mockResolvedValue({ balance: 50, updatedAt: null }),
+  reserveCreditsForGeneration: vi.fn().mockResolvedValue({
+    id: "res-1",
+    generationId: "gen-1",
+    tool: "flat_lay",
+    amountReserved: 2,
+    amountSettled: 0,
+    billingPlan: "free",
+    availableBalance: 48,
+    alreadyReserved: false,
+  }),
+}));
+
 import { createFlatLayGenerationForUser } from "@/services/flat-lay-generations/create-flat-lay-generation.service";
 import { createImageFile } from "@/tests/imageReference/helpers/fixtures";
 

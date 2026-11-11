@@ -21,6 +21,12 @@ import { enqueueOnModelGeneration } from "@/services/on-model-generations/enqueu
 import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
 import { createProject, getProjectById } from "@/services/projects";
 import { uploadModelImage } from "@/services/storage";
+import {
+  assertHasCredits,
+  getUserPlan,
+  reserveCreditsForGeneration,
+} from "@/services/usage";
+import { estimateOnModelCredits } from "@/features/usage/credit-costs";
 import type {
   OnModelGeneration,
   OnModelGenerationErrorCode,
@@ -99,6 +105,8 @@ export async function createOnModelGenerationForUser(
     return toOnModelGenerationView(inProgress);
   }
 
+  await assertHasCredits(userId, estimateOnModelCredits(parsed.outputChoice));
+
   const project = await resolveOnModelProject(userId, parsed);
   let generation: OnModelGeneration;
 
@@ -133,6 +141,26 @@ export async function createOnModelGenerationForUser(
     }
 
     throw error;
+  }
+
+  try {
+    const billingPlan = await getUserPlan(userId);
+    await reserveCreditsForGeneration({
+      userId,
+      tool: "on_model",
+      generationId: generation.id,
+      amount: estimateOnModelCredits(parsed.outputChoice),
+      billingPlan,
+    });
+  } catch (error) {
+    return failJob(
+      generation.id,
+      userId,
+      error instanceof AppError
+        ? error
+        : AppError.validation("Not enough credits."),
+      "validation",
+    );
   }
 
   let assets: AttachOnModelGenerationAssetsInput;

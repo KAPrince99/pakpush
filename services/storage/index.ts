@@ -2,6 +2,7 @@ import "server-only";
 
 export {
   buildBufferInstagramExportPath,
+  buildCatalogItemPath,
   buildModelUploadPath,
   buildOutputPath,
   buildUserModelPresetPath,
@@ -9,6 +10,7 @@ export {
   getGenerationStoragePath,
   removeGenerationObjects,
   uploadBufferInstagramExport,
+  uploadCatalogItemImage,
   uploadGenerationOutput,
   uploadModelImage,
   uploadUserModelPreset,

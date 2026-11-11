@@ -149,16 +149,17 @@ describe("on-model result url", () => {
     expect(getOnModelShowGeneratedViews(state)).toBe(true);
   });
 
-  it("hides a failed result until a new photo is ready", () => {
-    expect(
-      getOnModelResultUrl({
-        status: "failed",
-        isGenerating: false,
-        resultView: "front",
-        outputUrl: "https://example.com/look.jpg",
-        outputBackUrl: null,
-        outputChoice: "front",
-      }),
-    ).toBeNull();
+  it("keeps a saved front photo visible after a partial front-and-back failure", () => {
+    const state = {
+      status: "failed" as const,
+      isGenerating: false,
+      resultView: "front" as const,
+      outputUrl: "https://example.com/front.jpg",
+      outputBackUrl: null,
+      outputChoice: "front_and_back" as const,
+    };
+
+    expect(getOnModelResultUrl(state)).toBe("https://example.com/front.jpg");
+    expect(getOnModelShowGeneratedViews(state)).toBe(true);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFlatLayGenerationAction } from "@/actions/flat-lay-generations/create-flat-lay-generation";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { flatLayGenerationKeys, libraryKeys } from "@/lib/query/keys";
 import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
 
@@ -30,6 +31,7 @@ export function useCreateFlatLayGeneration() {
         generation,
       );
       queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateUsageSummary(queryClient);
     },
   });
 }

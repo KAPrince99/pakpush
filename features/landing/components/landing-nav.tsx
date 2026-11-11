@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { PakpushMark } from "@/components/brand/pakpush-mark";
 import {
   LANDING_BRAND,
-  LANDING_MARK_SRC,
   LANDING_NAV_LINKS,
   LANDING_ROUTES,
 } from "@/features/landing/constants";
@@ -23,14 +22,7 @@ export function LandingNav() {
           href="/"
           className="flex shrink-0 items-center gap-1.5 justify-self-start text-base font-semibold tracking-tight text-foreground"
         >
-          <Image
-            src={LANDING_MARK_SRC}
-            alt=""
-            width={28}
-            height={26}
-            className="size-7 shrink-0"
-            priority
-          />
+          <PakpushMark className="size-7" />
           {LANDING_BRAND}
         </Link>
 

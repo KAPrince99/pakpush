@@ -1,3 +1,4 @@
+import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnModelControls } from "@/features/on-model/components/on-model-controls";
@@ -23,6 +24,7 @@ describe("on-model editor", () => {
   beforeEach(() => {
     useOnModelStore.getState().resetSession();
     resetMockOnModelStudioGenerate();
+    resetMockUsageSummary();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:on-model");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     vi.spyOn(onModelTourStorage, "isCompleted").mockReturnValue(true);

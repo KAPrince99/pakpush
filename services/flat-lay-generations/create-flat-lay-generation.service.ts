@@ -23,6 +23,15 @@ import { toFlatLayGenerationView } from "@/services/flat-lay-generations/flat-la
 import { processLiveFlatLayGeneration } from "@/services/flat-lay-generations/live-flat-lay-generation.service";
 import { createProject, getProjectById } from "@/services/projects";
 import { uploadModelImage } from "@/services/storage";
+import {
+  assertHasCredits,
+  getUserPlan,
+  reserveCreditsForGeneration,
+} from "@/services/usage";
+import {
+  creditsPerImage,
+  estimateFlatLayCredits,
+} from "@/features/usage/credit-costs";
 import type {
   FlatLayGeneration,
   FlatLayGenerationErrorCode,
@@ -114,6 +123,28 @@ type FlatLayCreateOptions = {
   backgroundPreset?: string | null;
 };
 
+async function reserveFlatLayCredits(userId: string, generationId: string) {
+  try {
+    const billingPlan = await getUserPlan(userId);
+    await reserveCreditsForGeneration({
+      userId,
+      tool: "flat_lay",
+      generationId,
+      amount: creditsPerImage("flat_lay"),
+      billingPlan,
+    });
+  } catch (error) {
+    await markFlatLayGenerationFailed(
+      generationId,
+      error instanceof AppError ? error.message : "Not enough credits.",
+      "validation",
+    );
+    throw error instanceof AppError
+      ? error
+      : AppError.validation("Not enough credits.");
+  }
+}
+
 async function createSingleJob(
   userId: string,
   projectId: string,
@@ -136,6 +167,8 @@ async function createSingleJob(
   } catch (error) {
     return failJob(generation.id, userId, error, "save");
   }
+
+  await reserveFlatLayCredits(userId, ready.id);
 
   const dummy = await scheduleFlatLayJob(ready.id);
   if (dummy) {
@@ -174,6 +207,8 @@ async function createCombinedJob(
     return failJob(generation.id, userId, error, code);
   }
 
+  await reserveFlatLayCredits(userId, ready.id);
+
   const dummy = await scheduleFlatLayJob(ready.id);
   if (dummy) {
     return toFlatLayGenerationView(dummy);
@@ -207,6 +242,7 @@ async function createSeparateJobs(
         userId,
       );
       ready = await saveFlatLayGenerationDetection(ready.id, slice);
+      await reserveFlatLayCredits(userId, ready.id);
 
       const dummy = await scheduleFlatLayJob(ready.id);
       views.push(
@@ -232,6 +268,14 @@ export async function createFlatLayGenerationForUser(
   userId: string,
   parsed: CreateFlatLayGenerationActionInput,
 ): Promise<FlatLayGenerationView> {
+  await assertHasCredits(
+    userId,
+    estimateFlatLayCredits({
+      outputMode: parsed.outputMode,
+      productCount: parsed.productFiles.length,
+    }),
+  );
+
   const project = await resolveFlatLayProject(userId, parsed);
 
   let productImageUrls: string[];

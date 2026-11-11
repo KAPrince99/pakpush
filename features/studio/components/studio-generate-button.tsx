@@ -1,5 +1,6 @@
 "use client";
 
+import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
 import { CLOTHING_CONFIRM_BEFORE_GENERATE } from "@/features/studio/clothing-guardrails";
 import { useStudioGenerate } from "@/hooks/generations/use-studio-generate";
@@ -32,7 +33,10 @@ export function StudioGenerateButton({
         onClick={startGeneration}
         size={size}
       >
-        {isGenerating ? "Generating..." : label}
+        <span className="inline-flex items-center gap-2">
+          {isGenerating ? <PakpushSpinner /> : null}
+          {isGenerating ? "Generating..." : label}
+        </span>
       </Button>
       {needsTopConfirm ? (
         <p className="text-center text-xs text-red-600 dark:text-red-400">
