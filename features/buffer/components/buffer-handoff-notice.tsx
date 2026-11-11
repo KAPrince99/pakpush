@@ -23,38 +23,41 @@ export function BufferHandoffNotice({
   const checking = phase === "checking";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="buffer-handoff-title"
-        className="w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-lg"
+        className="w-full max-w-xl rounded-lg border border-border bg-background px-6 py-7 shadow-lg sm:px-8 sm:py-8"
       >
         {checking ? (
           <div
-            className="flex flex-col items-center gap-4 py-2"
+            className="flex flex-col items-center gap-4 py-4"
             role="status"
             aria-live="polite"
           >
-            <PakpushSpinner className="size-6" tone="onSurface" />
+            <PakpushSpinner className="size-7" tone="onSurface" />
             <h2
               id="buffer-handoff-title"
-              className="text-center text-lg font-semibold"
+              className="text-center text-xl font-semibold tracking-tight sm:text-2xl"
             >
               {BUFFER_CHECKING_MESSAGE}
             </h2>
           </div>
         ) : (
-          <h2 id="buffer-handoff-title" className="text-lg font-semibold">
+          <h2
+            id="buffer-handoff-title"
+            className="text-xl font-semibold tracking-tight sm:text-2xl"
+          >
             {BUFFER_NO_ACCOUNTS_TITLE}
           </h2>
         )}
         {checking ? null : (
           <>
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-4 text-base leading-relaxed text-muted">
               {BUFFER_NO_ACCOUNTS_BODY}
             </p>
-            <div className="mt-5 flex items-center justify-end gap-2">
+            <div className="mt-7 flex items-center justify-end gap-3">
               <Button type="button" variant="ghost" onClick={onClose}>
                 Close
               </Button>

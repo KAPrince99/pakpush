@@ -123,7 +123,7 @@ describe("Buffer phase lock", () => {
       screen.getByRole("dialog", { name: "Connect your social accounts" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
 
     expect(open).toHaveBeenCalledWith("/api/buffer/connect", "_blank");
     expect(assign).not.toHaveBeenCalled();
@@ -159,7 +159,7 @@ describe("Buffer phase lock", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect social accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(open).toHaveBeenCalledWith(BUFFER_CHANNELS_URL, "_blank");
     expect(assign).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ describe("Buffer phase lock", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
 
@@ -213,15 +213,15 @@ describe("Buffer phase lock", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect social accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await changeDocumentVisibility("visible");
 
     expect(
-      screen.getByRole("dialog", { name: "No social accounts connected yet" }),
+      screen.getByRole("dialog", { name: "Return to pakpush" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Check connection" }),
+      screen.getByRole("button", { name: "Done" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Post to Buffer" }),
@@ -234,7 +234,7 @@ describe("Buffer phase lock", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     bufferConnectionState.connected = true;
 
     await changeDocumentVisibility("hidden");
@@ -257,7 +257,7 @@ describe("Buffer phase lock", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
 
     expect(assign).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe("/image-reference");

@@ -191,7 +191,7 @@ describe("Media Posts view", () => {
     open.mockRestore();
   });
 
-  it("shows Add Social channels empty state when connected with no channels", () => {
+  it("shows Add social accounts empty state when connected with no channels", () => {
     bufferChannelsState.channels = [];
 
     const open = vi.spyOn(window, "open").mockReturnValue({} as Window);
@@ -199,11 +199,11 @@ describe("Media Posts view", () => {
     renderView();
 
     expect(
-      screen.getByRole("heading", { name: "Add a social account" }),
+      screen.getByRole("heading", { name: "Select your social accounts" }),
     ).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Add Social channels" }),
+      screen.getByRole("button", { name: "Continue" }),
     );
 
     expect(open).toHaveBeenCalledWith(BUFFER_CHANNELS_URL, "_blank");

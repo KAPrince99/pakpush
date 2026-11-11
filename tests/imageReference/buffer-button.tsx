@@ -98,9 +98,9 @@ describe("Buffer button", () => {
     expect(
       screen.getByRole("dialog", { name: "Connect your social accounts" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("You'll continue in a new tab.")).toBeInTheDocument();
+    expect(screen.getByText("Opens in a new tab.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     expect(open).toHaveBeenCalledWith("/api/buffer/connect", "_blank");
     expect(assign).not.toHaveBeenCalled();
   });
@@ -112,7 +112,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
 
     expect(assign).not.toHaveBeenCalled();
     expect(
@@ -136,10 +136,10 @@ describe("Buffer button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
 
     expect(
-      screen.getByRole("dialog", { name: "Connect a social account" }),
+      screen.getByRole("dialog", { name: "Select your social accounts" }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Connect social accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(open).toHaveBeenCalledWith(
       "https://publish.buffer.com/settings/channels",
       "_blank",
@@ -836,7 +836,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     bufferConnectionState.connected = true;
     bufferChannelsState.channels = [];
 
@@ -861,7 +861,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     bufferConnectionState.connected = true;
 
     await changeDocumentVisibility("hidden");
@@ -884,16 +884,20 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect social accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     await changeDocumentVisibility("visible");
 
     expect(
-      screen.getByRole("dialog", { name: "No social accounts connected yet" }),
+      screen.getByRole("dialog", { name: "Return to pakpush" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Finish in the Buffer tab.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Check connection" }),
+      screen.getByText(
+        "Once you've connected your social accounts in Buffer, come back here to start publishing.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Done" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Post to Buffer" }),
@@ -908,12 +912,14 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect social accounts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await changeDocumentVisibility("visible");
 
     bufferChannelsState.channels = [defaultBufferChannel];
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Check connection" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Done" }),
+      );
     });
 
     expect(screen.getByRole("dialog", { name: "Post to Buffer" })).toBeInTheDocument();
@@ -924,7 +930,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     bufferConnectionState.connected = true;
 
     await changeDocumentVisibility("visible");
@@ -942,7 +948,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
 
     await changeDocumentVisibility("visible");
 
@@ -959,7 +965,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
     bufferConnectionState.isError = true;
     bufferConnectionRefetch.mockImplementation(async () => {
       notifyBufferMocks();
@@ -983,7 +989,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
 
     await changeDocumentVisibility("visible");
 
@@ -1020,7 +1026,7 @@ describe("Buffer button", () => {
 
     render(<ImageReferenceStudioToolbar />);
     fireEvent.click(screen.getByRole("button", { name: "Post to socials" }));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Buffer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect to Buffer" }));
 
     await changeDocumentVisibility("visible");
     bufferConnectionState.connected = true;

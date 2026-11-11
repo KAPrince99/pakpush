@@ -7,11 +7,13 @@ import { BufferPostSheet } from "@/features/buffer/components/buffer-post-sheet"
 import { BufferReturnNotice } from "@/features/buffer/components/buffer-return-notice";
 import {
   BUFFER_CHANNELS_ACTION,
-  BUFFER_CHANNELS_BODY,
+  BUFFER_CHANNELS_INTRO,
+  BUFFER_CHANNELS_STEPS,
   BUFFER_CHANNELS_TITLE,
   BUFFER_CHECK_MESSAGE,
   BUFFER_CONNECT_ACTION,
-  BUFFER_CONNECT_BODY,
+  BUFFER_CONNECT_INTRO,
+  BUFFER_CONNECT_STEPS,
   BUFFER_CONNECT_TITLE,
   BUFFER_NEW_TAB_NOTE,
   BUFFER_STILL_CONNECTED_MESSAGE,
@@ -68,7 +70,8 @@ export function BufferToolbarNotices({
       {guide === "connect" ? (
         <BufferGuide
           title={BUFFER_CONNECT_TITLE}
-          body={BUFFER_CONNECT_BODY}
+          intro={BUFFER_CONNECT_INTRO}
+          steps={BUFFER_CONNECT_STEPS}
           actionLabel={BUFFER_CONNECT_ACTION}
           note={BUFFER_NEW_TAB_NOTE}
           blocked={handoff.tabBlocked}
@@ -80,7 +83,8 @@ export function BufferToolbarNotices({
       {guide === "channels" ? (
         <BufferGuide
           title={BUFFER_CHANNELS_TITLE}
-          body={BUFFER_CHANNELS_BODY}
+          intro={BUFFER_CHANNELS_INTRO}
+          steps={BUFFER_CHANNELS_STEPS}
           actionLabel={BUFFER_CHANNELS_ACTION}
           note={BUFFER_NEW_TAB_NOTE}
           blocked={handoff.tabBlocked}
