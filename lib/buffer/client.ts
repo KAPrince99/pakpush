@@ -145,6 +145,7 @@ async function bufferGraphql(accessToken: string, query: string, variables?: obj
       },
       body: JSON.stringify({ query, variables }),
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
     logServerError(error, "buffer.graphql");

@@ -25,6 +25,9 @@ export type BufferGuideKind = "connect" | "channels";
 
 export type BufferHandoffPhase = "idle" | "checking" | "waiting";
 
+/** Don't leave Post to socials spinning if Buffer channels hang. */
+const CHANNELS_PENDING_TIMEOUT_MS = 8_000;
+
 export function useBufferHandoff({
   hasResult,
   resultUrl,
@@ -37,15 +40,32 @@ export function useBufferHandoff({
   const bufferConnection = useBufferConnection();
   const connected = bufferConnection.data?.connected === true;
   const bufferChannels = useBufferChannels(connected);
+  const [channelsWaitTimedOut, setChannelsWaitTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (!connected || !bufferChannels.isPending) {
+      setChannelsWaitTimedOut(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setChannelsWaitTimedOut(true);
+    }, CHANNELS_PENDING_TIMEOUT_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [connected, bufferChannels.isPending]);
+
   const status = bufferStudioStatus({
     connectionPending: bufferConnection.isPending,
     connectionFailed: bufferConnection.isError,
     connected,
-    channelsPending: connected && bufferChannels.isPending,
+    channelsPending:
+      connected && bufferChannels.isPending && !channelsWaitTimedOut,
     channelsFailed: connected && bufferChannels.isError,
     channelCount: bufferChannels.data?.length ?? 0,
   });
   // Include status===checking so channels-pending does not flash the green Post button.
+  // Timed out channel waits fall through so the button becomes clickable again.
   const checking = bufferConnection.isPending || status === "checking";
   const [postOpen, setPostOpen] = useState(false);
   const [guide, setGuide] = useState<BufferGuideKind | null>(null);

@@ -119,8 +119,9 @@ export async function readBufferChannelsCache(
     .maybeSingle();
 
   if (error) {
+    // Cache is best-effort (e.g. migration not applied yet). Fall through to live Buffer.
     logServerError(error, "bufferConnection.channelsCache");
-    throw new AppError("Unable to load Buffer channels.", "INTERNAL", 500);
+    return null;
   }
 
   if (!data?.channels_fetched_at) {
@@ -154,8 +155,8 @@ export async function writeBufferChannelsCache(
     .eq("user_id", userId);
 
   if (error) {
+    // Best-effort: still return live channels to the caller even if cache write fails.
     logServerError(error, "bufferConnection.writeChannelsCache");
-    throw new AppError("Unable to save Buffer channels.", "INTERNAL", 500);
   }
 }
 
