@@ -16,6 +16,7 @@ import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useBufferConnection } from "@/hooks/buffer/use-buffer-connection";
 import { useDeleteMediaPosts } from "@/hooks/buffer/use-media-posts-delete";
 import { useSucceededBufferPublishes } from "@/hooks/buffer/use-succeeded-buffer-publishes";
+import { cn } from "@/lib/utils";
 import type { BufferChannel } from "@/schemas/buffer/buffer.schema";
 import type { SucceededBufferPublish } from "@/types/buffer-publish-history";
 
@@ -72,6 +73,7 @@ export function MediaPostsView() {
     accountsLoading ||
     waitingForChannel ||
     (connected && channels.length > 0 && postsLoading);
+  const showConnectOnly = !accountsLoading && !connected;
 
   useEffect(() => {
     if (channels.length === 0) {
@@ -185,33 +187,37 @@ export function MediaPostsView() {
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-white">
       <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
-        <div className={arrivalClass(1)}>
-          <MediaPostsAccountSwitcher
-            channels={channels}
-            activeChannelId={activeChannelId}
-            pending={accountsLoading}
-            failed={!accountsLoading && channelsQuery.isError}
-            needsBufferConnect={!accountsLoading && !connected}
-            onSelect={setActiveChannelId}
-            onRefresh={refreshAccounts}
-          />
-        </div>
+        {!showConnectOnly ? (
+          <div className={arrivalClass(1)}>
+            <MediaPostsAccountSwitcher
+              channels={channels}
+              activeChannelId={activeChannelId}
+              pending={accountsLoading}
+              failed={!accountsLoading && channelsQuery.isError}
+              needsBufferConnect={false}
+              onSelect={setActiveChannelId}
+              onRefresh={refreshAccounts}
+            />
+          </div>
+        ) : null}
 
-        <div className={`mt-8 ${arrivalClass(2)}`}>
-          {accountsLoading ? (
-            <MediaPostsProfileHeader
-              channel={null}
-              postsCount={0}
-              postsPending
-            />
-          ) : connected && channels.length > 0 ? (
-            <MediaPostsProfileHeader
-              channel={activeChannel}
-              postsCount={postsQuery.data?.totalCount ?? 0}
-              postsPending={postsLoading}
-            />
-          ) : null}
-        </div>
+        {!showConnectOnly ? (
+          <div className={`mt-8 ${arrivalClass(2)}`}>
+            {accountsLoading ? (
+              <MediaPostsProfileHeader
+                channel={null}
+                postsCount={0}
+                postsPending
+              />
+            ) : connected && channels.length > 0 ? (
+              <MediaPostsProfileHeader
+                channel={activeChannel}
+                postsCount={postsQuery.data?.totalCount ?? 0}
+                postsPending={postsLoading}
+              />
+            ) : null}
+          </div>
+        ) : null}
 
         {selectionActive ? (
           <div className={`mt-6 ${arrivalClass(3)}`}>
@@ -227,7 +233,10 @@ export function MediaPostsView() {
         ) : null}
 
         <div
-          className={`mt-8 border-t border-border pt-6 ${arrivalClass(selectionActive ? 4 : 3)}`}
+          className={cn(
+            arrivalClass(selectionActive ? 4 : 3),
+            showConnectOnly ? "mt-0" : "mt-8 border-t border-border pt-6",
+          )}
         >
           {pageLoading ? (
             <MediaPostsGridSkeleton />
