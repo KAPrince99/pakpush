@@ -82,7 +82,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
         {!sheet.viewingDrafts ? (
           <div
             id="buffer-post-editor-images"
-            className="min-h-0 space-y-1.5 overflow-y-auto"
+            className="flex h-[42vh] min-h-0 flex-col gap-1.5 overflow-hidden sm:h-full"
           >
             <BufferPostPreview
               imageUrls={sheet.imageUrls}

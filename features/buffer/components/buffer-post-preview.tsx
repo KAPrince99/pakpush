@@ -39,8 +39,10 @@ function CarouselSlideImage({
     <AppImage
       src={url}
       alt={alt}
+      fill
+      sizes="(min-width: 640px) 40vw, 90vw"
       className={cn(
-        "max-h-[32rem] w-full object-contain",
+        "object-contain",
         status === "loaded" ? "opacity-100" : "opacity-0",
       )}
       onError={() => setStatus(url, "error")}
@@ -126,44 +128,46 @@ export const BufferPostPreview = memo(function BufferPostPreview({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="space-y-1.5">
-        {multiple ? (
-          <p className="text-sm font-medium text-foreground">{count} images</p>
-        ) : null}
-        <div className="relative min-h-80 overflow-hidden border border-border bg-surface">
-          {empty ? (
-            <div className="flex min-h-80 items-center justify-center p-3">
-              <p className="text-sm text-muted">No image selected</p>
-            </div>
-          ) : (
-            <>
-              {activeStatus === "loading" ? (
-                <div
-                  className="absolute inset-0 z-10 animate-pulse bg-hover"
-                  role="status"
-                  aria-label="Loading image"
-                />
-              ) : null}
-              {activeStatus === "error" ? (
-                <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface p-3">
-                  <p className="text-sm text-muted" role="alert">
-                    Image failed to load
-                  </p>
-                </div>
-              ) : null}
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      {multiple ? (
+        <p className="shrink-0 text-sm font-medium text-foreground">
+          {count} images
+        </p>
+      ) : null}
+      <div className="relative min-h-0 flex-1 overflow-hidden border border-border bg-surface">
+        {empty ? (
+          <div className="flex h-full min-h-40 items-center justify-center p-3">
+            <p className="text-sm text-muted">No image selected</p>
+          </div>
+        ) : (
+          <>
+            {activeStatus === "loading" ? (
               <div
-                className="flex min-h-80 transition-transform duration-300 ease-out"
-                style={{ transform: `translateX(-${safeIndex * 100}%)` }}
-              >
-                {imageUrls.map((url, slideIndex) => {
-                  const status = statuses[url] ?? "loading";
+                className="absolute inset-0 z-10 animate-pulse bg-hover"
+                role="status"
+                aria-label="Loading image"
+              />
+            ) : null}
+            {activeStatus === "error" ? (
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface p-3">
+                <p className="text-sm text-muted" role="alert">
+                  Image failed to load
+                </p>
+              </div>
+            ) : null}
+            <div
+              className="flex h-full transition-transform duration-300 ease-out"
+              style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+            >
+              {imageUrls.map((url, slideIndex) => {
+                const status = statuses[url] ?? "loading";
 
-                  return (
-                    <div
-                      key={url}
-                      className="flex w-full min-w-full shrink-0 items-center justify-center p-3"
-                    >
+                return (
+                  <div
+                    key={url}
+                    className="h-full w-full min-w-full shrink-0 p-3"
+                  >
+                    <div className="relative h-full w-full">
                       <CarouselSlideImage
                         url={url}
                         alt={slideAlt(count, slideIndex)}
@@ -171,77 +175,77 @@ export const BufferPostPreview = memo(function BufferPostPreview({
                         setStatus={setStatus}
                       />
                     </div>
-                  );
-                })}
-              </div>
-              {multiple ? (
-                <>
-                  <button
-                    type="button"
-                    className="absolute left-1 top-1/2 z-20 -translate-y-1/2 p-1 text-black transition-opacity hover:text-black/70"
-                    aria-label="Show the previous photo"
-                    onClick={() => show(safeIndex - 1)}
-                  >
-                    <ChevronLeft className="h-8 w-8" strokeWidth={1.75} />
-                  </button>
-                  <button
-                    type="button"
-                    className="absolute right-1 top-1/2 z-20 -translate-y-1/2 p-1 text-black transition-opacity hover:text-black/70"
-                    aria-label="Show the next photo"
-                    onClick={() => show(safeIndex + 1)}
-                  >
-                    <ChevronRight className="h-8 w-8" strokeWidth={1.75} />
-                  </button>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
-                    {imageUrls.map((url, slideIndex) => (
-                      <span
-                        key={url}
-                        className={cn(
-                          "h-1.5 w-1.5 rounded-full drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]",
-                          slideIndex === safeIndex
-                            ? "bg-white"
-                            : "bg-white/45",
-                        )}
-                        aria-hidden
-                      />
-                    ))}
                   </div>
-                </>
-              ) : null}
-            </>
-          )}
-        </div>
-        {showActions ? (
-          <div className="flex items-center justify-between gap-3">
-            {canAddImage && onAddImage ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="gap-1.5 rounded-none bg-hover hover:bg-border"
-                onClick={onAddImage}
-              >
-                <Plus className="h-4 w-4" />
-                {empty ? "Choose image" : "Add image"}
-              </Button>
-            ) : (
-              <span />
-            )}
-            {!empty && onRemoveImage ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="gap-1.5 rounded-none bg-hover hover:bg-border"
-                onClick={() => onRemoveImage(safeIndex)}
-              >
-                <Trash2 className="h-4 w-4" />
-                Remove image
-              </Button>
+                );
+              })}
+            </div>
+            {multiple ? (
+              <>
+                <button
+                  type="button"
+                  className="absolute left-1 top-1/2 z-20 -translate-y-1/2 p-1 text-black transition-opacity hover:text-black/70"
+                  aria-label="Show the previous photo"
+                  onClick={() => show(safeIndex - 1)}
+                >
+                  <ChevronLeft className="h-8 w-8" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  className="absolute right-1 top-1/2 z-20 -translate-y-1/2 p-1 text-black transition-opacity hover:text-black/70"
+                  aria-label="Show the next photo"
+                  onClick={() => show(safeIndex + 1)}
+                >
+                  <ChevronRight className="h-8 w-8" strokeWidth={1.75} />
+                </button>
+                <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
+                  {imageUrls.map((url, slideIndex) => (
+                    <span
+                      key={url}
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-full drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]",
+                        slideIndex === safeIndex
+                          ? "bg-white"
+                          : "bg-white/45",
+                      )}
+                      aria-hidden
+                    />
+                  ))}
+                </div>
+              </>
             ) : null}
-          </div>
-        ) : null}
+          </>
+        )}
       </div>
+      {showActions ? (
+        <div className="flex shrink-0 items-center justify-between gap-3">
+          {canAddImage && onAddImage ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="gap-1.5 rounded-none bg-hover hover:bg-border"
+              onClick={onAddImage}
+            >
+              <Plus className="h-4 w-4" />
+              {empty ? "Choose image" : "Add image"}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {!empty && onRemoveImage ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="gap-1.5 rounded-none bg-hover hover:bg-border"
+              onClick={() => onRemoveImage(safeIndex)}
+            >
+              <Trash2 className="h-4 w-4" />
+              Remove image
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 });
