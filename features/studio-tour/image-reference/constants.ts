@@ -41,6 +41,7 @@ export const IMAGE_REFERENCE_TOUR_STEPS: Record<
     targetId: "image-reference-editor-reference",
     title: "Upload a reference",
     body: "Add the fashion photo whose scene you want to keep — try a preset or upload from your device.",
+    actionLabel: "Got it",
   },
   model: {
     targetId: "image-reference-editor-model",
@@ -52,11 +53,13 @@ export const IMAGE_REFERENCE_TOUR_STEPS: Record<
     targetId: "image-reference-editor-top",
     title: "Add a top",
     body: "Add a top with one photo — try a preset or upload from your device.",
+    actionLabel: "Got it",
   },
   bottom: {
     targetId: "image-reference-editor-bottom",
     title: "Add a bottom",
     body: "Add a bottom with one photo — try a preset or upload from your device.",
+    actionLabel: "Got it",
   },
   prompt: {
     targetId: "image-reference-generation-note",

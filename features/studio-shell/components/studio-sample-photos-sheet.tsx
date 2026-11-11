@@ -112,12 +112,12 @@ export function StudioSamplePhotosSheet({
           <div
             role="tablist"
             aria-label="Photo source"
-            className="relative flex w-[min(100vw-8rem,24rem)] border border-foreground/25 p-1"
+            className="relative flex w-[min(100vw-8rem,24rem)] border border-border p-1"
           >
             <span
               aria-hidden
               className={cn(
-                "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%_-_0.5rem)/2)] border border-foreground/35 bg-foreground/10 transition-transform duration-300 ease-out motion-reduce:transition-none",
+                "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%_-_0.5rem)/2)] border border-border bg-surface transition-transform duration-300 ease-out motion-reduce:transition-none",
                 tab === "device" && "translate-x-full",
               )}
             />

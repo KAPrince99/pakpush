@@ -12,6 +12,7 @@ export function useUpsertBrandSettings() {
   return useMutation({
     mutationFn: async (input: {
       backgroundPreset: BrandSettings["backgroundPreset"];
+      onModelBackgroundSceneId: BrandSettings["onModelBackgroundSceneId"];
       modelId: BrandSettings["modelId"];
     }) => {
       const result = await upsertBrandSettingsAction(input);

@@ -20,6 +20,7 @@ describe("seedBrandDefaultsIntoOpenStudios", () => {
   it("seeds untouched studios from brand cache", () => {
     setBrandDefaultsCache({
       backgroundPreset: "terracotta",
+      onModelBackgroundSceneId: null,
       modelId: "diego",
     });
 
@@ -43,6 +44,7 @@ describe("seedBrandDefaultsIntoOpenStudios", () => {
 
     setBrandDefaultsCache({
       backgroundPreset: "ivory",
+      onModelBackgroundSceneId: null,
       modelId: "diego",
     });
     seedBrandDefaultsIntoOpenStudios();
@@ -63,6 +65,7 @@ describe("seedBrandDefaultsIntoOpenStudios", () => {
 
     setBrandDefaultsCache({
       backgroundPreset: "soft_black",
+      onModelBackgroundSceneId: null,
       modelId: "ren",
     });
     seedBrandDefaultsIntoOpenStudios();
@@ -71,5 +74,21 @@ describe("seedBrandDefaultsIntoOpenStudios", () => {
     expect(useOnModelStore.getState().backgroundPreset).toBe("soft_black");
     expect(useOnModelStore.getState().selectedModelId).toBe("ren");
     expect(useImageReferenceStore.getState().selectedModelId).toBe("ren");
+  });
+
+  it("seeds On-Model scene without changing Flat Lay plain default", () => {
+    setBrandDefaultsCache({
+      backgroundPreset: "terracotta",
+      onModelBackgroundSceneId: "red-gallery",
+      modelId: null,
+    });
+    seedBrandDefaultsIntoOpenStudios();
+
+    expect(useFlatLayStore.getState().backgroundPreset).toBe("terracotta");
+    expect(useOnModelStore.getState().backgroundSceneId).toBe("red-gallery");
+    expect(useOnModelStore.getState().backgroundChosen).toBe(true);
+    expect(useOnModelStore.getState().backgroundPreset).toBe(
+      DEFAULT_ON_MODEL_BACKGROUND_PRESET,
+    );
   });
 });

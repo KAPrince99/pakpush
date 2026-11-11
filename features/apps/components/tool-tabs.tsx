@@ -25,12 +25,12 @@ export const ToolTabs = memo(function ToolTabs({
       <div
         role="tablist"
         aria-label="Tool types"
-        className="relative flex w-full max-w-2xl border border-foreground/25 p-1"
+        className="relative flex w-full max-w-2xl border border-border p-1"
       >
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%_-_0.5rem)/4)] border border-foreground/35 bg-foreground/10 transition-transform duration-300 ease-out motion-reduce:transition-none",
+            "pointer-events-none absolute inset-y-1 left-1 z-0 w-[calc((100%_-_0.5rem)/4)] border border-border bg-surface transition-transform duration-300 ease-out motion-reduce:transition-none",
             INDICATOR_OFFSET[tab],
           )}
         />

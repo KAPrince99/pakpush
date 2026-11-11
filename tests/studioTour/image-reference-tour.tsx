@@ -82,6 +82,46 @@ describe("useImageReferenceTour", () => {
     );
   });
 
+  it("advances with Got it without requiring uploads", () => {
+    const { result } = renderHook(() => useImageReferenceTour());
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      result.current.startSpotlight();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "image-reference-editor-reference",
+    );
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "image-reference-editor-model",
+    );
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "image-reference-editor-top",
+    );
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "image-reference-editor-bottom",
+    );
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "image-reference-generation-note",
+    );
+  });
+
   it("advances past Model automatically when a model is chosen", () => {
     const { result } = renderHook(() => useImageReferenceTour());
 

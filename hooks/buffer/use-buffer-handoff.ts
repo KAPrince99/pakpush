@@ -64,7 +64,7 @@ export function useBufferHandoff({
   const handoffRunRef = useRef(0);
   const deferredUiRef = useRef<number | null>(null);
   const refetchConnection = bufferConnection.refetch;
-  const refetchChannels = bufferChannels.refetch;
+  const refreshChannels = bufferChannels.refresh;
 
   const scheduleUi = useCallback((action: () => void) => {
     if (deferredUiRef.current !== null) {
@@ -121,7 +121,12 @@ export function useBufferHandoff({
       const nextConnected = next.data?.connected === true;
 
       if (!next.isError && nextConnected) {
-        const channels = await refetchChannels();
+        let channels;
+        try {
+          channels = await refreshChannels();
+        } catch {
+          channels = { data: undefined, isError: true as const };
+        }
 
         if (!bufferHandoffIsCurrent(runId, handoffRunRef.current)) {
           return;
@@ -178,7 +183,7 @@ export function useBufferHandoff({
       setCheckDismissed(false);
       setHandoffPhase("idle");
     }
-  }, [hasResult, refetchChannels, refetchConnection, scheduleUi]);
+  }, [hasResult, refreshChannels, refetchConnection, scheduleUi]);
 
   const resolveRef = useRef(resolveHandoff);
 
@@ -256,9 +261,10 @@ export function useBufferHandoff({
           return;
         }
 
-        const channels = await refetchChannels();
-
-        if (channels.isError) {
+        let channels;
+        try {
+          channels = await refreshChannels();
+        } catch {
           takeStudioTourPostHandoffDelay();
           setCheckDismissed(false);
           return;
@@ -310,7 +316,7 @@ export function useBufferHandoff({
     checking,
     status,
     isGenerating,
-    refetchChannels,
+    refreshChannels,
     refetchConnection,
     resultUrl,
     scheduleUi,

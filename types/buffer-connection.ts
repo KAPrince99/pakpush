@@ -5,7 +5,7 @@ type BufferConnectionRow =
 
 export type BufferConnection = Omit<
   BufferConnectionRow,
-  "access_token" | "refresh_token"
+  "access_token" | "refresh_token" | "channels" | "channels_fetched_at"
 >;
 
 export type BufferConnectionInsert =

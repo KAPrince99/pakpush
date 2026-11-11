@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/actions/result";
 
 export async function upsertBrandSettingsAction(input: {
   backgroundPreset: BrandSettings["backgroundPreset"];
+  onModelBackgroundSceneId: BrandSettings["onModelBackgroundSceneId"];
   modelId: BrandSettings["modelId"];
 }): Promise<ActionResult<BrandSettings>> {
   return runAction(async () => {

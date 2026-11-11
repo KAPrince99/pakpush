@@ -68,7 +68,7 @@ export function StudioGenerationOutputsPanel() {
                   "group w-full cursor-pointer overflow-hidden rounded-xl border bg-surface text-left transition-all ",
                   isSelected
                     ? "border-accent ring-2 ring-accent"
-                    : "border-border hover:border-foreground/25",
+                    : "border-border",
                 )}
               >
                 <div className="relative aspect-[4/3] bg-hover">

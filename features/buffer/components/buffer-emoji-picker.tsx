@@ -8,8 +8,8 @@ type EmojiSelection = {
   native?: string;
 };
 
-/** Project hover grey (#e5e6e6) as emoji-mart RGB tokens. */
-const GREY_RGB = "229, 230, 230";
+/** Project background grey (#e6e8eb) as emoji-mart RGB tokens. */
+const GREY_RGB = "230, 232, 235";
 
 export function BufferEmojiPicker({
   onSelect,
@@ -53,7 +53,7 @@ export function BufferEmojiPicker({
   return (
     <div
       ref={hostRef}
-      className="overflow-hidden rounded-xl border border-border shadow-lg"
+      className="overflow-hidden rounded-none border border-border shadow-lg"
       style={{ backgroundColor: `rgb(${GREY_RGB})` }}
     />
   );

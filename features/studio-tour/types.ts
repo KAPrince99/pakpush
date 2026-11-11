@@ -16,7 +16,7 @@ export type StudioTourCompletionContent = {
 export type StudioTourSpotlightContent = {
   title: string;
   body: string;
-  actionLabel?: string;
+  actionLabel: string;
 };
 
 export type StudioTourSpotlightStepConfig = StudioTourSpotlightContent & {

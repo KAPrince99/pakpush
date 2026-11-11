@@ -91,6 +91,7 @@ describe("brand settings service", () => {
   it("returns empty defaults when no row exists", async () => {
     await expect(getBrandSettingsForUser("user-1")).resolves.toEqual({
       backgroundPreset: null,
+      onModelBackgroundSceneId: null,
       modelId: null,
       updatedAt: null,
     });
@@ -99,15 +100,18 @@ describe("brand settings service", () => {
   it("upserts house background and model", async () => {
     const saved = await upsertBrandSettingsForUser("user-1", {
       backgroundPreset: "soft_black",
+      onModelBackgroundSceneId: "yellow-lamp",
       modelId: "amani",
     });
 
     expect(saved.backgroundPreset).toBe("soft_black");
+    expect(saved.onModelBackgroundSceneId).toBe("yellow-lamp");
     expect(saved.modelId).toBe("amani");
     expect(tables.rows).toHaveLength(1);
 
     await expect(getBrandSettingsForUser("user-1")).resolves.toMatchObject({
       backgroundPreset: "soft_black",
+      onModelBackgroundSceneId: "yellow-lamp",
       modelId: "amani",
     });
   });
@@ -116,6 +120,7 @@ describe("brand settings service", () => {
     await expect(
       upsertBrandSettingsForUser("user-1", {
         backgroundPreset: "white",
+        onModelBackgroundSceneId: null,
         modelId: "not-a-model" as "amani",
       }),
     ).rejects.toThrow();
@@ -124,16 +129,19 @@ describe("brand settings service", () => {
   it("allows clearing both defaults", async () => {
     await upsertBrandSettingsForUser("user-1", {
       backgroundPreset: "ivory",
+      onModelBackgroundSceneId: "red-gallery",
       modelId: "sade",
     });
 
     const cleared = await upsertBrandSettingsForUser("user-1", {
       backgroundPreset: null,
+      onModelBackgroundSceneId: null,
       modelId: null,
     });
 
     expect(cleared).toMatchObject({
       backgroundPreset: null,
+      onModelBackgroundSceneId: null,
       modelId: null,
     });
   });

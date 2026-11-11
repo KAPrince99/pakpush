@@ -15,7 +15,17 @@ import { useAdvanceTourToPost } from "@/features/studio-tour/use-advance-tour-to
 import { useStudioTourController } from "@/features/studio-tour/use-studio-tour-controller";
 import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
 
-function nextSpotlightStep(input: {
+const ON_MODEL_SPOTLIGHT_ORDER = [
+  "model",
+  "top",
+  "bottom",
+  "background",
+  "prompt",
+  "preview",
+  "generate",
+] as const satisfies readonly OnModelTourSpotlightStep[];
+
+function firstIncompleteSpotlightStep(input: {
   hasModel: boolean;
   hasTop: boolean;
   hasBottom: boolean;
@@ -38,6 +48,19 @@ function nextSpotlightStep(input: {
   }
 
   return "prompt";
+}
+
+function nextOrderedSpotlightStep(
+  step: OnModelTourSpotlightStep,
+): OnModelTourSpotlightStep | null {
+  const index = ON_MODEL_SPOTLIGHT_ORDER.indexOf(
+    step as (typeof ON_MODEL_SPOTLIGHT_ORDER)[number],
+  );
+  if (index < 0 || index >= ON_MODEL_SPOTLIGHT_ORDER.length - 1) {
+    return null;
+  }
+
+  return ON_MODEL_SPOTLIGHT_ORDER[index + 1] ?? null;
 }
 
 export function useOnModelTour() {
@@ -78,41 +101,33 @@ export function useOnModelTour() {
 
   useEffect(() => {
     if (step === "model" && hasModel) {
-      setStep(
-        nextSpotlightStep({ hasModel, hasTop, hasBottom, backgroundChosen }),
-      );
+      setStep("top");
       return;
     }
 
     if (step === "top" && hasTop) {
-      setStep(
-        nextSpotlightStep({ hasModel, hasTop, hasBottom, backgroundChosen }),
-      );
+      setStep("bottom");
       return;
     }
 
     if (step === "bottom" && hasBottom) {
-      setStep(
-        nextSpotlightStep({ hasModel, hasTop, hasBottom, backgroundChosen }),
-      );
+      setStep("background");
       return;
     }
 
     if (step === "background" && backgroundChosen) {
       setStep("prompt");
     }
-  }, [
-    backgroundChosen,
-    hasBottom,
-    hasModel,
-    hasTop,
-    setStep,
-    step,
-  ]);
+  }, [backgroundChosen, hasBottom, hasModel, hasTop, setStep, step]);
 
   const startSpotlight = useCallback(() => {
     setStep(
-      nextSpotlightStep({ hasModel, hasTop, hasBottom, backgroundChosen }),
+      firstIncompleteSpotlightStep({
+        hasModel,
+        hasTop,
+        hasBottom,
+        backgroundChosen,
+      }),
     );
   }, [backgroundChosen, hasBottom, hasModel, hasTop, setStep]);
 
@@ -120,17 +135,26 @@ export function useOnModelTour() {
     completeTour();
   }, [completeTour]);
 
-  const finishPrompt = useCallback(() => {
-    setStep("preview");
-  }, [setStep]);
+  const advanceSpotlight = useCallback(() => {
+    if (
+      step === "idle" ||
+      step === "welcome" ||
+      step === "done" ||
+      step === "completed"
+    ) {
+      return;
+    }
 
-  const finishPreview = useCallback(() => {
-    setStep("generate");
-  }, [setStep]);
+    if (step === "generate") {
+      setGenerateDismissed(true);
+      return;
+    }
 
-  const finishGenerate = useCallback(() => {
-    setGenerateDismissed(true);
-  }, []);
+    const next = nextOrderedSpotlightStep(step);
+    if (next) {
+      setStep(next);
+    }
+  }, [setStep, step]);
 
   const finishPost = useCallback(() => {
     completeTour();
@@ -166,20 +190,18 @@ export function useOnModelTour() {
     (step === "generate" && generateDismissed) ||
     suppressSpotlight;
 
-  const spotlightAction =
-    step === "prompt"
-      ? finishPrompt
-      : step === "preview"
-        ? finishPreview
-        : step === "generate"
-          ? finishGenerate
-          : undefined;
-
   return {
     phase,
     spotlight,
     spotlightHidden,
-    spotlightAction,
+    spotlightAction:
+      step === "idle" ||
+      step === "welcome" ||
+      step === "done" ||
+      step === "completed" ||
+      step === "post"
+        ? undefined
+        : advanceSpotlight,
     spotlightExitAction: step === "post" ? finishPost : undefined,
     startSpotlight,
     skipTour,

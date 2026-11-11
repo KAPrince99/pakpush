@@ -1,3 +1,4 @@
+import { getOnModelBackgroundScene } from "@/features/on-model/background-scenes";
 import { hasOnModelGenerationGarmentUrls } from "@/features/on-model/garment-ready";
 import {
   DEFAULT_ON_MODEL_BACKGROUND_PRESET,
@@ -18,11 +19,11 @@ export type OnModelBackPromptInput = {
   bottomSource?: OnModelBackGarmentSource | null;
 };
 
-export type OnModelBackImageRole = "model" | "top" | "bottom";
+export type OnModelBackImageRole = "model" | "top" | "bottom" | "background";
 
 export type OnModelBackPromptImage = {
   role: OnModelBackImageRole;
-  source: "identity" | OnModelBackGarmentSource;
+  source: "identity" | OnModelBackGarmentSource | "scene";
   url: string;
   filename: string;
   position: (typeof IMAGE_ORDINALS)[number];
@@ -134,17 +135,48 @@ function backGarmentInstruction(
   return `${label}: The ${position} image shows the front of the ${garment}. No back photo was provided for this garment. Infer a plausible back of this same garment from that front. Preserve its color, pattern, fabric, silhouette, and cut. Do not invent a different garment or add unsupported decorative details.`;
 }
 
+function appendBackBackgroundSceneImage(
+  images: OnModelBackPromptImage[],
+  backgroundSceneId?: string | null,
+): OnModelBackPromptImage[] {
+  const scene = getOnModelBackgroundScene(backgroundSceneId);
+  if (!scene) {
+    return images;
+  }
+
+  const position = IMAGE_ORDINALS[images.length];
+  if (!position) {
+    throw new Error("Too many images for the prompt.");
+  }
+
+  return [
+    ...images,
+    {
+      role: "background",
+      source: "scene",
+      url: scene.imageSrc,
+      filename: "background.jpg",
+      position,
+    },
+  ];
+}
+
 export function buildOnModelBackPrompt(
   input: OnModelBackPromptInput,
   options?: {
     generationNote?: string | null;
     backgroundPreset?: string | null;
+    backgroundSceneId?: string | null;
   },
 ): string {
-  const images = listOnModelBackImages(input);
+  const images = appendBackBackgroundSceneImage(
+    listOnModelBackImages(input),
+    options?.backgroundSceneId,
+  );
   const model = images.find((image) => image.role === "model");
   const top = images.find((image) => image.role === "top");
   const bottom = images.find((image) => image.role === "bottom");
+  const backgroundImage = images.find((image) => image.role === "background");
 
   if (!model) {
     throw new Error("The back prompt needs a model photo.");
@@ -182,8 +214,14 @@ export function buildOnModelBackPrompt(
     );
   }
 
+  const backgroundLine = backgroundImage
+    ? `Place the person inside the real environment shown in the ${backgroundImage.position} image. Match that scene's architecture, colors, materials, depth, and lighting. Do not invent a different location or replace it with a plain studio backdrop.`
+    : `Keep the same seamless, uniform ${background} background across the wall and floor, with soft studio daylight and a subtle shadow beneath the feet.`;
+
   const parts = [
-    "Generate a new, photorealistic, full-body studio photograph of the same person, now facing away from the camera.",
+    backgroundImage
+      ? "Generate a new, photorealistic, full-body photograph of the same person in the provided environment, now facing away from the camera."
+      : "Generate a new, photorealistic, full-body studio photograph of the same person, now facing away from the camera.",
     "Show the back of the person's head, torso, arms, legs, and both feet. The person must stand straight and still in a neutral, upright catalogue stance.",
     "Preserve the person's identity, hairstyle, body proportions, and skin tone.",
     `IDENTITY: Use the ${model.position} image as the sole reference for the person's identity and natural physical appearance. The result must depict the same person seen from behind, not a similar-looking person. Do not copy that image's clothing, pose, framing, lighting, or background.`,
@@ -192,7 +230,7 @@ export function buildOnModelBackPrompt(
     "When a back garment reference is available, follow it as the authoritative reference for that garment's rear design.",
     "When a back garment reference is missing, infer a plausible continuation of that same garment from its available front reference. Preserve its color, pattern, fabric, silhouette, and cut. Do not invent a different garment or add unsupported decorative details.",
     "This must be a genuine rear view of the person and the clothing. Do not create it by flipping a front photograph horizontally.",
-    `Keep the same seamless, uniform ${background} background across the wall and floor, with soft studio daylight and a subtle shadow beneath the feet.`,
+    backgroundLine,
     "Generate a portrait image with a 4:5 aspect ratio (1024×1280). Show the entire person from the top of the head to both feet without cropping, with both arms and the complete outfit inside the frame. Center the person and pull the camera back so they occupy about 70 percent of the frame height, with clear breathing room above the head, beneath the feet, and on both sides. Fill the frame naturally without excessive empty space, but do not let the person stand near the top or bottom edges. Use a full-body fashion photography composition.",
     "Output exactly one photorealistic photograph showing the back view of the same outfit.",
   ];
@@ -208,10 +246,14 @@ export function buildOnModelBackRequest(
   options?: {
     generationNote?: string | null;
     backgroundPreset?: string | null;
+    backgroundSceneId?: string | null;
   },
 ): OnModelBackPromptRequest {
   return {
-    images: listOnModelBackImages(input),
+    images: appendBackBackgroundSceneImage(
+      listOnModelBackImages(input),
+      options?.backgroundSceneId,
+    ),
     prompt: buildOnModelBackPrompt(input, options),
   };
 }
@@ -227,10 +269,12 @@ export function buildOnModelBackRequestFromGeneration(
   > & {
     generation_note?: string | null;
     background_preset?: string | null;
+    background_scene_id?: string | null;
   },
 ): OnModelBackPromptRequest {
   return buildOnModelBackRequest(selectOnModelBackReferences(generation), {
     generationNote: generation.generation_note,
     backgroundPreset: generation.background_preset,
+    backgroundSceneId: generation.background_scene_id,
   });
 }

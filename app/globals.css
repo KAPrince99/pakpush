@@ -3,15 +3,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f1f1f0;
+  --background: #e6e8eb;
   --surface: #ffffff;
   --elevated: #ffffff;
+  --chrome: var(--background);
   --foreground: #111315;
   --muted: #555a5d;
   --primary: #111315;
   --primary-foreground: #ffffff;
-  --border: #d9dadb;
-  --hover: #e5e6e6;
+  --border: #d4d6d9;
+  --hover: #d8dbe0;
   --accent: #1678b8;
   --link: #1678b8;
   --link-hover: #126499;
@@ -24,6 +25,7 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-elevated: var(--elevated);
+  --color-chrome: var(--chrome);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
@@ -44,6 +46,7 @@
   --background: #111315;
   --surface: #1b1e20;
   --elevated: #292d30;
+  --chrome: var(--background);
   --foreground: #f1f1f0;
   --muted: #aeb4b6;
   --primary: #f1f1f0;

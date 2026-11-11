@@ -2,8 +2,10 @@ import { create } from "zustand";
 import {
   getBrandBackgroundPreset,
   getBrandModelId,
+  getBrandOnModelBackgroundSceneId,
 } from "@/features/brand/brand-defaults-cache";
 import type { UploadedModel } from "@/features/models/types";
+import type { OnModelBackgroundSceneId } from "@/features/on-model/background-scenes";
 import { ON_MODEL_SESSION_TITLE } from "@/features/on-model/constants";
 import type {
   OnModelEditorPanel,
@@ -35,6 +37,7 @@ type OnModelStore = {
   changePrompt: string;
   generationNote: string;
   backgroundPreset: StudioBackgroundPreset;
+  backgroundSceneId: OnModelBackgroundSceneId | null;
   backgroundChosen: boolean;
   backgroundSheetOpen: boolean;
   modelSheetOpen: boolean;
@@ -70,6 +73,7 @@ type OnModelStore = {
   setChangePrompt: (changePrompt: string) => void;
   setGenerationNote: (generationNote: string) => void;
   setBackgroundPreset: (backgroundPreset: StudioBackgroundPreset) => void;
+  setBackgroundSceneId: (backgroundSceneId: OnModelBackgroundSceneId) => void;
   clearBackgroundPreset: () => void;
   openBackgroundSheet: () => void;
   closeBackgroundSheet: () => void;
@@ -93,7 +97,8 @@ function emptyGarmentViews(): OnModelGarmentViews {
 }
 
 function createEmptySession() {
-  const brandBackground = getBrandBackgroundPreset();
+  const brandSceneId = getBrandOnModelBackgroundSceneId();
+  const brandBackground = brandSceneId ? null : getBrandBackgroundPreset();
   const brandModelId = getBrandModelId();
 
   return {
@@ -112,7 +117,8 @@ function createEmptySession() {
     changePrompt: "",
     generationNote: "",
     backgroundPreset: brandBackground ?? DEFAULT_ON_MODEL_BACKGROUND_PRESET,
-    backgroundChosen: Boolean(brandBackground),
+    backgroundSceneId: brandSceneId,
+    backgroundChosen: Boolean(brandSceneId || brandBackground),
     backgroundSheetOpen: false,
     modelSheetOpen: false,
     garmentSheetKind: null as OnModelGarmentKind | null,
@@ -227,10 +233,20 @@ export const useOnModelStore = create<OnModelStore>((set, get) => ({
   setChangePrompt: (changePrompt) => set({ changePrompt }),
   setGenerationNote: (generationNote) => set({ generationNote }),
   setBackgroundPreset: (backgroundPreset) =>
-    set({ backgroundPreset, backgroundChosen: true }),
+    set({
+      backgroundPreset,
+      backgroundSceneId: null,
+      backgroundChosen: true,
+    }),
+  setBackgroundSceneId: (backgroundSceneId) =>
+    set({
+      backgroundSceneId,
+      backgroundChosen: true,
+    }),
   clearBackgroundPreset: () =>
     set({
       backgroundPreset: DEFAULT_ON_MODEL_BACKGROUND_PRESET,
+      backgroundSceneId: null,
       backgroundChosen: false,
     }),
   openBackgroundSheet: () => set({ backgroundSheetOpen: true }),

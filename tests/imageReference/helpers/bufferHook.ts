@@ -298,6 +298,7 @@ export function useMockBufferChannels() {
     isSuccess: !isPending && !isError,
     error: null,
     refetch: bufferChannelsRefetch,
+    refresh: bufferChannelsRefetch,
   };
 }
 

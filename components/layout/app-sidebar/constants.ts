@@ -18,13 +18,13 @@ export const DESTINATIONS: readonly NavItem[] = [
     href: APP_ROUTES.library,
     icon: LibraryBig,
   },
+  { id: "brand", label: "Brand", href: APP_ROUTES.brand, icon: Palette },
   {
     id: "media-posts",
     label: "Media Posts",
     href: APP_ROUTES.mediaPosts,
     icon: Megaphone,
   },
-  { id: "brand", label: "Brand", href: APP_ROUTES.brand, icon: Palette },
   {
     id: "catalog",
     label: "Catalog",

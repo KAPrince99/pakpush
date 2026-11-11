@@ -201,6 +201,7 @@ export type Database = {
         Row: {
           user_id: string;
           background_preset: string | null;
+          on_model_background_scene_id: string | null;
           model_id: string | null;
           created_at: string;
           updated_at: string;
@@ -208,6 +209,7 @@ export type Database = {
         Insert: {
           user_id: string;
           background_preset?: string | null;
+          on_model_background_scene_id?: string | null;
           model_id?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -215,6 +217,7 @@ export type Database = {
         Update: {
           user_id?: string;
           background_preset?: string | null;
+          on_model_background_scene_id?: string | null;
           model_id?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -543,6 +546,8 @@ export type Database = {
           refresh_token: string;
           expires_at: string;
           buffer_account_id: string;
+          channels: Json;
+          channels_fetched_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -553,6 +558,8 @@ export type Database = {
           refresh_token: string;
           expires_at: string;
           buffer_account_id: string;
+          channels?: Json;
+          channels_fetched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -563,6 +570,8 @@ export type Database = {
           refresh_token?: string;
           expires_at?: string;
           buffer_account_id?: string;
+          channels?: Json;
+          channels_fetched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -842,6 +851,7 @@ export type Database = {
           error_code: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
           generation_note: string | null;
           background_preset: string | null;
+          background_scene_id: string | null;
           created_at: string;
           updated_at: string;
           completed_at: string | null;
@@ -866,6 +876,7 @@ export type Database = {
           error_code?: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
           generation_note?: string | null;
           background_preset?: string | null;
+          background_scene_id?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;
@@ -890,6 +901,7 @@ export type Database = {
           error_code?: Database["public"]["Enums"]["on_model_generation_error_code"] | null;
           generation_note?: string | null;
           background_preset?: string | null;
+          background_scene_id?: string | null;
           created_at?: string;
           updated_at?: string;
           completed_at?: string | null;

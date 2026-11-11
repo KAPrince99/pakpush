@@ -43,6 +43,7 @@ export function useOnModelStudioGenerate() {
   const generationNote = useOnModelStore((state) => state.generationNote);
   const changePrompt = useOnModelStore((state) => state.changePrompt);
   const backgroundPreset = useOnModelStore((state) => state.backgroundPreset);
+  const backgroundSceneId = useOnModelStore((state) => state.backgroundSceneId);
   const outputChoice = useOnModelStore((state) => state.outputChoice);
   const resultView = useOnModelStore((state) => state.resultView);
   const activeGenerationId = useOnModelStore(
@@ -159,6 +160,7 @@ export function useOnModelStudioGenerate() {
       outputChoice,
       generationNote: resolveStudioGenerationNote(changePrompt, generationNote),
       backgroundPreset,
+      backgroundSceneId,
     });
 
     if (!input) {

@@ -1,6 +1,7 @@
 import {
   getBrandBackgroundPreset,
   getBrandModelId,
+  getBrandOnModelBackgroundSceneId,
 } from "@/features/brand/brand-defaults-cache";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
@@ -13,6 +14,7 @@ import {
 /** Apply cached Brand defaults only when a studio session is still untouched. */
 export function seedBrandDefaultsIntoOpenStudios() {
   const background = getBrandBackgroundPreset();
+  const onModelSceneId = getBrandOnModelBackgroundSceneId();
   const modelId = getBrandModelId();
 
   const flatLay = useFlatLayStore.getState();
@@ -28,15 +30,24 @@ export function seedBrandDefaultsIntoOpenStudios() {
   }
 
   const onModel = useOnModelStore.getState();
-  if (
-    background &&
-    !onModel.backgroundChosen &&
-    onModel.backgroundPreset === DEFAULT_ON_MODEL_BACKGROUND_PRESET
-  ) {
-    useOnModelStore.setState({
-      backgroundPreset: background,
-      backgroundChosen: true,
-    });
+  if (!onModel.backgroundChosen) {
+    if (onModelSceneId && !onModel.backgroundSceneId) {
+      useOnModelStore.setState({
+        backgroundSceneId: onModelSceneId,
+        backgroundChosen: true,
+      });
+    } else if (
+      !onModelSceneId &&
+      background &&
+      !onModel.backgroundSceneId &&
+      onModel.backgroundPreset === DEFAULT_ON_MODEL_BACKGROUND_PRESET
+    ) {
+      useOnModelStore.setState({
+        backgroundPreset: background,
+        backgroundSceneId: null,
+        backgroundChosen: true,
+      });
+    }
   }
   if (modelId && !onModel.selectedModelId && !onModel.uploadedModel) {
     useOnModelStore.setState({ selectedModelId: modelId });

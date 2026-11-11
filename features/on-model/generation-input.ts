@@ -1,4 +1,5 @@
 import { IMAGE_REFERENCE_MODEL_IDS } from "@/features/image-reference/constants";
+import type { OnModelBackgroundSceneId } from "@/features/on-model/background-scenes";
 import { ON_MODEL_SESSION_TITLE } from "@/features/on-model/constants";
 import { hasAnyOnModelGarment } from "@/features/on-model/garment-ready";
 import type {
@@ -25,6 +26,7 @@ export function buildOnModelGenerationInput(input: {
   outputChoice: OnModelOutputChoice;
   generationNote: string;
   backgroundPreset: StudioBackgroundPreset;
+  backgroundSceneId?: OnModelBackgroundSceneId | null;
 }): CreateOnModelGenerationActionInput | null {
   if (!hasAnyOnModelGarment(input.top, input.bottom)) {
     return null;
@@ -44,7 +46,9 @@ export function buildOnModelGenerationInput(input: {
   const project = {
     projectName: input.projectName.trim() || ON_MODEL_SESSION_TITLE,
     outputChoice: input.outputChoice,
-    backgroundPreset: input.backgroundPreset,
+    ...(input.backgroundSceneId
+      ? { backgroundSceneId: input.backgroundSceneId }
+      : { backgroundPreset: input.backgroundPreset }),
     ...(note ? { generationNote: note } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
   };

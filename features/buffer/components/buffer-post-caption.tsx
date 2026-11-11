@@ -233,7 +233,7 @@ export function BufferPostCaption({
       <div
         ref={boxRef}
         className={cn(
-          "relative rounded-2xl border border-border bg-background px-4 py-3 shadow-none transition-[border-color,box-shadow] duration-200",
+          "relative rounded-none border border-border bg-background px-4 py-3 shadow-none transition-[border-color,box-shadow] duration-200",
           "hover:border-accent/45 hover:shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent)_10%,transparent),0_0_16px_color-mix(in_srgb,var(--accent)_12%,transparent)]",
           "focus-within:border-accent/55 focus-within:shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent)_12%,transparent),0_0_18px_color-mix(in_srgb,var(--accent)_14%,transparent)]",
           disabled && STUDIO_LOCKED_CONTROL_CLASS,

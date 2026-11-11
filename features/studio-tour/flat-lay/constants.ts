@@ -38,11 +38,13 @@ export const FLAT_LAY_TOUR_STEPS: Record<
     targetId: "flat-lay-editor-product",
     title: "Upload your product",
     body: "Add 1–4 product photos here, or try a sample photo to learn the flow. Upload at least one photo to continue.",
+    actionLabel: "Got it",
   },
   background: {
     targetId: "flat-lay-editor-background",
     title: "Choose a background",
     body: "Open Select Background and pick a studio backdrop for your flat lay.",
+    actionLabel: "Got it",
   },
   prompt: {
     targetId: "flat-lay-generation-note",

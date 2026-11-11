@@ -11,10 +11,15 @@ import {
   projectIdSchema,
   projectNameSchema,
 } from "@/schemas/projects/project.schema";
+import { ON_MODEL_BACKGROUND_SCENE_IDS } from "@/features/on-model/background-scenes";
 import {
   studioBackgroundPresetFieldSchema,
   studioGenerationNoteSchema,
 } from "@/schemas/studio/generation-options.schema";
+
+export const onModelBackgroundSceneIdFieldSchema = z
+  .enum(ON_MODEL_BACKGROUND_SCENE_IDS)
+  .optional();
 
 export const onModelGenerationIdSchema = z.string().uuid();
 
@@ -74,6 +79,7 @@ export const createOnModelGenerationActionInputSchema = z
     outputChoice: z.enum(["front", "front_and_back"]).default("front"),
     generationNote: studioGenerationNoteSchema,
     backgroundPreset: studioBackgroundPresetFieldSchema,
+    backgroundSceneId: onModelBackgroundSceneIdFieldSchema,
   })
   .superRefine((value, context) => {
     if (value.modelSource === "preset" && !value.modelRef) {

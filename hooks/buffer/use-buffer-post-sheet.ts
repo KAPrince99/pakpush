@@ -431,11 +431,13 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     }
   }, [form, selectedIds]);
 
-  const refetchChannels = channels.refetch;
+  const refreshChannelsQuery = channels.refresh;
   const refreshChannels = useCallback(() => {
     awaitingAddedChannels.current = true;
-    void refetchChannels();
-  }, [refetchChannels]);
+    void refreshChannelsQuery().catch(() => {
+      // Picker already surfaces channels.isError.
+    });
+  }, [refreshChannelsQuery]);
 
   const dismissAddedMessage = useCallback(() => {
     setAddedMessage(null);

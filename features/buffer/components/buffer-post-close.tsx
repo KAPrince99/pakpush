@@ -12,7 +12,7 @@ export const BufferPostClose = memo(function BufferPostClose({
       type="button"
       variant="secondary"
       size="sm"
-      className="size-8 shrink-0 px-0 border-border bg-hover text-foreground hover:bg-hover"
+      className="size-8 shrink-0 rounded-none border-border bg-hover px-0 text-foreground hover:bg-hover"
       aria-label="Close"
       onClick={onClose}
     >

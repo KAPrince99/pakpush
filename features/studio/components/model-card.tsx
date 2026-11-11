@@ -27,7 +27,7 @@ export function ModelCard({ model, compact = false }: ModelCardProps) {
         compact ? "rounded-lg" : "rounded-xl",
         isSelected
           ? "border-accent ring-2 ring-accent"
-          : "border-border hover:border-foreground/25",
+          : "border-border",
       )}
     >
       <div

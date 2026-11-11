@@ -40,21 +40,25 @@ export const ON_MODEL_TOUR_STEPS: Record<
     targetId: "on-model-editor-model",
     title: "Choose a model",
     body: "Open Choose model and pick a preset, or upload your own model photo.",
+    actionLabel: "Got it",
   },
   top: {
     targetId: "on-model-editor-top",
     title: "Add a top",
     body: "Add a top with one photo — try a preset or upload from your device.",
+    actionLabel: "Got it",
   },
   bottom: {
     targetId: "on-model-editor-bottom",
     title: "Add a bottom",
     body: "Add a bottom with one photo — try a preset or upload from your device.",
+    actionLabel: "Got it",
   },
   background: {
     targetId: "on-model-editor-background",
     title: "Choose a background",
     body: "Open Select Background and pick a studio backdrop for your look.",
+    actionLabel: "Got it",
   },
   prompt: {
     targetId: "on-model-generation-note",

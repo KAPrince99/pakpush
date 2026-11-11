@@ -14,7 +14,7 @@ export function BufferPostSubmit({ disabled, pending, label }: BufferPostSubmitP
       type="submit"
       disabled={disabled}
       aria-busy={pending}
-      className="shrink-0 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
+      className="shrink-0 gap-2 rounded-none bg-emerald-600 text-white hover:bg-emerald-700 hover:opacity-100"
     >
       {pending ? <BufferPendingSpinner /> : null}
       {label}

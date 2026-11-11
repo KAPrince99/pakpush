@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { Rocket } from "lucide-react";
-import { APP_ROUTES } from "@/features/auth/constants";
 import { USER_PLAN_LABELS } from "@/features/usage/constants";
+import { UpgradeCreditsModal } from "@/features/usage/components/upgrade-credits-modal";
 import { useUsageSummary } from "@/hooks/usage/use-usage-summary";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ export function HeaderPlanCredits({ className }: { className?: string }) {
   const summary = summaryQuery.data;
   const isPro = summary?.plan === "pro";
   const showUpgrade = Boolean(summary) && !isPro && !summaryQuery.isError;
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const label = !summary
     ? null
@@ -37,14 +38,20 @@ export function HeaderPlanCredits({ className }: { className?: string }) {
       </span>
 
       {showUpgrade ? (
-        <Link
-          href={APP_ROUTES.usage}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:opacity-90"
+        <button
+          type="button"
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:opacity-90"
+          onClick={() => setUpgradeOpen(true)}
         >
           <Rocket aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
           Upgrade
-        </Link>
+        </button>
       ) : null}
+
+      <UpgradeCreditsModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+      />
     </div>
   );
 }

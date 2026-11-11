@@ -162,6 +162,13 @@ async function bufferGraphql(accessToken: string, query: string, variables?: obj
 
   if (!response.ok) {
     logServerError({ status: response.status }, "buffer.graphql");
+    if (response.status === 429) {
+      throw new AppError(
+        "Buffer is rate limiting requests. Wait a moment and try again.",
+        "INTERNAL",
+        429,
+      );
+    }
     throw new BufferHttpError(response.status);
   }
 

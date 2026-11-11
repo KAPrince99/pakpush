@@ -11,7 +11,7 @@ export type AppHeaderVariant = "search" | "studio";
 
 function ShellToolTabsFallback() {
   return (
-    <div className="mx-auto h-10 min-w-0 w-full max-w-2xl flex-1 border border-foreground/25 bg-surface" />
+    <div className="mx-auto h-10 min-w-0 w-full max-w-2xl flex-1 border border-border bg-surface" />
   );
 }
 
@@ -21,7 +21,7 @@ export function AppHeader({
   variant?: AppHeaderVariant;
 }) {
   return (
-    <header className="shrink-0 border border-border bg-background">
+    <header className="shrink-0 border border-border bg-chrome">
       <div className="flex w-full items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 sm:py-3.5 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-7 lg:px-0">
         <div className="flex w-36 shrink-0 items-center sm:w-44 lg:w-auto lg:px-7">
           <Link

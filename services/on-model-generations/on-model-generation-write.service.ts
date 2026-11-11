@@ -108,6 +108,7 @@ export async function createOnModelGeneration(
   options?: {
     generationNote?: string | null;
     backgroundPreset?: string | null;
+    backgroundSceneId?: string | null;
   },
 ): Promise<OnModelGeneration> {
   if (projectId) {
@@ -132,7 +133,10 @@ export async function createOnModelGeneration(
     stage: "preparing",
     output_choice: outputChoice,
     generation_note: options?.generationNote ?? null,
-    background_preset: options?.backgroundPreset ?? null,
+    background_preset: options?.backgroundSceneId
+      ? null
+      : (options?.backgroundPreset ?? null),
+    background_scene_id: options?.backgroundSceneId ?? null,
   };
 
   const { data, error } = await supabase

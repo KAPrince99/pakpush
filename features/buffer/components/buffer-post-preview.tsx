@@ -218,7 +218,7 @@ export const BufferPostPreview = memo(function BufferPostPreview({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="gap-1.5 bg-hover hover:bg-border"
+                className="gap-1.5 rounded-none bg-hover hover:bg-border"
                 onClick={onAddImage}
               >
                 <Plus className="h-4 w-4" />
@@ -232,7 +232,7 @@ export const BufferPostPreview = memo(function BufferPostPreview({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="gap-1.5 bg-hover hover:bg-border"
+                className="gap-1.5 rounded-none bg-hover hover:bg-border"
                 onClick={() => onRemoveImage(safeIndex)}
               >
                 <Trash2 className="h-4 w-4" />

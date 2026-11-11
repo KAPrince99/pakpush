@@ -39,7 +39,7 @@ export function LibraryDetailFrame({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div
         className={cn(
-          "relative w-full overflow-hidden rounded-2xl border border-border bg-hover",
+          "relative w-full overflow-hidden rounded-2xl bg-surface",
           aspectClassName,
         )}
       >

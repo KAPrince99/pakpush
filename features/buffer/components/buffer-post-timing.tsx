@@ -64,7 +64,7 @@ export function BufferPostTiming({
       <div
         role="tablist"
         aria-label="When to post"
-        className="inline-flex rounded-lg border border-border bg-hover p-0.5"
+        className="inline-flex rounded-none border border-border bg-hover p-0.5"
       >
         {OPTIONS.map((option) => {
           const selected = mode === option.value;
@@ -77,7 +77,7 @@ export function BufferPostTiming({
               aria-selected={selected}
               disabled={disabled}
               className={cn(
-                "h-8 rounded-md px-3 text-xs font-medium transition-colors sm:px-4 sm:text-sm",
+                "h-8 rounded-none px-3 text-xs font-medium transition-colors sm:px-4 sm:text-sm",
                 selected
                   ? "bg-accent text-white shadow-sm"
                   : "bg-transparent text-muted hover:text-foreground",

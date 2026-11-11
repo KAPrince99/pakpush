@@ -38,6 +38,7 @@ describe("BrandView", () => {
     mutateAsync.mockReset();
     mutateAsync.mockResolvedValue({
       backgroundPreset: "ivory",
+      onModelBackgroundSceneId: null,
       modelId: "amani",
       updatedAt: "2026-06-01T12:00:00.000Z",
     });
@@ -45,6 +46,7 @@ describe("BrandView", () => {
     useBrandSettingsMock.mockReturnValue({
       data: {
         backgroundPreset: null,
+        onModelBackgroundSceneId: null,
         modelId: null,
         updatedAt: null,
       },
@@ -73,10 +75,11 @@ describe("BrandView", () => {
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
         backgroundPreset: "ivory",
+        onModelBackgroundSceneId: null,
         modelId: "amani",
       });
     });
-    expect(screen.getByText("Brand defaults saved.")).toBeInTheDocument();
+    expect(screen.getByText("Saved")).toBeInTheDocument();
   });
 
   it("shows a spinner beside Saving while save is pending", () => {
@@ -99,6 +102,7 @@ describe("BrandView", () => {
     useBrandSettingsMock.mockReturnValue({
       data: {
         backgroundPreset: "terracotta",
+        onModelBackgroundSceneId: "yellow-lamp",
         modelId: "diego",
         updatedAt: "2026-06-01T12:00:00.000Z",
       },
@@ -111,12 +115,14 @@ describe("BrandView", () => {
     renderWithQuery(<BrandView />);
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear scene" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear model" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
         backgroundPreset: null,
+        onModelBackgroundSceneId: null,
         modelId: null,
       });
     });

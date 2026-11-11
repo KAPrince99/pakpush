@@ -230,7 +230,7 @@ async function parsedPublish(userId: string, input: unknown) {
     );
   }
 
-  const connected = await listBufferChannels(userId);
+  const connected = await listBufferChannels(userId, { force: true });
 
   if (missingPublishChannel(parsed.data.channelIds, connected.map((channel) => channel.id))) {
     throw new AppError("Choose a connected channel.", "VALIDATION", 400);
@@ -416,7 +416,7 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
     } satisfies SavedBufferPublish;
   }
 
-  const connected = await listBufferChannels(userId);
+  const connected = await listBufferChannels(userId, { force: true });
   const services = new Map(connected.map((channel) => [channel.id, channel.service]));
 
   const sent = await withFreshBufferToken(userId, async (accessToken) => {
@@ -563,7 +563,7 @@ export async function publishPreparedBufferPosts(
 
   let connectedIds: Set<string> | null = null;
   try {
-    const connected = await listBufferChannels(userId);
+    const connected = await listBufferChannels(userId, { force: true });
     connectedIds = new Set(connected.map((channel) => channel.id));
   } catch (error) {
     // Don't abort the action as a single generic failure — surface it per channel.

@@ -1,11 +1,17 @@
 import "server-only";
 
 export {
+  clearBufferChannelsCache,
   completeBufferConnection,
   hasBufferConnection,
+  readBufferChannelsCache,
   saveBufferConnection,
+  writeBufferChannelsCache,
 } from "@/services/buffer/buffer-connection.service";
-export { listBufferChannels } from "@/services/buffer/buffer-post.service";
+export {
+  listBufferChannels,
+  type ListBufferChannelsOptions,
+} from "@/services/buffer/buffer-post.service";
 export {
   cancelScheduledBufferPublish,
   listSucceededBufferPublishes,

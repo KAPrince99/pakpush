@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeaderPlanCredits } from "@/features/usage/components/header-plan-credits";
@@ -49,7 +49,7 @@ describe("HeaderPlanCredits", () => {
     } as unknown as ReturnType<typeof useUsageSummary>);
   });
 
-  it("shows free plan credits as plain text and upgrade as a link", () => {
+  it("shows free plan credits and opens the upgrade modal", () => {
     renderWithQuery(<HeaderPlanCredits />);
 
     expect(screen.getByLabelText(/Usage, 14 Credits/i)).toHaveTextContent(
@@ -58,10 +58,17 @@ describe("HeaderPlanCredits", () => {
     expect(
       screen.queryByRole("link", { name: /Usage, 14 Credits/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Upgrade" })).toHaveAttribute(
-      "href",
-      "/usage",
-    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Upgrade" }));
+    expect(
+      screen.getByRole("dialog", { name: "Need more credits?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "princeamanorkabutey@gmail.com",
+      }),
+    ).toHaveAttribute("href", "mailto:princeamanorkabutey@gmail.com");
+    expect(screen.getByText(/Contact us/i)).toBeInTheDocument();
   });
 
   it("shows unlimited for pro without upgrade", () => {

@@ -23,7 +23,7 @@ export function LandingResults() {
         {LANDING_ASSETS.results.map((item) => (
           <div
             key={item.src}
-            className="relative aspect-square overflow-hidden bg-[#f1f1f0] dark:bg-[#1a1d1f]"
+            className="relative aspect-square overflow-hidden bg-background dark:bg-[#1a1d1f]"
           >
             <Image
               src={item.src}

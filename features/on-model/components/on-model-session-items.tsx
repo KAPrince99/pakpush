@@ -3,6 +3,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { getActiveModel } from "@/features/models/get-active-model";
+import { getOnModelBackgroundScene } from "@/features/on-model/background-scenes";
 import { openOnModelGarmentPicker } from "@/features/on-model/open-garment-picker";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
 import { getStudioBackgroundPresetMeta } from "@/features/studio-shell/generation-options";
@@ -22,6 +23,7 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
   const top = useOnModelStore((state) => state.top);
   const bottom = useOnModelStore((state) => state.bottom);
   const backgroundPreset = useOnModelStore((state) => state.backgroundPreset);
+  const backgroundSceneId = useOnModelStore((state) => state.backgroundSceneId);
   const clearBackgroundPreset = useOnModelStore(
     (state) => state.clearBackgroundPreset,
   );
@@ -38,7 +40,12 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
   );
   const { hasGeneratedResult, isGenerating } = useOnModelStudioGenerate();
   const showEdit = hasGeneratedResult;
+  const backgroundScene = getOnModelBackgroundScene(backgroundSceneId);
   const backgroundMeta = getStudioBackgroundPresetMeta(backgroundPreset);
+  const backgroundName = backgroundScene?.label ?? backgroundMeta.label;
+  const backgroundDetail = backgroundScene
+    ? "Real-life scene"
+    : "Studio backdrop";
   const photosChoice =
     outputChoice === "front_and_back" ? "Front and back" : "Front";
   const editModel = useCallback(() => {
@@ -207,15 +214,22 @@ export const OnModelSessionItems = memo(function OnModelSessionItems() {
       </div>
       <StudioSelectionCard
         label="Background"
-        name={backgroundMeta.label}
-        detail="Studio backdrop"
+        name={backgroundName}
+        detail={backgroundDetail}
         action={showEdit ? "edit" : "clear"}
         image={
-          <span
-            aria-hidden="true"
-            className={cn("absolute inset-0 border border-border")}
-            style={{ backgroundColor: backgroundMeta.swatch }}
-          />
+          backgroundScene ? (
+            <StudioSessionThumb
+              src={backgroundScene.imageSrc}
+              alt={backgroundScene.label}
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className={cn("absolute inset-0 border border-border")}
+              style={{ backgroundColor: backgroundMeta.swatch }}
+            />
+          )
         }
         onEdit={openBackgroundSheet}
         onClear={clearBackground}

@@ -16,7 +16,17 @@ import { useAdvanceTourToPost } from "@/features/studio-tour/use-advance-tour-to
 import { useStudioTourController } from "@/features/studio-tour/use-studio-tour-controller";
 import { useImageReferenceStudioGenerate } from "@/hooks/image-reference-generations/use-image-reference-studio-generate";
 
-function nextSpotlightStep(input: {
+const IMAGE_REFERENCE_SPOTLIGHT_ORDER = [
+  "reference",
+  "model",
+  "top",
+  "bottom",
+  "prompt",
+  "preview",
+  "generate",
+] as const satisfies readonly ImageReferenceTourSpotlightStep[];
+
+function firstIncompleteSpotlightStep(input: {
   hasReference: boolean;
   hasTop: boolean;
   hasBottom: boolean;
@@ -39,6 +49,19 @@ function nextSpotlightStep(input: {
   }
 
   return "prompt";
+}
+
+function nextOrderedSpotlightStep(
+  step: ImageReferenceTourSpotlightStep,
+): ImageReferenceTourSpotlightStep | null {
+  const index = IMAGE_REFERENCE_SPOTLIGHT_ORDER.indexOf(
+    step as (typeof IMAGE_REFERENCE_SPOTLIGHT_ORDER)[number],
+  );
+  if (index < 0 || index >= IMAGE_REFERENCE_SPOTLIGHT_ORDER.length - 1) {
+    return null;
+  }
+
+  return IMAGE_REFERENCE_SPOTLIGHT_ORDER[index + 1] ?? null;
 }
 
 export function useImageReferenceTour() {
@@ -83,44 +106,23 @@ export function useImageReferenceTour() {
     }
 
     if (step === "model" && hasModel) {
-      setStep(
-        nextSpotlightStep({
-          hasReference,
-          hasTop,
-          hasBottom,
-          modelStepDone: true,
-        }),
-      );
+      setStep("top");
       return;
     }
 
     if (step === "top" && hasTop) {
-      setStep(
-        nextSpotlightStep({
-          hasReference,
-          hasTop,
-          hasBottom,
-          modelStepDone: true,
-        }),
-      );
+      setStep("bottom");
       return;
     }
 
     if (step === "bottom" && hasBottom) {
       setStep("prompt");
     }
-  }, [
-    hasBottom,
-    hasModel,
-    hasReference,
-    hasTop,
-    setStep,
-    step,
-  ]);
+  }, [hasBottom, hasModel, hasReference, hasTop, setStep, step]);
 
   const startSpotlight = useCallback(() => {
     setStep(
-      nextSpotlightStep({
+      firstIncompleteSpotlightStep({
         hasReference,
         hasTop,
         hasBottom,
@@ -133,28 +135,26 @@ export function useImageReferenceTour() {
     completeTour();
   }, [completeTour]);
 
-  const finishModel = useCallback(() => {
-    setStep(
-      nextSpotlightStep({
-        hasReference,
-        hasTop,
-        hasBottom,
-        modelStepDone: true,
-      }),
-    );
-  }, [hasBottom, hasReference, hasTop, setStep]);
+  const advanceSpotlight = useCallback(() => {
+    if (
+      step === "idle" ||
+      step === "welcome" ||
+      step === "done" ||
+      step === "completed"
+    ) {
+      return;
+    }
 
-  const finishPrompt = useCallback(() => {
-    setStep("preview");
-  }, [setStep]);
+    if (step === "generate") {
+      setGenerateDismissed(true);
+      return;
+    }
 
-  const finishPreview = useCallback(() => {
-    setStep("generate");
-  }, [setStep]);
-
-  const finishGenerate = useCallback(() => {
-    setGenerateDismissed(true);
-  }, []);
+    const next = nextOrderedSpotlightStep(step);
+    if (next) {
+      setStep(next);
+    }
+  }, [setStep, step]);
 
   const finishPost = useCallback(() => {
     completeTour();
@@ -189,22 +189,18 @@ export function useImageReferenceTour() {
     (step === "generate" && generateDismissed) ||
     suppressSpotlight;
 
-  const spotlightAction =
-    step === "model"
-      ? finishModel
-      : step === "prompt"
-        ? finishPrompt
-        : step === "preview"
-          ? finishPreview
-          : step === "generate"
-            ? finishGenerate
-            : undefined;
-
   return {
     phase,
     spotlight,
     spotlightHidden,
-    spotlightAction,
+    spotlightAction:
+      step === "idle" ||
+      step === "welcome" ||
+      step === "done" ||
+      step === "completed" ||
+      step === "post"
+        ? undefined
+        : advanceSpotlight,
     spotlightExitAction: step === "post" ? finishPost : undefined,
     startSpotlight,
     skipTour,

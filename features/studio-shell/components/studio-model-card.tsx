@@ -28,7 +28,7 @@ export const StudioModelCard = memo(function StudioModelCard({
         "group cursor-pointer overflow-hidden rounded-lg border bg-surface text-left transition-all",
         isSelected
           ? "border-accent ring-2 ring-accent"
-          : "border-border hover:border-foreground/25",
+          : "border-border",
       )}
     >
       <div

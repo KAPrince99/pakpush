@@ -31,6 +31,38 @@ describe("useFlatLayTour", () => {
     vi.restoreAllMocks();
   });
 
+  it("advances with Got it without requiring uploads", () => {
+    const { result } = renderHook(() => useFlatLayTour());
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      result.current.startSpotlight();
+    });
+    expect(result.current.spotlight?.targetId).toBe("flat-lay-editor-product");
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "flat-lay-editor-background",
+    );
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe("flat-lay-generation-note");
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe("flat-lay-session-items");
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe("flat-lay-editor-generate");
+  });
+
   it("advances Upload → Background → Prompt → Preview → Generate → Post", () => {
     const { result, rerender } = renderHook(() => useFlatLayTour());
 

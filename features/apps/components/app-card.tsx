@@ -31,7 +31,7 @@ export function AppCard({ card }: { card: AppShowcaseCard }) {
   return (
     <Link
       href={card.href}
-      className="group block h-full transition-colors hover:[&>div]:border-foreground/25"
+      className="group block h-full transition-colors"
     >
       {content}
     </Link>

@@ -68,6 +68,38 @@ describe("useOnModelTour", () => {
     expect(result.current.spotlight?.targetId).toBe("on-model-editor-generate");
   });
 
+  it("advances with Got it without requiring uploads", () => {
+    const { result } = renderHook(() => useOnModelTour());
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      result.current.startSpotlight();
+    });
+    expect(result.current.spotlight?.targetId).toBe("on-model-editor-model");
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe("on-model-editor-top");
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe("on-model-editor-bottom");
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe(
+      "on-model-editor-background",
+    );
+
+    act(() => {
+      result.current.spotlightAction?.();
+    });
+    expect(result.current.spotlight?.targetId).toBe("on-model-generation-note");
+  });
+
   it("hides the spotlight while a garment upload sheet is open", () => {
     const { result } = renderHook(() => useOnModelTour());
 

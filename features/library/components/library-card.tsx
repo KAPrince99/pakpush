@@ -85,7 +85,7 @@ export function LibraryCard({
         "group relative overflow-hidden rounded-xl border bg-surface text-left transition-all ",
         selected
           ? "border-accent ring-2 ring-accent"
-          : "border-border hover:border-foreground/25 hover:shadow-md",
+          : "border-border hover:shadow-md",
         className,
       )}
     >

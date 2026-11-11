@@ -95,7 +95,9 @@ export function MediaPostsView() {
 
   function refreshAccounts() {
     void connection.refetch();
-    void channelsQuery.refetch();
+    void channelsQuery.refresh().catch(() => {
+      // Empty / error states already surface channelsQuery.isError.
+    });
   }
 
   function toggleSelect(post: SucceededBufferPublish) {

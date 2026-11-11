@@ -120,6 +120,7 @@ export async function createOnModelGenerationForUser(
           ? parsed.generationNote.trim()
           : null,
         backgroundPreset: parsed.backgroundPreset ?? null,
+        backgroundSceneId: parsed.backgroundSceneId ?? null,
       },
     );
   } catch (error) {

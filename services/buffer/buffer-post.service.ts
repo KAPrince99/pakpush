@@ -9,8 +9,10 @@ import {
 import { AppError } from "@/lib/errors";
 import { type BufferChannel } from "@/schemas/buffer/buffer.schema";
 import {
+  readBufferChannelsCache,
   readBufferConnectionTokens,
   replaceBufferConnectionTokens,
+  writeBufferChannelsCache,
 } from "@/services/buffer/buffer-connection.service";
 
 const REFRESH_WINDOW_MS = 60_000;
@@ -50,6 +52,14 @@ export async function withFreshBufferToken<T>(
   try {
     return await request(accessToken);
   } catch (error) {
+    if (error instanceof BufferHttpError && error.status === 429) {
+      throw new AppError(
+        "Buffer is rate limiting requests. Wait a moment and try again.",
+        "INTERNAL",
+        429,
+      );
+    }
+
     if (!(error instanceof BufferHttpError) || error.status !== 401) {
       throw error;
     }
@@ -74,17 +84,24 @@ export async function withFreshBufferToken<T>(
   }
 }
 
-export async function listBufferChannels(userId: string): Promise<BufferChannel[]> {
-  return withFreshBufferToken(userId, async (accessToken) => {
+export type ListBufferChannelsOptions = {
+  /** When true, always hit Buffer and rewrite the DB cache. */
+  force?: boolean;
+};
+
+async function fetchBufferChannelsLive(
+  userId: string,
+): Promise<BufferChannel[]> {
+  const channels = await withFreshBufferToken(userId, async (accessToken) => {
     const organizations = await listBufferOrganizations(accessToken);
     const groups = await Promise.all(
       organizations.map(async (organization) => {
-        const channels = await listBufferChannelsForOrganization(
+        const orgChannels = await listBufferChannelsForOrganization(
           accessToken,
           organization.id,
         );
 
-        return channels.map((channel) => ({
+        return orgChannels.map((channel) => ({
           ...channel,
           organizationName: organization.name,
         }));
@@ -93,4 +110,21 @@ export async function listBufferChannels(userId: string): Promise<BufferChannel[
 
     return groups.flat();
   });
+
+  await writeBufferChannelsCache(userId, channels);
+  return channels;
+}
+
+export async function listBufferChannels(
+  userId: string,
+  options: ListBufferChannelsOptions = {},
+): Promise<BufferChannel[]> {
+  if (!options.force) {
+    const cached = await readBufferChannelsCache(userId);
+    if (cached) {
+      return cached.channels;
+    }
+  }
+
+  return fetchBufferChannelsLive(userId);
 }

@@ -16,7 +16,15 @@ const flatLayTourStorage = createTourStorage({
   key: FLAT_LAY_TOUR_STORAGE_KEY,
 });
 
-function nextSpotlightStep(
+const FLAT_LAY_SPOTLIGHT_ORDER = [
+  "upload",
+  "background",
+  "prompt",
+  "preview",
+  "generate",
+] as const satisfies readonly FlatLayTourSpotlightStep[];
+
+function firstIncompleteSpotlightStep(
   photoCount: number,
   backgroundChosen: boolean,
 ): FlatLayTourSpotlightStep {
@@ -29,6 +37,19 @@ function nextSpotlightStep(
   }
 
   return "prompt";
+}
+
+function nextOrderedSpotlightStep(
+  step: FlatLayTourSpotlightStep,
+): FlatLayTourSpotlightStep | null {
+  const index = FLAT_LAY_SPOTLIGHT_ORDER.indexOf(
+    step as (typeof FLAT_LAY_SPOTLIGHT_ORDER)[number],
+  );
+  if (index < 0 || index >= FLAT_LAY_SPOTLIGHT_ORDER.length - 1) {
+    return null;
+  }
+
+  return FLAT_LAY_SPOTLIGHT_ORDER[index + 1] ?? null;
 }
 
 export function useFlatLayTour() {
@@ -60,7 +81,7 @@ export function useFlatLayTour() {
 
   useEffect(() => {
     if (step === "upload" && photoCount >= 1) {
-      setStep(nextSpotlightStep(photoCount, backgroundChosen));
+      setStep("background");
       return;
     }
 
@@ -70,24 +91,28 @@ export function useFlatLayTour() {
   }, [backgroundChosen, photoCount, setStep, step]);
 
   const startSpotlight = useCallback(() => {
-    setStep(nextSpotlightStep(photoCount, backgroundChosen));
+    setStep(firstIncompleteSpotlightStep(photoCount, backgroundChosen));
   }, [backgroundChosen, photoCount, setStep]);
 
   const skipTour = useCallback(() => {
     completeTour();
   }, [completeTour]);
 
-  const finishPrompt = useCallback(() => {
-    setStep("preview");
-  }, [setStep]);
+  const advanceSpotlight = useCallback(() => {
+    if (step === "idle" || step === "welcome" || step === "done" || step === "completed") {
+      return;
+    }
 
-  const finishPreview = useCallback(() => {
-    setStep("generate");
-  }, [setStep]);
+    if (step === "generate") {
+      setGenerateDismissed(true);
+      return;
+    }
 
-  const finishGenerate = useCallback(() => {
-    setGenerateDismissed(true);
-  }, []);
+    const next = nextOrderedSpotlightStep(step);
+    if (next) {
+      setStep(next);
+    }
+  }, [setStep, step]);
 
   const finishPost = useCallback(() => {
     completeTour();
@@ -114,15 +139,6 @@ export function useFlatLayTour() {
       ? null
       : FLAT_LAY_TOUR_STEPS[step];
 
-  const spotlightAction =
-    step === "prompt"
-      ? finishPrompt
-      : step === "preview"
-        ? finishPreview
-        : step === "generate"
-          ? finishGenerate
-          : undefined;
-
   return {
     phase,
     spotlight,
@@ -130,7 +146,14 @@ export function useFlatLayTour() {
       (step === "background" && backgroundSheetOpen) ||
       (step === "generate" && generateDismissed) ||
       suppressSpotlight,
-    spotlightAction,
+    spotlightAction:
+      step === "idle" ||
+      step === "welcome" ||
+      step === "done" ||
+      step === "completed" ||
+      step === "post"
+        ? undefined
+        : advanceSpotlight,
     spotlightExitAction: step === "post" ? finishPost : undefined,
     startSpotlight,
     skipTour,

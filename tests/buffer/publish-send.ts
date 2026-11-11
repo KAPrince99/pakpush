@@ -280,6 +280,9 @@ describe("Buffer publish send", () => {
       left.channelId.localeCompare(right.channelId),
     );
 
+    expect(publishTables.listBufferChannels).toHaveBeenCalledWith("user-1", {
+      force: true,
+    });
     expect(publishTables.createBufferPost).toHaveBeenCalledTimes(2);
     expect(
       publishTables.createBufferPost.mock.calls

@@ -12,11 +12,11 @@ export function LibraryDetailSkeleton({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]" aria-busy="true">
       <div
         className={cn(
-          "relative w-full overflow-hidden rounded-2xl border border-border bg-hover",
+          "relative w-full overflow-hidden rounded-2xl bg-surface",
           aspectClassName,
         )}
       >
-        <div className="absolute inset-0 animate-pulse bg-hover" />
+        <div className="absolute inset-0 animate-pulse bg-surface" />
       </div>
       <aside className="flex flex-col gap-6">
         <div className="space-y-2">

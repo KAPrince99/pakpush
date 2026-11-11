@@ -8,7 +8,9 @@ import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import {
   bufferAuthorizationCodeSchema,
+  bufferChannelSchema,
   saveBufferConnectionInputSchema,
+  type BufferChannel,
   type BufferTokenResponse,
   type SaveBufferConnectionInput,
 } from "@/schemas/buffer/buffer.schema";
@@ -20,6 +22,8 @@ import type {
 const BUFFER_CONNECTION_COLUMNS =
   "id, user_id, buffer_account_id, expires_at, created_at, updated_at";
 
+const BUFFER_CHANNELS_CACHE_COLUMNS = "channels, channels_fetched_at";
+
 function toBufferConnection(row: {
   id: string;
   user_id: string;
@@ -29,6 +33,16 @@ function toBufferConnection(row: {
   updated_at: string;
 }): BufferConnection {
   return row;
+}
+
+export type BufferChannelsCache = {
+  channels: BufferChannel[];
+  fetchedAt: string;
+};
+
+function parseCachedChannels(value: unknown): BufferChannel[] | null {
+  const parsed = bufferChannelSchema.array().safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 const BUFFER_TOKEN_COLUMNS = "access_token, refresh_token, expires_at";
@@ -94,6 +108,74 @@ export async function hasBufferConnection(userId: string): Promise<boolean> {
   return data !== null;
 }
 
+export async function readBufferChannelsCache(
+  userId: string,
+): Promise<BufferChannelsCache | null> {
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("buffer_connections")
+    .select(BUFFER_CHANNELS_CACHE_COLUMNS)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    logServerError(error, "bufferConnection.channelsCache");
+    throw new AppError("Unable to load Buffer channels.", "INTERNAL", 500);
+  }
+
+  if (!data?.channels_fetched_at) {
+    return null;
+  }
+
+  const channels = parseCachedChannels(data.channels);
+  if (!channels) {
+    return null;
+  }
+
+  return {
+    channels,
+    fetchedAt: data.channels_fetched_at,
+  };
+}
+
+export async function writeBufferChannelsCache(
+  userId: string,
+  channels: BufferChannel[],
+) {
+  const supabase = createAdminSupabaseClient();
+  const fetchedAt = new Date().toISOString();
+  const { error } = await supabase
+    .from("buffer_connections")
+    .update({
+      channels,
+      channels_fetched_at: fetchedAt,
+      updated_at: fetchedAt,
+    })
+    .eq("user_id", userId);
+
+  if (error) {
+    logServerError(error, "bufferConnection.writeChannelsCache");
+    throw new AppError("Unable to save Buffer channels.", "INTERNAL", 500);
+  }
+}
+
+export async function clearBufferChannelsCache(userId: string) {
+  const supabase = createAdminSupabaseClient();
+  const { error } = await supabase
+    .from("buffer_connections")
+    .update({
+      channels: [],
+      channels_fetched_at: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("user_id", userId);
+
+  if (error) {
+    logServerError(error, "bufferConnection.clearChannelsCache");
+    throw new AppError("Unable to clear Buffer channels.", "INTERNAL", 500);
+  }
+}
+
 export async function saveBufferConnection(
   userId: string,
   input: SaveBufferConnectionInput,
@@ -106,6 +188,9 @@ export async function saveBufferConnection(
     refresh_token: parsed.refreshToken,
     expires_at: parsed.expiresAt,
     buffer_account_id: parsed.bufferAccountId,
+    // New/changed Buffer account — drop any previous channel snapshot.
+    channels: [],
+    channels_fetched_at: null,
     updated_at: new Date().toISOString(),
   };
 

@@ -61,7 +61,7 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
               variant="secondary"
               size="sm"
               disabled={busy}
-              className="border-border bg-hover text-foreground hover:bg-hover"
+              className="rounded-none border-border bg-hover text-foreground hover:bg-hover"
               onClick={sheet.openDrafts}
             >
               Drafts
@@ -129,7 +129,7 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
             variant="secondary"
             disabled={busy || !sheet.canSaveDraft}
             aria-busy={sheet.draftSaving}
-            className="border-border bg-hover text-foreground hover:bg-hover"
+            className="rounded-none border-border bg-hover text-foreground hover:bg-hover"
             onClick={() => {
               void sheet.saveDraft();
             }}

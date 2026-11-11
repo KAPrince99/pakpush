@@ -27,7 +27,7 @@ export function ReferenceModelCard({ model }: ReferenceModelCardProps) {
         "group cursor-pointer overflow-hidden rounded-lg border bg-surface text-left transition-all ",
         isSelected
           ? "border-accent ring-2 ring-accent"
-          : "border-border hover:border-foreground/25",
+          : "border-border",
       )}
     >
       <div className="relative h-28 bg-hover sm:h-32 md:h-36 lg:h-40">
