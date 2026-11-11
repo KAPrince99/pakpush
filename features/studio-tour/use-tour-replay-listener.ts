@@ -11,6 +11,10 @@ export function useTourReplayListener(
 ) {
   const token = useTourReplayStore((state) => state.tokens[studioKey] ?? 0);
   const seenTokenRef = useRef(0);
+  const resetRef = useRef(resetForReplay);
+  const startRef = useRef(startTourNow);
+  resetRef.current = resetForReplay;
+  startRef.current = startTourNow;
 
   useEffect(() => {
     if (token === 0 || token === seenTokenRef.current) {
@@ -21,14 +25,16 @@ export function useTourReplayListener(
     let cancelled = false;
 
     void (async () => {
-      await resetForReplay();
+      await resetRef.current();
+      // Only abort if the component unmounts — not when mutation callbacks
+      // change identity after the reset writes query cache.
       if (!cancelled) {
-        startTourNow();
+        startRef.current();
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [resetForReplay, startTourNow, token]);
+  }, [token]);
 }
