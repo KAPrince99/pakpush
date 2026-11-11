@@ -27,7 +27,7 @@ describe("on-model editor", () => {
     resetMockUsageSummary();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:on-model");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    vi.spyOn(onModelTourStorage, "isCompleted").mockReturnValue(true);
+    vi.spyOn(onModelTourStorage, "isDismissed").mockReturnValue(true);
   });
 
   afterEach(() => {

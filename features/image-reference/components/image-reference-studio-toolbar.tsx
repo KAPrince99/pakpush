@@ -20,6 +20,7 @@ export const ImageReferenceStudioToolbar = memo(
         resultUrl={resultUrl}
         downloadFilename={IMAGE_REFERENCE_DOWNLOAD_FILENAME}
         heading={<ImageReferenceProjectHeading />}
+        tourStudioKey="image_reference"
       />
     );
   },

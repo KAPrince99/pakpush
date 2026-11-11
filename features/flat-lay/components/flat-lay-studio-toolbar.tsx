@@ -20,6 +20,7 @@ export const FlatLayStudioToolbar = memo(function FlatLayStudioToolbar() {
       postImageUrls={resultUrls.length > 1 ? resultUrls : undefined}
       downloadFilename={FLAT_LAY_DOWNLOAD_FILENAME}
       heading={<FlatLayProjectHeading />}
+      tourStudioKey="flat_lay"
     />
   );
 });

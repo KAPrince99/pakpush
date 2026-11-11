@@ -1,8 +1,9 @@
 import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnModelWorkspace } from "@/features/on-model/components/on-model-workspace";
 import { useOnModelStore } from "@/features/on-model/store/on-model-store";
+import { onModelTourStorage } from "@/features/studio-tour/on-model/storage";
 import {
   createUploadedGarment,
   createUploadedPhoto,
@@ -11,16 +12,24 @@ import {
   resetMockOnModelStudioGenerate,
   setMockOnModelStudioGenerate,
 } from "@/tests/onModel/helpers/generateHook";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () =>
+    createMockTourPersistence({ dismissed: true }),
+}));
 
 describe("on-model studio shell", () => {
   beforeEach(() => {
     useOnModelStore.getState().resetSession();
     resetMockOnModelStudioGenerate();
     resetMockUsageSummary();
+    vi.spyOn(onModelTourStorage, "isDismissed").mockReturnValue(true);
   });
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it("shows one result canvas and hides the studio tabs", () => {
@@ -118,6 +127,7 @@ describe("on-model studio shell", () => {
       hasGeneratedResult: true,
     });
     useOnModelStore.setState({
+      outputChoice: "front_and_back",
       resultView: "front",
       activeGenerationId: "gen-1",
     });

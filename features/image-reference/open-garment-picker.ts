@@ -5,7 +5,7 @@ import { imageReferenceTourStorage } from "@/features/studio-tour/image-referenc
 export function openImageReferenceGarmentPicker(kind: GarmentKind) {
   const store = useImageReferenceStore.getState();
 
-  if (!imageReferenceTourStorage.isCompleted()) {
+  if (!imageReferenceTourStorage.isDismissed()) {
     store.openGarmentUploadSheet(kind);
     return;
   }

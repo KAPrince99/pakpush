@@ -8,29 +8,20 @@ describe("createTourStorage", () => {
     window.localStorage.removeItem(KEY);
   });
 
-  it("persists completion when forceShow is false", () => {
-    const storage = createTourStorage({ key: KEY, forceShow: false });
+  it("persists dismissal", () => {
+    const storage = createTourStorage({ key: KEY });
 
-    expect(storage.isCompleted()).toBe(false);
+    expect(storage.isDismissed()).toBe(false);
 
-    storage.markCompleted();
+    storage.dismiss("skipped");
 
     expect(window.localStorage.getItem(KEY)).toBe("1");
-    expect(storage.isCompleted()).toBe(true);
+    expect(storage.isDismissed()).toBe(true);
   });
 
-  it("never reports completed and never writes when forceShow is true", () => {
-    const storage = createTourStorage({ key: KEY, forceShow: true });
+  it("treats missing localStorage value as not dismissed", () => {
+    const storage = createTourStorage({ key: KEY });
 
-    storage.markCompleted();
-
-    expect(window.localStorage.getItem(KEY)).toBeNull();
-    expect(storage.isCompleted()).toBe(false);
-  });
-
-  it("treats missing localStorage value as incomplete", () => {
-    const storage = createTourStorage({ key: KEY, forceShow: false });
-
-    expect(storage.isCompleted()).toBe(false);
+    expect(storage.isDismissed()).toBe(false);
   });
 });

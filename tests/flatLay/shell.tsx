@@ -1,6 +1,6 @@
 import { resetMockUsageSummary } from "@/tests/usage/helpers/mock-usage-summary";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FlatLayWorkspace } from "@/features/flat-lay/components/flat-lay-workspace";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import type { FlatLayProductPhoto } from "@/features/flat-lay/types";
@@ -9,6 +9,12 @@ import {
   resetMockFlatLayStudioGenerate,
   setMockFlatLayStudioGenerate,
 } from "@/tests/flatLay/helpers/generateHook";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () =>
+    createMockTourPersistence({ dismissed: true }),
+}));
 
 function createProductPhoto(name = "product.jpg"): FlatLayProductPhoto {
   return {

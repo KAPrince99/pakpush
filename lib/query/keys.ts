@@ -82,6 +82,12 @@ export const brandKeys = {
   settings: () => [...brandKeys.all, "settings"] as const,
 };
 
+export const studioOnboardingKeys = {
+  all: ["studio-onboarding"] as const,
+  studio: (studioKey: string) =>
+    [...studioOnboardingKeys.all, "studio", studioKey] as const,
+};
+
 export const catalogKeys = {
   all: ["catalog"] as const,
   list: () => [...catalogKeys.all, "list"] as const,

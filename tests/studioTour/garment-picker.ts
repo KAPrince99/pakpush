@@ -16,7 +16,7 @@ describe("openOnModelGarmentPicker", () => {
   });
 
   it("opens the simple upload sheet on first visit", () => {
-    vi.spyOn(onModelTourStorage, "isCompleted").mockReturnValue(false);
+    vi.spyOn(onModelTourStorage, "isDismissed").mockReturnValue(false);
 
     openOnModelGarmentPicker("top");
 
@@ -25,7 +25,7 @@ describe("openOnModelGarmentPicker", () => {
   });
 
   it("opens the Front/Back garment sheet on return visits", () => {
-    vi.spyOn(onModelTourStorage, "isCompleted").mockReturnValue(true);
+    vi.spyOn(onModelTourStorage, "isDismissed").mockReturnValue(true);
 
     openOnModelGarmentPicker("bottom");
 
@@ -44,7 +44,7 @@ describe("openImageReferenceGarmentPicker", () => {
   });
 
   it("opens the simple upload sheet on first visit", () => {
-    vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(false);
+    vi.spyOn(imageReferenceTourStorage, "isDismissed").mockReturnValue(false);
 
     openImageReferenceGarmentPicker("top");
 
@@ -55,7 +55,7 @@ describe("openImageReferenceGarmentPicker", () => {
   });
 
   it("opens the Front/Back garment sheet on return visits", () => {
-    vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(true);
+    vi.spyOn(imageReferenceTourStorage, "isDismissed").mockReturnValue(true);
 
     openImageReferenceGarmentPicker("bottom");
 

@@ -1,13 +1,19 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useBufferPostTour } from "@/features/studio-tour/buffer-post/use-buffer-post-tour";
-import { bufferPostTourStorage } from "@/features/studio-tour/buffer-post/storage";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+const persistence = createMockTourPersistence();
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () => persistence,
+}));
 
 describe("useBufferPostTour", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.spyOn(bufferPostTourStorage, "isCompleted").mockReturnValue(false);
-    vi.spyOn(bufferPostTourStorage, "markCompleted").mockImplementation(() => {});
+    persistence.storage.isDismissed = vi.fn(() => false);
+    persistence.storage.dismiss = vi.fn();
   });
 
   afterEach(() => {
@@ -56,14 +62,14 @@ describe("useBufferPostTour", () => {
     expect(result.current.phase).toBe("done");
     expect(result.current.completion.title).toBe("You are all set");
     expect(result.current.completionAction).toBeTypeOf("function");
-    expect(bufferPostTourStorage.markCompleted).not.toHaveBeenCalled();
+    expect(persistence.storage.dismiss).not.toHaveBeenCalled();
 
     act(() => {
       result.current.completionAction?.();
     });
 
     expect(result.current.phase).toBe("completed");
-    expect(bufferPostTourStorage.markCompleted).toHaveBeenCalled();
+    expect(persistence.storage.dismiss).toHaveBeenCalledWith("completed");
   });
 
   it("completes when Skip tour runs", () => {
@@ -75,6 +81,6 @@ describe("useBufferPostTour", () => {
     });
 
     expect(result.current.phase).toBe("completed");
-    expect(bufferPostTourStorage.markCompleted).toHaveBeenCalled();
+    expect(persistence.storage.dismiss).toHaveBeenCalledWith("skipped");
   });
 });

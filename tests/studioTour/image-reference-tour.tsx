@@ -7,6 +7,11 @@ import {
   createUploadedPhoto,
 } from "@/tests/imageReference/helpers/fixtures";
 import { setMockActiveGeneration } from "@/tests/imageReference/helpers/generateHook";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () => createMockTourPersistence(),
+}));
 
 describe("useImageReferenceTour", () => {
   beforeEach(() => {

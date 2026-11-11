@@ -23,6 +23,12 @@ import {
   setMockActiveGeneration,
 } from "@/tests/imageReference/helpers/generateHook";
 import { updateProjectNameMutate } from "@/tests/imageReference/helpers/renameHook";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () =>
+    createMockTourPersistence({ dismissed: true }),
+}));
 
 function readyToGenerate() {
   const store = useImageReferenceStore.getState();
@@ -35,7 +41,7 @@ describe("image reference studio layout", () => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
     resetMockUsageSummary();
-    vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(true);
+    vi.spyOn(imageReferenceTourStorage, "isDismissed").mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -181,7 +187,7 @@ describe("ImageReferenceSessionItems", () => {
   beforeEach(() => {
     useImageReferenceStore.getState().resetSession();
     setMockActiveGeneration(null);
-    vi.spyOn(imageReferenceTourStorage, "isCompleted").mockReturnValue(true);
+    vi.spyOn(imageReferenceTourStorage, "isDismissed").mockReturnValue(true);
   });
 
   afterEach(() => {

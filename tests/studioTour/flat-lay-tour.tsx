@@ -9,6 +9,11 @@ import {
   resetMockFlatLayStudioGenerate,
   setMockFlatLayStudioGenerate,
 } from "@/tests/flatLay/helpers/generateHook";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () => createMockTourPersistence(),
+}));
 
 function createProductPhoto(name = "product.jpg"): FlatLayProductPhoto {
   return {

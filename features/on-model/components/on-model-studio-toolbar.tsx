@@ -29,6 +29,7 @@ export const OnModelStudioToolbar = memo(function OnModelStudioToolbar() {
           : ON_MODEL_DOWNLOAD_FILENAME
       }
       heading={<OnModelProjectHeading />}
+      tourStudioKey="on_model"
     />
   );
 });

@@ -11,10 +11,11 @@ import {
   IMAGE_REFERENCE_TOUR_STEPS,
   type ImageReferenceTourSpotlightStep,
 } from "@/features/studio-tour/image-reference/constants";
-import { imageReferenceTourStorage } from "@/features/studio-tour/image-reference/storage";
 import { useAdvanceTourToPost } from "@/features/studio-tour/use-advance-tour-to-post";
+import { useTourReplayListener } from "@/features/studio-tour/use-tour-replay-listener";
 import { useStudioTourController } from "@/features/studio-tour/use-studio-tour-controller";
 import { useImageReferenceStudioGenerate } from "@/hooks/image-reference-generations/use-image-reference-studio-generate";
+import { useStudioTourPersistence } from "@/hooks/studio-onboarding/use-studio-tour-persistence";
 
 const IMAGE_REFERENCE_SPOTLIGHT_ORDER = [
   "reference",
@@ -79,12 +80,17 @@ export function useImageReferenceTour() {
   const hasTop = hasStudioGarmentPhoto(top);
   const hasBottom = hasStudioGarmentPhoto(bottom);
   const { hasGeneratedResult, isGenerating } = useImageReferenceStudioGenerate();
-  const { step, setStep, completeTour } = useStudioTourController<
-    ImageReferenceTourSpotlightStep
-  >({
-    storage: imageReferenceTourStorage,
-    isBlocked: isGenerating,
-  });
+  const { storage, enabled, resetForReplay } =
+    useStudioTourPersistence("image_reference");
+  const { step, setStep, skipTour, completeTour, startTourNow } =
+    useStudioTourController<ImageReferenceTourSpotlightStep>({
+      storage,
+      enabled,
+      isBlocked: isGenerating,
+    });
+
+  useTourReplayListener("image_reference", resetForReplay, startTourNow);
+
   const { suppressSpotlight } = useAdvanceTourToPost({
     step,
     setStep,
@@ -130,10 +136,6 @@ export function useImageReferenceTour() {
       }),
     );
   }, [hasBottom, hasModel, hasReference, hasTop, setStep]);
-
-  const skipTour = useCallback(() => {
-    completeTour();
-  }, [completeTour]);
 
   const advanceSpotlight = useCallback(() => {
     if (

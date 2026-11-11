@@ -1,19 +1,13 @@
-import { STUDIO_TOUR_FORCE_SHOW } from "@/features/studio-tour/constants";
+export type TourDismissStatus = "skipped" | "completed";
 
-type TourStorageOptions = {
-  key: string;
-  forceShow?: boolean;
+export type TourStorage = {
+  isDismissed: () => boolean;
+  dismiss: (status: TourDismissStatus) => void;
 };
 
-export function createTourStorage({
-  key,
-  forceShow = STUDIO_TOUR_FORCE_SHOW,
-}: TourStorageOptions) {
-  function isCompleted() {
-    if (forceShow) {
-      return false;
-    }
-
+/** @deprecated Prefer server-backed useStudioTourPersistence. Kept for tests / migration. */
+export function createTourStorage({ key }: { key: string }): TourStorage {
+  function isDismissed() {
     if (typeof window === "undefined") {
       return true;
     }
@@ -21,13 +15,37 @@ export function createTourStorage({
     return window.localStorage.getItem(key) === "1";
   }
 
-  function markCompleted() {
-    if (forceShow || typeof window === "undefined") {
+  function dismiss(_status: TourDismissStatus) {
+    if (typeof window === "undefined") {
       return;
     }
 
     window.localStorage.setItem(key, "1");
   }
 
-  return { isCompleted, markCompleted };
+  return { isDismissed, dismiss };
+}
+
+export function readLegacyTourDismissed(key: string): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  return window.localStorage.getItem(key) === "1";
+}
+
+export function writeLegacyTourDismissed(key: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(key, "1");
+}
+
+export function clearLegacyTourDismissed(key: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.removeItem(key);
 }

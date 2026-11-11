@@ -5,7 +5,7 @@ import { onModelTourStorage } from "@/features/studio-tour/on-model/storage";
 export function openOnModelGarmentPicker(kind: OnModelGarmentKind) {
   const store = useOnModelStore.getState();
 
-  if (!onModelTourStorage.isCompleted()) {
+  if (!onModelTourStorage.isDismissed()) {
     store.openGarmentUploadSheet(kind);
     return;
   }

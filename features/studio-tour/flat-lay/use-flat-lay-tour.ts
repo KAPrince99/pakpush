@@ -4,17 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFlatLayStore } from "@/features/flat-lay/store/flat-lay-store";
 import {
   FLAT_LAY_TOUR_STEPS,
-  FLAT_LAY_TOUR_STORAGE_KEY,
   type FlatLayTourSpotlightStep,
 } from "@/features/studio-tour/flat-lay/constants";
-import { createTourStorage } from "@/features/studio-tour/storage";
 import { useAdvanceTourToPost } from "@/features/studio-tour/use-advance-tour-to-post";
+import { useTourReplayListener } from "@/features/studio-tour/use-tour-replay-listener";
 import { useStudioTourController } from "@/features/studio-tour/use-studio-tour-controller";
 import { useFlatLayStudioGenerate } from "@/hooks/flat-lay-generations/use-flat-lay-studio-generate";
-
-const flatLayTourStorage = createTourStorage({
-  key: FLAT_LAY_TOUR_STORAGE_KEY,
-});
+import { useStudioTourPersistence } from "@/hooks/studio-onboarding/use-studio-tour-persistence";
 
 const FLAT_LAY_SPOTLIGHT_ORDER = [
   "upload",
@@ -59,12 +55,17 @@ export function useFlatLayTour() {
     (state) => state.backgroundSheetOpen,
   );
   const { hasGeneratedResult, isGenerating } = useFlatLayStudioGenerate();
-  const { step, setStep, completeTour } = useStudioTourController<
-    FlatLayTourSpotlightStep
-  >({
-    storage: flatLayTourStorage,
-    isBlocked: isGenerating,
-  });
+  const { storage, enabled, resetForReplay } =
+    useStudioTourPersistence("flat_lay");
+  const { step, setStep, skipTour, completeTour, startTourNow } =
+    useStudioTourController<FlatLayTourSpotlightStep>({
+      storage,
+      enabled,
+      isBlocked: isGenerating,
+    });
+
+  useTourReplayListener("flat_lay", resetForReplay, startTourNow);
+
   const { suppressSpotlight } = useAdvanceTourToPost({
     step,
     setStep,
@@ -94,12 +95,13 @@ export function useFlatLayTour() {
     setStep(firstIncompleteSpotlightStep(photoCount, backgroundChosen));
   }, [backgroundChosen, photoCount, setStep]);
 
-  const skipTour = useCallback(() => {
-    completeTour();
-  }, [completeTour]);
-
   const advanceSpotlight = useCallback(() => {
-    if (step === "idle" || step === "welcome" || step === "done" || step === "completed") {
+    if (
+      step === "idle" ||
+      step === "welcome" ||
+      step === "done" ||
+      step === "completed"
+    ) {
       return;
     }
 

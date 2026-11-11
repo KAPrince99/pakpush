@@ -227,12 +227,12 @@ export const LANDING_ASSETS = {
   },
   howItWorks: {
     product: {
-      src: "/apps/showcase/flat-lay-presets/tote-bag.png",
-      alt: "Everyday tote bag product photo",
+      src: "/landing/how-it-works-product-v2.webp",
+      alt: "Everyday woven bag product photo",
     },
     flatLay: {
-      src: "/landing/how-it-works-flat-lay.jpg",
-      alt: "Professional flat lay of an olive corduroy tote bag",
+      src: "/landing/how-it-works-flat-lay-v2.jpg",
+      alt: "Professional flat lay of a woven shoulder bag",
     },
   },
   workflow: {

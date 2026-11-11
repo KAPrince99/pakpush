@@ -10,10 +10,11 @@ import {
   ON_MODEL_TOUR_STEPS,
   type OnModelTourSpotlightStep,
 } from "@/features/studio-tour/on-model/constants";
-import { onModelTourStorage } from "@/features/studio-tour/on-model/storage";
 import { useAdvanceTourToPost } from "@/features/studio-tour/use-advance-tour-to-post";
+import { useTourReplayListener } from "@/features/studio-tour/use-tour-replay-listener";
 import { useStudioTourController } from "@/features/studio-tour/use-studio-tour-controller";
 import { useOnModelStudioGenerate } from "@/hooks/on-model-generations/use-on-model-studio-generate";
+import { useStudioTourPersistence } from "@/hooks/studio-onboarding/use-studio-tour-persistence";
 
 const ON_MODEL_SPOTLIGHT_ORDER = [
   "model",
@@ -79,12 +80,17 @@ export function useOnModelTour() {
   const hasTop = hasOnModelGarmentPhoto(top);
   const hasBottom = hasOnModelGarmentPhoto(bottom);
   const { hasGeneratedResult, isGenerating } = useOnModelStudioGenerate();
-  const { step, setStep, completeTour } = useStudioTourController<
-    OnModelTourSpotlightStep
-  >({
-    storage: onModelTourStorage,
-    isBlocked: isGenerating,
-  });
+  const { storage, enabled, resetForReplay } =
+    useStudioTourPersistence("on_model");
+  const { step, setStep, skipTour, completeTour, startTourNow } =
+    useStudioTourController<OnModelTourSpotlightStep>({
+      storage,
+      enabled,
+      isBlocked: isGenerating,
+    });
+
+  useTourReplayListener("on_model", resetForReplay, startTourNow);
+
   const { suppressSpotlight } = useAdvanceTourToPost({
     step,
     setStep,
@@ -130,10 +136,6 @@ export function useOnModelTour() {
       }),
     );
   }, [backgroundChosen, hasBottom, hasModel, hasTop, setStep]);
-
-  const skipTour = useCallback(() => {
-    completeTour();
-  }, [completeTour]);
 
   const advanceSpotlight = useCallback(() => {
     if (

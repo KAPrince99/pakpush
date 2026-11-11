@@ -2,14 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { STUDIO_TOUR_START_DELAY_MS } from "@/features/studio-tour/constants";
-
-type TourStorage = {
-  isCompleted: () => boolean;
-  markCompleted: () => void;
-};
+import type { TourStorage } from "@/features/studio-tour/storage";
 
 type UseStudioTourControllerOptions<TStep extends string> = {
   storage: TourStorage;
+  /** When false, the tour never auto-starts (loading, signed out, or dismissed gate). */
+  enabled?: boolean;
   startDelayMs?: number;
   isBlocked?: boolean;
   initialStep?: TStep | "idle";
@@ -19,6 +17,7 @@ type UseStudioTourControllerOptions<TStep extends string> = {
 
 export function useStudioTourController<TStep extends string>({
   storage,
+  enabled = true,
   startDelayMs = STUDIO_TOUR_START_DELAY_MS,
   isBlocked = false,
   initialStep = "idle",
@@ -29,14 +28,20 @@ export function useStudioTourController<TStep extends string>({
   >(initialStep);
   const isBlockedRef = useRef(isBlocked);
   isBlockedRef.current = isBlocked;
+  const storageRef = useRef(storage);
+  storageRef.current = storage;
 
   useEffect(() => {
-    if (storage.isCompleted()) {
+    if (!enabled) {
+      return;
+    }
+
+    if (storageRef.current.isDismissed()) {
       return;
     }
 
     const timer = window.setTimeout(() => {
-      if (storage.isCompleted() || isBlockedRef.current) {
+      if (!enabled || storageRef.current.isDismissed() || isBlockedRef.current) {
         return;
       }
 
@@ -44,16 +49,27 @@ export function useStudioTourController<TStep extends string>({
     }, startDelayMs);
 
     return () => window.clearTimeout(timer);
-  }, [startDelayMs, startStep, storage]);
+  }, [enabled, startDelayMs, startStep]);
+
+  const skipTour = useCallback(() => {
+    storageRef.current.dismiss("skipped");
+    setStep("completed");
+  }, []);
 
   const completeTour = useCallback(() => {
-    storage.markCompleted();
+    storageRef.current.dismiss("completed");
     setStep("completed");
-  }, [storage]);
+  }, []);
+
+  const startTourNow = useCallback(() => {
+    setStep(startStep);
+  }, [startStep]);
 
   return {
     step,
     setStep,
+    skipTour,
     completeTour,
+    startTourNow,
   };
 }

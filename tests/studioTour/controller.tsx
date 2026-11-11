@@ -14,8 +14,8 @@ describe("useStudioTourController", () => {
 
   it("moves from idle to welcome after the start delay", () => {
     const storage = {
-      isCompleted: () => false,
-      markCompleted: vi.fn(),
+      isDismissed: () => false,
+      dismiss: vi.fn(),
     };
 
     const { result } = renderHook(() =>
@@ -34,10 +34,10 @@ describe("useStudioTourController", () => {
     expect(result.current.step).toBe("welcome");
   });
 
-  it("does not start when the tour is already completed", () => {
+  it("does not start when the tour is already dismissed", () => {
     const storage = {
-      isCompleted: () => true,
-      markCompleted: vi.fn(),
+      isDismissed: () => true,
+      dismiss: vi.fn(),
     };
 
     const { result } = renderHook(() =>
@@ -52,13 +52,55 @@ describe("useStudioTourController", () => {
     });
 
     expect(result.current.step).toBe("idle");
-    expect(storage.markCompleted).not.toHaveBeenCalled();
+    expect(storage.dismiss).not.toHaveBeenCalled();
   });
 
-  it("marks storage completed when completeTour runs", () => {
+  it("does not start when enabled is false", () => {
     const storage = {
-      isCompleted: () => false,
-      markCompleted: vi.fn(),
+      isDismissed: () => false,
+      dismiss: vi.fn(),
+    };
+
+    const { result } = renderHook(() =>
+      useStudioTourController({
+        storage,
+        enabled: false,
+        startDelayMs: 1000,
+      }),
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(result.current.step).toBe("idle");
+  });
+
+  it("marks skipped when skipTour runs", () => {
+    const storage = {
+      isDismissed: () => false,
+      dismiss: vi.fn(),
+    };
+
+    const { result } = renderHook(() =>
+      useStudioTourController({
+        storage,
+        startDelayMs: 1000,
+      }),
+    );
+
+    act(() => {
+      result.current.skipTour();
+    });
+
+    expect(storage.dismiss).toHaveBeenCalledWith("skipped");
+    expect(result.current.step).toBe("completed");
+  });
+
+  it("marks completed when completeTour runs", () => {
+    const storage = {
+      isDismissed: () => false,
+      dismiss: vi.fn(),
     };
 
     const { result } = renderHook(() =>
@@ -72,7 +114,7 @@ describe("useStudioTourController", () => {
       result.current.completeTour();
     });
 
-    expect(storage.markCompleted).toHaveBeenCalledOnce();
+    expect(storage.dismiss).toHaveBeenCalledWith("completed");
     expect(result.current.step).toBe("completed");
   });
 });

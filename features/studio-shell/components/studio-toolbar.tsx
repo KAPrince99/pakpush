@@ -5,12 +5,14 @@ import { DownloadButton } from "@/components/download-button";
 import { NewProjectButton } from "@/components/new-project-button";
 import { PostToSocialsButton } from "@/components/post-to-socials-button";
 import { BufferToolbarNotices } from "@/features/buffer/components/buffer-toolbar-notices";
+import { StudioTourHelpButton } from "@/features/studio-shell/components/studio-tour-help-button";
 import { StudioViewTabs } from "@/features/studio-shell/components/studio-view-tabs";
 import {
   STUDIO_LOCKED_CONTROL_CLASS,
   type StudioView,
 } from "@/features/studio-shell/constants";
 import { useBufferHandoff } from "@/hooks/buffer/use-buffer-handoff";
+import type { StudioOnboardingKey } from "@/types/studio-onboarding";
 
 type StudioToolbarBaseProps = {
   isGenerating: boolean;
@@ -19,6 +21,7 @@ type StudioToolbarBaseProps = {
   postImageUrls?: string[];
   downloadFilename: string;
   heading: ReactNode;
+  tourStudioKey?: StudioOnboardingKey;
 };
 
 type StudioToolbarProps =
@@ -39,6 +42,7 @@ export function StudioToolbar(props: StudioToolbarProps) {
     postImageUrls,
     downloadFilename,
     heading,
+    tourStudioKey,
   } = props;
   const showViewTabs = props.showViewTabs !== false;
   const hasResult = Boolean(resultUrl);
@@ -55,6 +59,12 @@ export function StudioToolbar(props: StudioToolbarProps) {
 
   const actions = (
     <div className="flex items-center justify-end gap-2">
+      {tourStudioKey ? (
+        <StudioTourHelpButton
+          studioKey={tourStudioKey}
+          disabled={isGenerating}
+        />
+      ) : null}
       <NewProjectButton
         disabled={isGenerating}
         className={isGenerating ? STUDIO_LOCKED_CONTROL_CLASS : undefined}

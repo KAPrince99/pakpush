@@ -7,8 +7,9 @@ import {
   BUFFER_POST_TOUR_STEPS,
   type BufferPostTourSpotlightStep,
 } from "@/features/studio-tour/buffer-post/constants";
-import { bufferPostTourStorage } from "@/features/studio-tour/buffer-post/storage";
+import { useTourReplayListener } from "@/features/studio-tour/use-tour-replay-listener";
 import { useStudioTourController } from "@/features/studio-tour/use-studio-tour-controller";
+import { useStudioTourPersistence } from "@/hooks/studio-onboarding/use-studio-tour-persistence";
 
 function nextStep(
   step: BufferPostTourSpotlightStep,
@@ -22,16 +23,16 @@ function nextStep(
 }
 
 export function useBufferPostTour(spotlightHidden = false) {
-  const { step, setStep, completeTour } = useStudioTourController<
-    BufferPostTourSpotlightStep
-  >({
-    storage: bufferPostTourStorage,
-    startStep: "images",
-  });
+  const { storage, enabled, resetForReplay } =
+    useStudioTourPersistence("buffer_post");
+  const { step, setStep, skipTour, completeTour, startTourNow } =
+    useStudioTourController<BufferPostTourSpotlightStep>({
+      storage,
+      enabled,
+      startStep: "images",
+    });
 
-  const skipTour = useCallback(() => {
-    completeTour();
-  }, [completeTour]);
+  useTourReplayListener("buffer_post", resetForReplay, startTourNow);
 
   const finishTour = useCallback(() => {
     completeTour();

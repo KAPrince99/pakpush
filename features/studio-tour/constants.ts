@@ -5,8 +5,7 @@ export const STUDIO_TOUR_EXIT_MS = 200;
 /** Wait after first generate before spotlighting Post to socials. */
 export const STUDIO_TOUR_POST_DELAY_MS = 2000;
 
-/** When false, welcome + spotlight only show until the user completes or skips once. */
-export const STUDIO_TOUR_FORCE_SHOW = false;
+/** Force-show was a testing switch that blocked Skip persistence. Removed from shipping path. */
 
 /** Shared Post to socials toolbar control — spotlight target after first generate. */
 export const STUDIO_TOUR_POST_TARGET_ID = "studio-toolbar-post-to-socials";
