@@ -28,6 +28,10 @@ export function estimateImageReferenceCredits() {
   return CREDITS_PER_IMAGE.image_reference;
 }
 
+export function estimateAiCaptionCredits() {
+  return CREDITS_PER_IMAGE.ai_caption;
+}
+
 export function estimateCreditsForTool(
   tool: CreditTool,
   details:
@@ -48,6 +52,10 @@ export function estimateCreditsForTool(
 
   if (tool === "on_model" && "outputChoice" in details) {
     return estimateOnModelCredits(details.outputChoice);
+  }
+
+  if (tool === "ai_caption") {
+    return estimateAiCaptionCredits();
   }
 
   return estimateImageReferenceCredits();

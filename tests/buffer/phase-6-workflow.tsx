@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
+import { bufferPostSheetHookWrapper } from "@/tests/imageReference/helpers/bufferHook";
 import { buildPreparedContentPosts } from "@/features/buffer/lib/prepared-content";
 import { createBufferChannelDraft } from "@/features/buffer/lib/buffer-channel-draft";
 import { publishPreparedBufferPostsInputSchema } from "@/schemas/buffer/prepared-content.schema";
@@ -123,7 +124,7 @@ describe("Phase 6 prepared publish", () => {
   });
 
   it("posts now with per-channel captions via prepared posts", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -168,7 +169,7 @@ describe("Phase 6 prepared publish", () => {
 
   it("shows mixed outcomes with Retry after a partial failure", async () => {
     bufferQueueState.failChannelIds = [facebookChannel.id];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -197,7 +198,7 @@ describe("Phase 6 prepared publish", () => {
 
   it("retries only the failed channel and leaves succeeded alone", async () => {
     bufferQueueState.failChannelIds = [facebookChannel.id];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -227,7 +228,7 @@ describe("Phase 6 prepared publish", () => {
   });
 
   it("posts the same images again after a full success", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -273,7 +274,7 @@ describe("Phase 6 prepared publish", () => {
   });
 
   it("does not call Buffer when saving a draft", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);

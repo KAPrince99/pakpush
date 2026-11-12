@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import {
+  bufferPostSheetHookWrapper,
   bufferChannelsState,
   bufferQueueCalls,
   bufferQueuePayloads,
@@ -32,7 +33,7 @@ describe("Buffer post sheet per-channel publish", () => {
   });
 
   it("fans out one publish call per selected channel with that channel's caption", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -81,7 +82,7 @@ describe("Buffer post sheet per-channel publish", () => {
   });
 
   it("fans out shared-mode captions one channel at a time", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -109,7 +110,7 @@ describe("Buffer post sheet per-channel publish", () => {
 
   it("continues publishing after a channel throw", async () => {
     bufferQueueState.throwChannelIds = [defaultBufferChannel.id];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -142,7 +143,7 @@ describe("Buffer post sheet per-channel publish", () => {
 
   it("continues publishing after a channel returns failed", async () => {
     bufferQueueState.failChannelIds = [defaultBufferChannel.id];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);

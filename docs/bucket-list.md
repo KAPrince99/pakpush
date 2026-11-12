@@ -5,7 +5,7 @@ Later work. Current behavior stays until an item is picked up.
 - Instagram Reels (and video) in the post sheet. Feed posts and Stories are supported; Reels stay out until we have video.
 - Wire First Comment and Collaborators in the post sheet (UI shows Coming soon; not sent to Buffer yet).
 - Wire Choose Music in the post sheet caption bar (music icon shell exists beside emoji; disabled).
-- **AI captions for Prepare Content** — deferred until Phases 3–6 (platform captions, previews, drafts, schedule) are done. Full parked plan: [ai-caption-parked.md](ai-caption-parked.md).
+- **AI captions — follow-ups** — Flat Lay + On-Model + Image Reference Generate ship; still later: Alternatives, Copy polish. Plan: [ai-caption-parked.md](ai-caption-parked.md).
 - **Buffer channel brand icons** — list every social network Buffer supports, then add a colored brand logo for each `service` so any newly connected channel gets the right icon automatically (unknown services currently fall back to a gray generic icon).
 
 ## Credits (after Phase 1–2)

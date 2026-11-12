@@ -33,7 +33,7 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
   const captionChannelLabel = sheet.editSeparately
     ? bufferServiceDisplayName(activeChannel?.service ?? "")
     : null;
-  const busy = isSubmitting || sheet.draftSaving;
+  const busy = isSubmitting || sheet.draftSaving || sheet.captionGenerating;
 
   return (
     <>
@@ -83,12 +83,17 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
         format={sheet.format}
         disabled={busy}
         edited={sheet.captionEdited}
-        error={errors.caption?.message}
+        error={sheet.captionGenerateError ?? errors.caption?.message}
         placeholder={captionPlaceholder}
         channelLabel={
           captionChannelLabel === "this channel" ? null : captionChannelLabel
         }
         channel={activeChannel ?? null}
+        generating={sheet.captionGenerating}
+        canGenerate={sheet.canGenerateCaption}
+        onGenerate={() => {
+          void sheet.generateCaption();
+        }}
         onChange={sheet.setCaption}
         onFormatChange={sheet.setFormat}
       />

@@ -1,5 +1,18 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
+
+/** Wrapper for renderHook(useBufferPostSheet) — needs QueryClient for usage invalidation. */
+export function bufferPostSheetHookWrapper({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return createElement(QueryClientProvider, { client }, children);
+}
 
 const bufferMockListeners = new Set<() => void>();
 

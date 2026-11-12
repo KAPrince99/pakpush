@@ -1,9 +1,12 @@
-# AI Caption Generation — Parked Plan
+# AI Caption Generation — Plan
 
-Parked while Prepare Content continues with **manual** captions (Phase 3+).
-Return here after platform captions, previews, drafts, and schedule wiring are done.
+**Flat Lay + On-Model + Image Reference shipping:** one Generate click, hybrid vision + optional stored metadata, shared resolve (`resolveCaptionContext`), Route Handler `POST /api/captions/generate`, Generate on the far right of the Post/Story row. **Pricing:** 1 credit per Generate/Regenerate (`ai_caption` tool; Pro free at reserve).
 
-Also parks **Phase 3 Step 5** — AI generate per social channel — until this caption service exists.
+**Three system prompts (same writing philosophy):** Flat Lay = packshot product focus; On-Model = selected garments + light outfit/occasion; Image Reference = selected garments + light lifestyle/scene (never sell the location/furniture/décor).
+
+On-Model uses post-sheet output image(s) (front and/or back URL → same generation). Image Reference uses output URL only (no reference image in vision). Optional `generation_note` / project name / selected top/bottom slots; multi-image = one request / one caption.
+
+Still later: Alternatives, Copy polish. (No separate caption-side detect for On-Model / Image Reference — vision on sheet outputs is enough.)
 
 Related: [prepare-content.md](prepare-content.md)
 
@@ -82,7 +85,9 @@ Pass through when resolved:
 
 ### Image Reference (`image_reference_generations`) — image-first
 
-- Same as On-Model: image URL + optional note / project name → **detect** when generating
+- Primary: `output_url` only (not `reference_image_url`)
+- Optional: `generation_note`, `projects.name`, selected top/bottom slots (same as On-Model)
+- Lifestyle/scene context is for caption tone only — products remain what is sold
 
 ### Campaign
 
@@ -250,20 +255,20 @@ generateProductCaption({
 
 ---
 
-## Implementation checklist (when resumed)
+## Implementation checklist
 
-- [ ] Resolve selected image URLs → generation metadata
-- [ ] Caption-side detect when metadata missing or selection changed
-- [ ] Caption input schema + route handlers (include optional `platform`, `existingCaption`)
-- [ ] Selling-focused prompt (no invented claims; platform style when `platform` set)
-- [ ] Generate Caption button + loading / error behavior
-- [ ] Regenerate with edit confirmation
+- [x] Resolve selected image URLs → Flat Lay generation metadata (optional hints)
+- [x] Shared resolve for Flat Lay + On-Model (front/back output URLs)
+- [x] Caption input schema + `POST /api/captions/generate` (optional `platform`, `existingCaption`)
+- [x] Three studio system prompts (Flat Lay packshot; On-Model selected garments + light occasion; Image Reference selected garments + light lifestyle)
+- [x] Generate Caption button (far right of Post/Story row) + loading / error behavior
+- [x] Platform param for active customise channel (same service)
+- [x] Image Reference resolve (output_url + top/bottom hints; no reference image in vision)
+- [x] Credit charge: 1 credit per Generate/Regenerate (`ai_caption`, reserve → settle / release)
+- [x] Regenerate (unlimited) with confirm when caption was manually edited
 - [ ] Three alternatives + select
 - [ ] Copy caption
-- [ ] Per-channel Generate in customise mode (active tab only; one shared service)
-- [ ] Tests for Flat Lay, On-Model, Image Reference, image changes, failures, per-channel isolation
-
-**Recommended order when resumed:** resolve/detect contract → backend generate route → Generate UI → Regenerate → Alternatives → Copy → **platform-aware per-channel Generate** → full QA.
+- [ ] Broader QA across studios / image changes
 
 ---
 
@@ -275,5 +280,6 @@ generateProductCaption({
 - Sheet state: `hooks/buffer/use-buffer-post-sheet.ts` (`editSeparately`, `activeChannelId`, `draftsByChannelId`, `captionsByChannelId`)
 - Channel drafts: `features/buffer/lib/buffer-channel-draft.ts`
 - Publish image list: `services/buffer/list-studio-publish-images.service.ts` / `lib/buffer/studio-publish-images.ts`
+- Caption AI: `lib/ai/caption/` (`resolve-caption-context.ts`, `match-caption-sources.ts`, `generate.ts`)
 - Flat Lay detection reference: `lib/ai/flat-lay/detect-product.ts`
 - Text AI client pattern (reference only): `lib/ai/apply-ai/client.ts`

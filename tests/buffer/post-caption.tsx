@@ -129,4 +129,93 @@ describe("Buffer post caption", () => {
 
     expect(onChange).toHaveBeenCalledWith("Launch look");
   });
+
+  it("places AI Caption (1 credit) on the far right of the Post/Story row", () => {
+    const onGenerate = vi.fn();
+
+    render(
+      <BufferPostCaption
+        value=""
+        disabled={false}
+        edited={false}
+        canGenerate
+        onGenerate={onGenerate}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const generate = screen.getByRole("button", {
+      name: "AI Caption (1 credit)",
+    });
+    expect(generate).toBeEnabled();
+    fireEvent.click(generate);
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables AI Caption while generating and shows the spinner", () => {
+    render(
+      <BufferPostCaption
+        value=""
+        disabled={false}
+        edited={false}
+        canGenerate
+        generating
+        onGenerate={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "AI Caption (1 credit)",
+    });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("keeps AI Caption label when a caption already exists", () => {
+    const onGenerate = vi.fn();
+
+    render(
+      <BufferPostCaption
+        value="First caption"
+        disabled={false}
+        edited={false}
+        canGenerate
+        onGenerate={onGenerate}
+        onChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "AI Caption (1 credit)" }),
+    );
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirms before replacing a manually edited caption", () => {
+    const onGenerate = vi.fn();
+
+    render(
+      <BufferPostCaption
+        value="My edited caption"
+        disabled={false}
+        edited
+        canGenerate
+        onGenerate={onGenerate}
+        onChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "AI Caption (1 credit)" }),
+    );
+    expect(onGenerate).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.getByText(/AI Caption will replace it with a new version \(1 credit\)/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+  });
 });

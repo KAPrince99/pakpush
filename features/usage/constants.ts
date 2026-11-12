@@ -14,21 +14,24 @@ export const CREDIT_TOOLS = [
   "flat_lay",
   "on_model",
   "image_reference",
+  "ai_caption",
 ] as const;
 
 export type CreditTool = (typeof CREDIT_TOOLS)[number];
 
-/** Credits charged per successful output image. */
+/** Credits charged per successful billed unit (studio output image or AI caption). */
 export const CREDITS_PER_IMAGE: Record<CreditTool, number> = {
   flat_lay: 2,
   on_model: 3,
   image_reference: 3,
+  ai_caption: 1,
 };
 
 export const CREDIT_TOOL_LABELS: Record<CreditTool, string> = {
   flat_lay: "Flat Lay",
   on_model: "On-Model",
   image_reference: "Image Reference",
+  ai_caption: "AI Caption",
 };
 
 export const CREDIT_IMAGE_SLOTS = ["output", "front", "back"] as const;

@@ -42,7 +42,7 @@ Complete these six phases before moving on to more advanced features.
 | Order | Feature | Priority |
 | --- | --- | --- |
 | 1 | Improve existing image and caption editing | High · Done |
-| 2 | AI caption generation and alternatives | Deferred · [parked](ai-caption-parked.md) |
+| 2 | AI caption generation and alternatives | Flat Lay V1 · [plan](ai-caption-parked.md) |
 | 3 | Platform-specific captions | High · Next |
 | 4 | Platform previews | High |
 | 5 | Save as draft | High · Done |
@@ -72,13 +72,9 @@ Complete these six phases before moving on to more advanced features.
 
 ## Phase 2 — Add AI caption generation
 
-**Status:** Deferred
+**Status:** Flat Lay + On-Model + Image Reference shipping — Generate caption (vision + optional metadata, shared resolve, three studio prompts, one API call, **1 credit per Generate**). Alternatives and Copy polish remain follow-ups. Details: [ai-caption-parked.md](ai-caption-parked.md).
 
-AI caption needs resolve/detect (Flat Lay metadata vs On-Model / Image Reference image-first), refresh when images change in the sheet, selling-focused prompts, and Route Handlers. That is too large to build mid–Prepare Content.
-
-Continue with **manual** captions for Phases 3–6. Full parked steps, input mapping, and checklist: [ai-caption-parked.md](ai-caption-parked.md).
-
-**Original goal (unchanged when resumed):** Help sellers write better product captions (Generate / Regenerate / Alternatives / Edit / Copy) without inventing prices, materials, discounts, or unsupported features. When resumed, also support a `platform` parameter so one caption service can generate for the active Buffer channel (Phase 3 Step 5).
+**Goal:** Help sellers write better product captions (Generate / Regenerate / Alternatives / Edit / Copy) without inventing prices, materials, discounts, or unsupported features. Platform param adapts tone for the active Buffer channel in customise mode.
 
 ---
 

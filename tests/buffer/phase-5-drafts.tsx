@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import {
+  bufferPostSheetHookWrapper,
   bufferChannelsState,
   bufferQueueCalls,
   bufferQueuePayloads,
@@ -43,7 +44,7 @@ describe("Phase 5 prepare content drafts", () => {
     prepareContentDraftsState.drafts = [];
     prepareContentDraftsState.isPending = true;
 
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     act(() => {
       result.current.openDrafts();
@@ -55,7 +56,7 @@ describe("Phase 5 prepare content drafts", () => {
   });
 
   it("allows saving an image-only draft and rejects a blank sheet", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds.length).toBeGreaterThan(0);
@@ -82,7 +83,7 @@ describe("Phase 5 prepare content drafts", () => {
   });
 
   it("prompts on dirty close and restores per-channel captions from a draft", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -115,7 +116,7 @@ describe("Phase 5 prepare content drafts", () => {
     const saved = prepareContentDraftsState.drafts[0];
     expect(saved).toBeTruthy();
 
-    const second = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const second = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
     await waitFor(() => {
       expect(second.result.current.selectedIds.length).toBeGreaterThan(0);
     });
@@ -136,7 +137,7 @@ describe("Phase 5 prepare content drafts", () => {
   });
 
   it("deletes the active draft after a successful publish", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds.length).toBeGreaterThan(0);
