@@ -45,7 +45,7 @@ export function MediaPostsGrid({
           <li key={post.attemptId}>
             <div
               className={cn(
-                "group relative aspect-square w-full overflow-hidden bg-hover",
+                "group relative aspect-square w-full overflow-hidden bg-white",
                 selected && "ring-2 ring-inset ring-foreground",
                 "focus-within:ring-2 focus-within:ring-foreground focus-within:ring-offset-2 focus-within:ring-offset-background",
               )}
@@ -76,7 +76,7 @@ export function MediaPostsGrid({
                   alt=""
                   fill
                   sizes="(max-width: 640px) 33vw, 280px"
-                  className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                   priority={index < 6}
                 />
                 <span
