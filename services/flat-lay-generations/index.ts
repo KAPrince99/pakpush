@@ -2,6 +2,7 @@ export {
   attachFlatLayGenerationAssets,
   createFlatLayGeneration,
   deleteFlatLayGeneration,
+  getCompletedFlatLayGenerationsByOutputUrls,
   getFlatLayGenerationById,
   listCompletedFlatLayGenerationsForProjectIds,
   listCompletedFlatLayGenerationsForUser,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
@@ -26,6 +27,7 @@ import {
   useSavePrepareContentDraft,
 } from "@/hooks/buffer/use-prepare-content-drafts";
 import { usePublishPreparedBufferPosts } from "@/hooks/buffer/use-publish-buffer-post";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { canPostBufferChannelsAgain } from "@/lib/buffer/publish-save";
 import {
   bufferPublishChannelLine,
@@ -46,6 +48,7 @@ import {
 } from "@/schemas/buffer/prepare-content-draft.schema";
 
 export function useBufferPostSheet(initialImageUrls: string[]) {
+  const queryClient = useQueryClient();
   const [imageUrls, setImageUrls] = useState(initialImageUrls);
   const [format, setFormatState] = useState<BufferChannelPostFormat>("post");
   const [music, setMusicState] = useState(false);
@@ -96,6 +99,10 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const [pickingImage, setPickingImage] = useState(false);
   const [pendingImageUrls, setPendingImageUrls] = useState<string[] | null>(null);
   const [captionBaseline, setCaptionBaseline] = useState("");
+  const [captionGenerating, setCaptionGenerating] = useState(false);
+  const [captionGenerateError, setCaptionGenerateError] = useState<string | null>(
+    null,
+  );
   const [editSeparately, setEditSeparately] = useState(false);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   const [draftsByChannelId, setDraftsByChannelId] = useState<
@@ -125,6 +132,8 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const collaboratorsRef = useRef(collaborators);
   const activeDraftIdRef = useRef(activeDraftId);
   const sharedDraftRef = useRef<BufferChannelDraft | null>(null);
+  const captionGenerateInFlightRef = useRef(false);
+  const captionGenerateAbortRef = useRef<AbortController | null>(null);
   const [channelsTouched, setChannelsTouched] = useState(false);
   selectedIdsRef.current = selectedIds;
   addedIdsRef.current = addedIds;
@@ -302,11 +311,108 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const setCaption = useCallback(
     (value: string) => {
       markDirty();
+      setCaptionGenerateError(null);
       form.setValue("caption", value, { shouldDirty: true, shouldValidate: true });
       patchActiveChannelDraft({ caption: value });
     },
     [form, markDirty, patchActiveChannelDraft],
   );
+
+  const canGenerateCaption =
+    imageUrls.length > 0 && imageUrls.every(isPublicImageUrl);
+
+  useEffect(() => {
+    return () => {
+      captionGenerateAbortRef.current?.abort();
+    };
+  }, []);
+
+  const generateCaption = useCallback(async () => {
+    if (captionGenerateInFlightRef.current) {
+      return;
+    }
+
+    if (!canGenerateCaption) {
+      setCaptionGenerateError("Add at least one public product image first.");
+      return;
+    }
+
+    captionGenerateAbortRef.current?.abort();
+    const abortController = new AbortController();
+    captionGenerateAbortRef.current = abortController;
+
+    captionGenerateInFlightRef.current = true;
+    setCaptionGenerating(true);
+    setCaptionGenerateError(null);
+
+    const activeChannel = editSeparately
+      ? channelOptions.find((channel) => channel.id === activeChannelId)
+      : undefined;
+    const currentCaption = (form.getValues("caption") ?? "").trim();
+    const regenerating = currentCaption.length > 0;
+
+    try {
+      const response = await fetch("/api/captions/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: abortController.signal,
+        body: JSON.stringify({
+          imageUrls: imageUrlsRef.current,
+          platform: activeChannel?.service,
+          existingCaption: regenerating ? currentCaption : undefined,
+          instructions: regenerating
+            ? "Write a fresh variation that is clearly different from the existing caption."
+            : undefined,
+        }),
+      });
+
+      const payload = (await response.json()) as {
+        data?: { caption?: string };
+        error?: { message?: string; code?: string };
+      };
+
+      if (!response.ok || !payload.data?.caption) {
+        throw new AppError(
+          payload.error?.message ?? "Unable to generate a caption. Try again.",
+          payload.error?.code === "UNAUTHORIZED" ? "UNAUTHORIZED" : "VALIDATION",
+          response.status,
+        );
+      }
+
+      const nextCaption = payload.data.caption;
+      markDirty();
+      form.setValue("caption", nextCaption, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      patchActiveChannelDraft({ caption: nextCaption });
+      setCaptionBaseline(nextCaption);
+    } catch (error) {
+      if (abortController.signal.aborted) {
+        return;
+      }
+      setCaptionGenerateError(toSafeError(error).message);
+    } finally {
+      if (captionGenerateAbortRef.current === abortController) {
+        captionGenerateAbortRef.current = null;
+      }
+      // Server may have reserved/settled even if the client aborted — refresh Usage.
+      invalidateUsageSummary(queryClient);
+      if (!abortController.signal.aborted) {
+        captionGenerateInFlightRef.current = false;
+        setCaptionGenerating(false);
+      }
+    }
+  }, [
+    activeChannelId,
+    canGenerateCaption,
+    channelOptions,
+    editSeparately,
+    form,
+    markDirty,
+    patchActiveChannelDraft,
+    queryClient,
+  ]);
 
   const setFormat = useCallback(
     (value: BufferChannelPostFormat) => {
@@ -906,16 +1012,23 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     setConfirmingClose(false);
   }, []);
 
+  const pendingCloseAfterDraftSaveRef = useRef<(() => void) | null>(null);
+
   const dismissDraftSavedMessage = useCallback(() => {
     setDraftSavedMessage(null);
+    const close = pendingCloseAfterDraftSaveRef.current;
+    pendingCloseAfterDraftSaveRef.current = null;
+    close?.();
   }, []);
 
   const saveDraftAndClose = useCallback(
     async (onClose: () => void) => {
+      pendingCloseAfterDraftSaveRef.current = onClose;
       const saved = await saveDraft();
-      if (saved) {
-        onClose();
+      if (!saved) {
+        pendingCloseAfterDraftSaveRef.current = null;
       }
+      // Keep sheet open so the "Draft saved." modal can show; dismiss closes.
     },
     [saveDraft],
   );
@@ -1242,6 +1355,10 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     captionEdited,
     captionsByChannelId,
     setCaption,
+    canGenerateCaption,
+    captionGenerating,
+    captionGenerateError,
+    generateCaption,
     format,
     setFormat,
     music,

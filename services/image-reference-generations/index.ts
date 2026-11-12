@@ -1,4 +1,5 @@
 export {
+  getCompletedImageReferenceGenerationsByOutputUrls,
   getImageReferenceGenerationById,
   listCompletedImageReferenceGenerationsForProjectIds,
   listCompletedImageReferenceGenerationsForUser,

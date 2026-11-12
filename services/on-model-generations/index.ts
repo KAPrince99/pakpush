@@ -3,6 +3,7 @@ export {
   releaseOnModelGenerationClaim,
 } from "@/services/on-model-generations/on-model-generation-claim.service";
 export {
+  getCompletedOnModelGenerationsByOutputUrls,
   getOnModelGenerationById,
   getProcessingOnModelGeneration,
   listCompletedOnModelGenerationsForProjectIds,

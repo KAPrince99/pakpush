@@ -141,7 +141,9 @@ export const BufferPostSheet = memo(function BufferPostSheet({
       ) : null}
       {sheet.draftSavedMessage ? (
         <BufferConnectedNotice
+          key={sheet.draftSavedMessage}
           message={sheet.draftSavedMessage}
+          tone="app"
           onDone={sheet.dismissDraftSavedMessage}
         />
       ) : null}

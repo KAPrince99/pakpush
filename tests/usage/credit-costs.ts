@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  estimateAiCaptionCredits,
   estimateFlatLayCredits,
   estimateImageReferenceCredits,
   estimateOnModelCredits,
@@ -33,6 +34,11 @@ describe("credit costs", () => {
     expect(estimateImageReferenceCredits()).toBe(3);
   });
 
+  it("charges one credit for AI caption generate", () => {
+    expect(creditsPerImage("ai_caption")).toBe(1);
+    expect(estimateAiCaptionCredits()).toBe(1);
+  });
+
   it("routes tool estimates", () => {
     expect(
       estimateCreditsForTool("flat_lay", {
@@ -44,5 +50,6 @@ describe("credit costs", () => {
       estimateCreditsForTool("on_model", { outputChoice: "front_and_back" }),
     ).toBe(6);
     expect(estimateCreditsForTool("image_reference", {})).toBe(3);
+    expect(estimateCreditsForTool("ai_caption", {})).toBe(1);
   });
 });

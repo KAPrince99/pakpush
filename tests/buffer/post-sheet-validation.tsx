@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
+import { bufferPostSheetHookWrapper } from "@/tests/imageReference/helpers/bufferHook";
 import { BUFFER_CAPTION_MAX_LENGTH } from "@/lib/buffer/caption";
 import { queueBufferPostInputSchema } from "@/schemas/buffer/buffer.schema";
 import {
@@ -20,7 +21,7 @@ describe("Buffer post sheet validation", () => {
   });
 
   it("shows an image error and disables submit when no images remain", () => {
-    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]));
+    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]), { wrapper: bufferPostSheetHookWrapper });
 
     act(() => {
       result.current.removeImageAt(0);
@@ -31,7 +32,7 @@ describe("Buffer post sheet validation", () => {
   });
 
   it("shows a public-link image error for local preview urls", () => {
-    const { result } = renderHook(() => useBufferPostSheet([LOCAL_IMAGE]));
+    const { result } = renderHook(() => useBufferPostSheet([LOCAL_IMAGE]), { wrapper: bufferPostSheetHookWrapper });
 
     expect(result.current.imageError).toBe(
       "Buffer needs a public image link. This preview only lives on your computer.",
@@ -40,7 +41,7 @@ describe("Buffer post sheet validation", () => {
   });
 
   it("shows a channel error after the user deselects every channel", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]));
+    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(defaultBufferChannel.id);
@@ -55,7 +56,7 @@ describe("Buffer post sheet validation", () => {
   });
 
   it("auto-selects a brand-new channel when the previous selection disappears", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]));
+    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(defaultBufferChannel.id);
@@ -90,7 +91,7 @@ describe("Buffer post sheet validation", () => {
     };
 
     bufferChannelsState.channels = [defaultBufferChannel, otherChannel];
-    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]));
+    const { result } = renderHook(() => useBufferPostSheet([PUBLIC_IMAGE]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([

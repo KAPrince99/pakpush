@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import {
+  bufferPostSheetHookWrapper,
   bufferChannelsState,
   bufferQueueCalls,
   bufferQueuePayloads,
@@ -50,7 +51,7 @@ describe("Phase 3 Step 8 workflow", () => {
   });
 
   it("selects Instagram and Facebook with independent caption drafts on customise", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -77,7 +78,7 @@ describe("Phase 3 Step 8 workflow", () => {
   });
 
   it("keeps Facebook unchanged when Instagram caption is edited", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -102,7 +103,7 @@ describe("Phase 3 Step 8 workflow", () => {
   });
 
   it("keeps Instagram unchanged when Facebook caption is edited", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -138,7 +139,7 @@ describe("Phase 3 Step 8 workflow", () => {
       facebookChannel,
       linkedInChannel,
     ];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -176,7 +177,7 @@ describe("Phase 3 Step 8 workflow", () => {
   });
 
   it("excludes Facebook from publishing after it is removed", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -217,7 +218,7 @@ describe("Phase 3 Step 8 workflow", () => {
   });
 
   it("preserves the Facebook caption when re-added in the same session", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(facebookChannel.id);
@@ -258,7 +259,7 @@ describe("Phase 3 Step 8 workflow", () => {
       defaultBufferChannel,
       secondInstagramChannel,
     ];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -292,7 +293,7 @@ describe("Phase 3 Step 8 workflow", () => {
   });
 
   it("queues each selected channel with its own caption", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);
@@ -337,7 +338,7 @@ describe("Phase 3 Step 8 workflow", () => {
 
   it("keeps other channel results accurate when one channel fails", async () => {
     bufferQueueState.failChannelIds = [facebookChannel.id];
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toHaveLength(2);

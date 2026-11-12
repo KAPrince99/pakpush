@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import {
+  bufferPostSheetHookWrapper,
   bufferChannelsState,
   defaultBufferChannel,
   notifyBufferMocks,
@@ -32,7 +33,7 @@ describe("Buffer post sheet customise each channel", () => {
   });
 
   it("seeds the first selected channel as active when customise turns on", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -54,7 +55,7 @@ describe("Buffer post sheet customise each channel", () => {
   });
 
   it("seeds every selected channel with the existing shared caption on customise", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([
@@ -90,7 +91,7 @@ describe("Buffer post sheet customise each channel", () => {
   });
 
   it("keeps independent captions and images when switching channel tabs", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(twitterChannel.id);
@@ -143,7 +144,7 @@ describe("Buffer post sheet customise each channel", () => {
   });
 
   it("stores independent captionsByChannelId after editing two channels", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(twitterChannel.id);
@@ -177,7 +178,7 @@ describe("Buffer post sheet customise each channel", () => {
   });
 
   it("restores the shared caption on Use same post and keeps channel drafts for later", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(twitterChannel.id);
@@ -226,7 +227,7 @@ describe("Buffer post sheet customise each channel", () => {
   });
 
   it("preserves a channel caption after deselect and restores it on re-add", async () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toContain(twitterChannel.id);
@@ -278,7 +279,7 @@ describe("Buffer post sheet customise each channel", () => {
       secondInstagramChannel,
     ];
 
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     await waitFor(() => {
       expect(result.current.selectedIds).toEqual([

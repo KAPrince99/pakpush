@@ -180,6 +180,35 @@ export async function getFlatLayGenerationById(
   return data;
 }
 
+/** Completed Flat Lay rows whose output_url is in the given list (caller-owned). */
+export async function getCompletedFlatLayGenerationsByOutputUrls(
+  userId: string,
+  outputUrls: readonly string[],
+): Promise<FlatLayGeneration[]> {
+  const urls = [...new Set(outputUrls.map((url) => url.trim()).filter(Boolean))];
+  if (urls.length === 0) {
+    return [];
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("flat_lay_generations")
+    .select(FLAT_LAY_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .eq("status", "completed")
+    .in("output_url", urls);
+
+  if (error) {
+    logServerError(
+      error,
+      "flatLayGenerationService.getCompletedFlatLayGenerationsByOutputUrls",
+    );
+    throw new AppError("Unable to load generation.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}
+
 export async function listFlatLayGenerationsByBatchId(
   userId: string,
   batchId: string,

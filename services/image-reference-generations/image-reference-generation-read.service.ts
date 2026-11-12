@@ -34,6 +34,35 @@ export async function getImageReferenceGenerationById(
   return data;
 }
 
+/** Completed Image Reference rows whose output_url is in the list. */
+export async function getCompletedImageReferenceGenerationsByOutputUrls(
+  userId: string,
+  outputUrls: readonly string[],
+): Promise<ImageReferenceGeneration[]> {
+  const urls = [...new Set(outputUrls.map((url) => url.trim()).filter(Boolean))];
+  if (urls.length === 0) {
+    return [];
+  }
+
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("image_reference_generations")
+    .select(IMAGE_REFERENCE_GENERATION_COLUMNS)
+    .eq("user_id", userId)
+    .eq("status", "completed")
+    .in("output_url", urls);
+
+  if (error) {
+    logServerError(
+      error,
+      "imageReferenceGenerationService.getCompletedImageReferenceGenerationsByOutputUrls",
+    );
+    throw new AppError("Unable to load generation.", "INTERNAL", 500);
+  }
+
+  return data ?? [];
+}
+
 export async function listCompletedImageReferenceGenerationsForUser(
   userId: string,
   options: { limit?: number; offset?: number } = {},

@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BUFFER_RETURN_MESSAGES } from "@/features/buffer/constants";
 
 type BufferConnectedNoticeProps = {
   onDone: () => void;
   message?: string;
+  /** Green for Buffer flows; blue for Pakpush-only success (e.g. draft saved). */
+  tone?: "buffer" | "app";
 };
 
 export function BufferConnectedNotice({
   onDone,
   message = BUFFER_RETURN_MESSAGES.connected,
+  tone = "buffer",
 }: BufferConnectedNoticeProps) {
   const onDoneRef = useRef(onDone);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     onDoneRef.current = onDone;
@@ -23,8 +32,12 @@ export function BufferConnectedNotice({
     return () => window.clearTimeout(timer);
   }, []);
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center">
+  if (!mounted) {
+    return null;
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-4 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
@@ -33,7 +46,11 @@ export function BufferConnectedNotice({
       >
         <svg
           aria-hidden="true"
-          className="mx-auto h-16 w-16 text-emerald-600"
+          className={
+            tone === "buffer"
+              ? "mx-auto h-16 w-16 text-emerald-600"
+              : "mx-auto h-16 w-16 text-accent"
+          }
           viewBox="0 0 64 64"
         >
           <circle
@@ -54,6 +71,7 @@ export function BufferConnectedNotice({
           {message}
         </h2>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

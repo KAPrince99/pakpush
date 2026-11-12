@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import {
+  bufferPostSheetHookWrapper,
   bufferChannelsState,
   bufferLatestPublishState,
   defaultBufferChannel,
@@ -52,7 +53,7 @@ describe("Buffer post sheet draft state", () => {
   });
 
   it("keeps a caption edit after toggling channels", () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     act(() => {
       result.current.setCaption("My draft caption");
@@ -66,7 +67,7 @@ describe("Buffer post sheet draft state", () => {
   });
 
   it("does not overwrite a caption edit when latest publish arrives late", () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     act(() => {
       result.current.setCaption("Typed before hydrate");
@@ -84,7 +85,7 @@ describe("Buffer post sheet draft state", () => {
   });
 
   it("hydrates caption from latest publish when the draft is pristine", () => {
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     act(() => {
       bufferLatestPublishState.publish = savedPublish({
@@ -103,7 +104,7 @@ describe("Buffer post sheet draft state", () => {
       caption: "First saved caption",
     });
 
-    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]));
+    const { result } = renderHook(() => useBufferPostSheet([IMAGE_A]), { wrapper: bufferPostSheetHookWrapper });
 
     expect(result.current.caption).toBe("First saved caption");
 
