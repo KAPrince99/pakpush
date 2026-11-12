@@ -146,6 +146,15 @@ export function BufferPostDetails({ sheet, onClose }: BufferPostDetailsProps) {
               Save as draft
             </span>
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy || !sheet.canPreview}
+            className="rounded-none border-transparent bg-[color-mix(in_srgb,var(--warning)_42%,var(--background))] text-foreground hover:bg-[color-mix(in_srgb,var(--warning)_55%,var(--background))] disabled:bg-hover"
+            onClick={sheet.openPreview}
+          >
+            Preview
+          </Button>
           <BufferPostSubmit
             disabled={sheet.submitDisabled || sheet.draftSaving}
             pending={isSubmitting}

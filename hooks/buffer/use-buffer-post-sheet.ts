@@ -18,6 +18,7 @@ import {
   bufferChannelAddedMessage,
   bufferChannelLabel,
 } from "@/features/buffer/lib/buffer-channel-label";
+import { resolveChannelPreviewModels } from "@/features/buffer/lib/buffer-channel-preview";
 import { buildPreparedContentPosts } from "@/features/buffer/lib/prepared-content";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
 import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
@@ -63,6 +64,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const [isDirty, setIsDirty] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [viewingDrafts, setViewingDrafts] = useState(false);
+  const [viewingPreview, setViewingPreview] = useState(false);
   const [draftSavedMessage, setDraftSavedMessage] = useState<string | null>(null);
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
   // Prefetch while the sheet is open so Drafts rarely starts from an empty flash.
@@ -213,6 +215,45 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     () => captionsByChannelIdFromDrafts(draftsByChannelId),
     [draftsByChannelId],
   );
+
+  const canPreview = selectedIds.length > 0;
+
+  const previewItems = useMemo(() => {
+    if (!viewingPreview) {
+      return [];
+    }
+
+    return resolveChannelPreviewModels({
+      channels: channelOptions,
+      selectedChannelIds: selectedIds,
+      draftsByChannelId,
+      sharedView: createBufferChannelDraft({
+        imageUrls,
+        caption,
+        format,
+        music,
+        firstComment,
+        collaborators,
+        mode,
+        scheduledAt,
+      }),
+      editSeparately,
+    });
+  }, [
+    caption,
+    channelOptions,
+    collaborators,
+    draftsByChannelId,
+    editSeparately,
+    firstComment,
+    format,
+    imageUrls,
+    mode,
+    music,
+    scheduledAt,
+    selectedIds,
+    viewingPreview,
+  ]);
 
   const snapshotViewDraft = useCallback((): BufferChannelDraft => {
     return createBufferChannelDraft({
@@ -581,6 +622,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       return;
     }
 
+    setViewingPreview(false);
     setPickingTime(false);
     setPickingImage(true);
   }, [canAddImage]);
@@ -796,6 +838,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const openSchedule = useCallback(() => {
     markDirty();
     setPostMode("schedule");
+    setViewingPreview(false);
     setPickingImage(false);
     setPickingTime(true);
   }, [markDirty, setPostMode]);
@@ -940,6 +983,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
       hasUserDraft.current = true;
       setIsDirty(false);
       setViewingDrafts(false);
+      setViewingPreview(false);
       setPickingImage(false);
       setPickingTime(false);
       setCaptionBaseline(view.caption);
@@ -965,11 +1009,35 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   const openDrafts = useCallback(() => {
     setPickingImage(false);
     setPickingTime(false);
+    setViewingPreview(false);
     setViewingDrafts(true);
   }, []);
 
   const closeDrafts = useCallback(() => {
     setViewingDrafts(false);
+  }, []);
+
+  const openPreview = useCallback(() => {
+    if (selectedIdsRef.current.length === 0) {
+      setChannelsTouched(true);
+      return;
+    }
+
+    if (editSeparatelyRef.current && activeChannelIdRef.current) {
+      writeDraftsForTargets(
+        [activeChannelIdRef.current],
+        snapshotViewDraft(),
+      );
+    }
+
+    setPickingImage(false);
+    setPickingTime(false);
+    setViewingDrafts(false);
+    setViewingPreview(true);
+  }, [snapshotViewDraft, writeDraftsForTargets]);
+
+  const closePreview = useCallback(() => {
+    setViewingPreview(false);
   }, []);
 
   const deleteDraftFromList = useCallback(
@@ -995,6 +1063,11 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
   );
 
   const requestClose = useCallback(() => {
+    if (viewingPreview) {
+      setViewingPreview(false);
+      return "stay" as const;
+    }
+
     if (viewingDrafts) {
       setViewingDrafts(false);
       return "stay" as const;
@@ -1006,7 +1079,7 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
 
     setConfirmingClose(true);
     return "confirm" as const;
-  }, [isDirty, viewingDrafts]);
+  }, [isDirty, viewingDrafts, viewingPreview]);
 
   const cancelDirtyClose = useCallback(() => {
     setConfirmingClose(false);
@@ -1426,6 +1499,11 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     viewingDrafts,
     openDrafts,
     closeDrafts,
+    viewingPreview,
+    canPreview,
+    previewItems,
+    openPreview,
+    closePreview,
     drafts: draftsQuery.data ?? [],
     // Skeleton while first load, or while refetching an empty cache (avoids
     // "No saved drafts yet" flashing before the real list arrives).

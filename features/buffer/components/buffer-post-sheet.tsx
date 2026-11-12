@@ -9,6 +9,7 @@ import { BufferPostDirtyCloseDialog } from "@/features/buffer/components/buffer-
 import { BufferPostDraftsList } from "@/features/buffer/components/buffer-post-drafts-list";
 import { BufferPostFrame } from "@/features/buffer/components/buffer-post-frame";
 import { BufferPostImagePicker } from "@/features/buffer/components/buffer-post-image-picker";
+import { BufferChannelPhonePreview } from "@/features/buffer/components/buffer-channel-phone-preview";
 import { BufferPostPreview } from "@/features/buffer/components/buffer-post-preview";
 import { BufferPostSchedule } from "@/features/buffer/components/buffer-post-schedule";
 import { BufferPublishMixedNotice } from "@/features/buffer/components/buffer-publish-mixed-notice";
@@ -69,6 +70,7 @@ export const BufferPostSheet = memo(function BufferPostSheet({
 
   const tourHidden =
     sheet.viewingDrafts ||
+    sheet.viewingPreview ||
     sheet.pickingImage ||
     sheet.pickingTime ||
     Boolean(sheet.pendingImageUrls) ||
@@ -78,8 +80,11 @@ export const BufferPostSheet = memo(function BufferPostSheet({
 
   return (
     <>
-      <BufferPostFrame customiseActive={sheet.editSeparately}>
-        {!sheet.viewingDrafts ? (
+      <BufferPostFrame
+        customiseActive={sheet.editSeparately}
+        previewActive={sheet.viewingPreview}
+      >
+        {!sheet.viewingDrafts && !sheet.viewingPreview ? (
           <div
             id="buffer-post-editor-images"
             className="flex h-[42vh] min-h-0 flex-col gap-1.5 overflow-hidden sm:h-full"
@@ -93,44 +98,51 @@ export const BufferPostSheet = memo(function BufferPostSheet({
             <BufferFieldError message={sheet.imageError} />
           </div>
         ) : null}
-        <form
-          className={cn(
-            "flex min-h-0 flex-col gap-5",
-            sheet.pickingImage || sheet.viewingDrafts
-              ? "overflow-hidden"
-              : "overflow-y-auto",
-            sheet.viewingDrafts ? "sm:col-span-2" : null,
-          )}
-          onSubmit={sheet.onSubmit}
-          noValidate
-        >
-          {sheet.viewingDrafts ? (
-            <BufferPostDraftsList
-              drafts={sheet.drafts}
-              pending={sheet.draftsPending}
-              failed={sheet.draftsFailed}
-              onBack={sheet.closeDrafts}
-              onOpen={sheet.hydrateFromDraft}
-              onDelete={sheet.deleteDraftFromList}
-              deletingId={sheet.deletingDraftId}
-            />
-          ) : sheet.pickingImage ? (
-            <BufferPostImagePicker
-              empty={sheet.imageUrls.length === 0}
-              remainingSlots={sheet.remainingImageSlots}
-              onCancel={sheet.cancelImagePicker}
-              onConfirm={sheet.addImages}
-            />
-          ) : sheet.pickingTime ? (
-            <BufferPostSchedule
-              scheduledAt={sheet.scheduledAt}
-              onCancel={sheet.cancelSchedule}
-              onDone={sheet.confirmSchedule}
-            />
-          ) : (
-            <BufferPostDetails sheet={sheet} onClose={handleClose} />
-          )}
-        </form>
+        {sheet.viewingPreview ? (
+          <BufferChannelPhonePreview
+            items={sheet.previewItems}
+            onBack={sheet.closePreview}
+          />
+        ) : (
+          <form
+            className={cn(
+              "flex min-h-0 flex-col gap-5",
+              sheet.pickingImage || sheet.viewingDrafts
+                ? "overflow-hidden"
+                : "overflow-y-auto",
+              sheet.viewingDrafts ? "sm:col-span-2" : null,
+            )}
+            onSubmit={sheet.onSubmit}
+            noValidate
+          >
+            {sheet.viewingDrafts ? (
+              <BufferPostDraftsList
+                drafts={sheet.drafts}
+                pending={sheet.draftsPending}
+                failed={sheet.draftsFailed}
+                onBack={sheet.closeDrafts}
+                onOpen={sheet.hydrateFromDraft}
+                onDelete={sheet.deleteDraftFromList}
+                deletingId={sheet.deletingDraftId}
+              />
+            ) : sheet.pickingImage ? (
+              <BufferPostImagePicker
+                empty={sheet.imageUrls.length === 0}
+                remainingSlots={sheet.remainingImageSlots}
+                onCancel={sheet.cancelImagePicker}
+                onConfirm={sheet.addImages}
+              />
+            ) : sheet.pickingTime ? (
+              <BufferPostSchedule
+                scheduledAt={sheet.scheduledAt}
+                onCancel={sheet.cancelSchedule}
+                onDone={sheet.confirmSchedule}
+              />
+            ) : (
+              <BufferPostDetails sheet={sheet} onClose={handleClose} />
+            )}
+          </form>
+        )}
       </BufferPostFrame>
       <BufferPostTour spotlightHidden={tourHidden} />
       {sheet.addedMessage ? (
