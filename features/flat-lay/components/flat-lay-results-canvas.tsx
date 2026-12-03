@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { Button } from "@/components/ui/button";
+import { FlatLayDetectionBanner } from "@/features/flat-lay/components/flat-lay-detection-banner";
 import { FLAT_LAY_EMPTY_RESULT_LABEL } from "@/features/flat-lay/constants";
 import { StudioImage } from "@/features/studio-shell/components/studio-image";
 import { StudioPartialResultBanner } from "@/features/studio-shell/components/studio-partial-result-banner";
@@ -36,6 +37,7 @@ export const FlatLayResultsCanvas = memo(function FlatLayResultsCanvas() {
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-background">
+      <FlatLayDetectionBanner />
       <StudioResultCanvas
         className="bg-background"
         outputUrl={resultUrl}

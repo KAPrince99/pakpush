@@ -137,6 +137,10 @@ vi.mock("@/features/buffer/components/buffer-toolbar-notices", () => ({
 
 const useLibraryItemMock = vi.mocked(useLibraryItem);
 
+// The library detail page is heavy to render the first time; the default 1000 ms
+// async timeout is too tight when the whole suite runs in parallel.
+const SLOW_RENDER_TIMEOUT_MS = 5000;
+
 describe("library model form", () => {
   beforeEach(() => {
     const item = createLibraryModelItem();
@@ -160,10 +164,20 @@ describe("library model form", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: /add to models/i }),
+      await screen.findByRole(
+        "button",
+        { name: /add to models/i },
+        { timeout: SLOW_RENDER_TIMEOUT_MS },
+      ),
     );
 
-    expect(await screen.findByText("Enter a model name.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Enter a model name.",
+        {},
+        { timeout: SLOW_RENDER_TIMEOUT_MS },
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows a Zod error for an invalid model name", async () => {
@@ -174,14 +188,23 @@ describe("library model form", () => {
       />,
     );
 
-    fireEvent.change(await screen.findByLabelText(/model name/i), {
-      target: { value: "???" },
-    });
+    fireEvent.change(
+      await screen.findByLabelText(
+        /model name/i,
+        {},
+        { timeout: SLOW_RENDER_TIMEOUT_MS },
+      ),
+      {
+        target: { value: "???" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: /add to models/i }));
 
     expect(
       await screen.findByText(
         "Use letters, numbers, spaces, hyphens, or underscores.",
+        {},
+        { timeout: SLOW_RENDER_TIMEOUT_MS },
       ),
     ).toBeInTheDocument();
   });

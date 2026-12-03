@@ -1,7 +1,11 @@
 import "server-only";
 
-import OpenAI, { toFile } from "openai";
+import { toFile } from "openai";
 import { buildClothingSecondPassPrompt } from "@/features/generations/prompt";
+import {
+  captureOpenAIGeneration,
+  createOpenAIClient,
+} from "@/lib/ai/posthog-openai";
 import { serverEnv } from "@/lib/env/server";
 import { AppError, logServerError } from "@/lib/errors";
 import {
@@ -17,6 +21,7 @@ import type {
   ImageGenerationProvider,
   ImageGenerationResult,
   ImageInput,
+  AiImageGenerationRequest,
   ImageReferenceRequest,
   ReferenceTryOnRequest,
   StudioPortraitRequest,
@@ -155,12 +160,14 @@ async function applyClothingSecondPass(
   clothingImage: ImageInput,
   context: string,
   lockColorGrade: boolean,
+  observability: AiImageGenerationRequest["observability"],
 ): Promise<ImageGenerationResult> {
   try {
     return await runImageEdit({
       images: [resultAsImageInput(base, "campaign.webp"), clothingImage],
       prompt: buildClothingSecondPassPrompt({ lockColorGrade }),
       context,
+      observability,
       inputFidelity: "high",
     });
   } catch (error) {
@@ -178,6 +185,7 @@ async function applyClothingSecondPass(
           conservative: true,
         }),
         context: `${context}.conservative`,
+        observability,
         inputFidelity: "high",
       });
     } catch (retryError) {
@@ -195,6 +203,7 @@ async function runImageEdit(params: {
   images: ImageInput[];
   prompt: string;
   context: string;
+  observability: AiImageGenerationRequest["observability"];
   /** Override env fidelity when the active model supports it. */
   inputFidelity?: "low" | "high";
   /** Override GENERATION_MODEL for this call. */
@@ -217,7 +226,7 @@ async function runImageEdit(params: {
     throw new AppError("Image generation is not configured.", "INTERNAL", 500);
   }
 
-  const client = new OpenAI({
+  const client = createOpenAIClient({
     apiKey: serverEnv.OPENAI_API_KEY,
     timeout: OPENAI_TIMEOUT_MS,
     maxRetries: 0,
@@ -234,6 +243,7 @@ async function runImageEdit(params: {
       : MAX_EDIT_ATTEMPTS;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const attemptStartedAt = Date.now();
     try {
       const response = await client.images.edit({
         model,
@@ -243,9 +253,19 @@ async function runImageEdit(params: {
         quality: params.quality ?? serverEnv.GENERATION_QUALITY,
         output_format: OUTPUT_FORMAT,
         n: 1,
+        // PostHog's OpenAI wrapper does not instrument images.edit, so the
+        // posthog* tracking fields would be forwarded to OpenAI and rejected
+        // ("Unknown parameter: 'posthogDistinctId'"). Do not spread them here;
+        // record the call with captureOpenAIGeneration instead.
         ...(supportsInputFidelity(model)
           ? { input_fidelity: inputFidelity }
           : {}),
+      });
+
+      captureOpenAIGeneration({
+        observability: params.observability,
+        model,
+        latencySeconds: (Date.now() - attemptStartedAt) / 1000,
       });
 
       const base64 = response.data?.[0]?.b64_json;
@@ -266,6 +286,13 @@ async function runImageEdit(params: {
       if (error instanceof AppError) {
         throw error;
       }
+
+      captureOpenAIGeneration({
+        observability: params.observability,
+        model,
+        latencySeconds: (Date.now() - attemptStartedAt) / 1000,
+        error,
+      });
 
       lastError = error;
 
@@ -353,6 +380,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         ],
         prompt: request.prompt,
         context: "openAIProvider.generateTryOn",
+        observability: request.observability,
         inputFidelity: "high",
       });
 
@@ -365,6 +393,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         request.clothingImage,
         "openAIProvider.generateTryOn.clothing",
         false,
+        request.observability,
       );
     },
 
@@ -379,6 +408,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: [request.styleReferenceImage, ...request.sourceImages],
         prompt: request.prompt,
         context: "openAIProvider.generateStudioPortrait",
+        observability: request.observability,
       });
     },
 
@@ -395,6 +425,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         ],
         prompt: request.prompt,
         context: "openAIProvider.generateReferenceTryOn",
+        observability: request.observability,
         inputFidelity: "high",
       });
 
@@ -407,6 +438,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         request.clothingImage,
         "openAIProvider.generateReferenceTryOn.clothing",
         Boolean(request.lockGrayscale),
+        request.observability,
       );
     },
 
@@ -421,6 +453,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
           images: [request.frameImage],
           prompt: request.lensRecolorPrompt,
           context: "openAIProvider.generateCampaignProductShot.lensRecolor",
+          observability: request.observability,
           inputFidelity: "high",
         });
 
@@ -436,6 +469,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: [productImage, request.referenceImage],
         prompt: request.sceneCompositePrompt,
         context: "openAIProvider.generateCampaignProductShot.sceneComposite",
+        observability: request.observability,
         inputFidelity: "high",
       });
     },
@@ -451,6 +485,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateImageReference",
+        observability: request.observability,
       });
     },
 
@@ -463,6 +498,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateOnModel",
+        observability: request.observability,
         size: "1024x1280",
         quality: "medium",
         retryPolicy: "on-model",
@@ -480,6 +516,7 @@ export function createOpenAIProvider(): ImageGenerationProvider {
         images: request.images,
         prompt: request.prompt,
         context: "openAIProvider.generateFlatLay",
+        observability: request.observability,
         size: "1024x1280",
         quality: "medium",
       });

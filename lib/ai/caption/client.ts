@@ -1,6 +1,6 @@
 import "server-only";
 
-import OpenAI from "openai";
+import { createOpenAIClient } from "@/lib/ai/posthog-openai";
 import { serverEnv } from "@/lib/env/server";
 import { AppError } from "@/lib/errors";
 
@@ -18,7 +18,7 @@ export function getCaptionOpenAIClient() {
     );
   }
 
-  return new OpenAI({
+  return createOpenAIClient({
     apiKey: serverEnv.OPENAI_API_KEY,
     timeout: OPENAI_TIMEOUT_MS,
   });

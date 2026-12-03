@@ -5,6 +5,7 @@ import {
   buildOnModelRequestFromGeneration,
 } from "@/lib/ai/on-model/prompts";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import type { AiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { OnModelProviderBusyError } from "@/lib/ai/image-generation/on-model-retry";
 import { logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
@@ -143,18 +144,21 @@ async function resolveViewImages(request: PromptRequest): Promise<ImageInput[]> 
 async function generateResolvedView(
   images: ImageInput[],
   prompt: string,
+  observability: AiObservabilityContext,
 ): Promise<GeneratedImage> {
   const provider = getImageGenerationProvider();
 
   return provider.generateOnModel({
     images,
     prompt,
+    observability,
   });
 }
 
 export async function runOnModelView(
   generation: OnModelGeneration,
   view: OnModelViewName,
+  observability: AiObservabilityContext,
 ): Promise<OnModelViewResult> {
   const label = view === "front" ? "Front" : "Back";
 
@@ -179,7 +183,11 @@ export async function runOnModelView(
     let image: GeneratedImage;
 
     try {
-      image = await generateResolvedView(resolvedImages, request.prompt);
+      image = await generateResolvedView(
+        resolvedImages,
+        request.prompt,
+        observability,
+      );
     } catch (error) {
       if (error instanceof OnModelProviderBusyError) {
         throw error;

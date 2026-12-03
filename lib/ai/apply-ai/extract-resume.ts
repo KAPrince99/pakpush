@@ -8,6 +8,10 @@ import {
 } from "@/lib/ai/apply-ai/client";
 import { EXTRACT_RESUME_SYSTEM_PROMPT } from "@/lib/ai/apply-ai/prompts/extract-resume";
 import {
+  aiObservabilityOptions,
+  type AiObservabilityContext,
+} from "@/lib/ai/posthog-openai";
+import {
   applyResumeExtractionSchema,
   formValuesFromExtraction,
 } from "@/schemas/apply-ai/resume-pdf.schema";
@@ -17,6 +21,7 @@ import type { ApplyProfileDefaults } from "@/types/apply-ai";
 export async function extractResumeFormValuesFromText(
   resumeText: string,
   defaults: ApplyProfileDefaults,
+  observability: AiObservabilityContext,
 ): Promise<ApplyResumeFormValues> {
   const client = getApplyAiOpenAIClient();
 
@@ -32,6 +37,7 @@ export async function extractResumeFormValuesFromText(
         applyResumeExtractionSchema,
         "resume",
       ),
+      ...aiObservabilityOptions(observability),
     });
 
     const message = completion.choices[0]?.message;

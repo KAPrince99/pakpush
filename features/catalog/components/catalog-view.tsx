@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import posthog from "posthog-js";
 import { useEffect, useId, useRef, useState } from "react";
 import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { AppImage } from "@/components/ui/app-image";
@@ -69,6 +70,9 @@ export function CatalogView() {
 
     try {
       await deleteMutation.mutateAsync({ id: pendingDelete.id });
+      posthog.capture("catalog_item_deleted", {
+        catalog_item_type: pendingDelete.type,
+      });
       setPendingDelete(null);
       if (editor.kind === "edit" && editor.item.id === pendingDelete.id) {
         setEditor({ kind: "closed" });
@@ -115,10 +119,17 @@ export function CatalogView() {
               onCancel={() => setEditor({ kind: "closed" })}
               onCreate={async (input) => {
                 await createMutation.mutateAsync(input);
+                posthog.capture("catalog_item_created", {
+                  catalog_item_type: input.type,
+                });
                 setEditor({ kind: "closed" });
               }}
               onUpdate={async (input) => {
                 await updateMutation.mutateAsync(input);
+                posthog.capture("catalog_item_updated", {
+                  catalog_item_type: input.type,
+                  image_changed: Boolean(input.file),
+                });
                 setEditor({ kind: "closed" });
               }}
             />

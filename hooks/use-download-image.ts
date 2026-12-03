@@ -32,8 +32,10 @@ export function useDownloadImage() {
 
     try {
       await triggerDownload(url, filename);
+      return true;
     } catch {
       setError("Unable to download the image.");
+      return false;
     } finally {
       setIsDownloading(false);
     }

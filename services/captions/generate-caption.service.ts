@@ -2,6 +2,7 @@ import "server-only";
 
 import { estimateAiCaptionCredits } from "@/features/usage/credit-costs";
 import { generateProductCaption } from "@/lib/ai/caption/generate";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { resolveCaptionContext } from "@/lib/ai/caption/resolve-caption-context";
 import {
   generateCaptionInputSchema,
@@ -42,7 +43,10 @@ export async function generateCaptionForUser(
   });
 
   try {
-    const caption = await generateProductCaption(context);
+    const caption = await generateProductCaption(
+      context,
+      createAiObservabilityContext(userId, captionChargeId),
+    );
     await chargeSuccessfulImageCredit({
       userId,
       tool: "ai_caption",

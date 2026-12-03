@@ -1,6 +1,7 @@
 "use server";
 
 import { runAction } from "@/lib/actions/run-action";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError } from "@/lib/errors";
 import {
   extractResumeFormValuesFromText,
@@ -33,9 +34,13 @@ export async function parseApplyResumePdfAction(
 
     const text = await extractResumePdfText(bytes);
 
-    return extractResumeFormValuesFromText(text, {
-      fullName: user.full_name,
-      email: user.email,
-    });
+    return extractResumeFormValuesFromText(
+      text,
+      {
+        fullName: user.full_name,
+        email: user.email,
+      },
+      createAiObservabilityContext(user.id, crypto.randomUUID()),
+    );
   }, "parseApplyResumePdfAction");
 }

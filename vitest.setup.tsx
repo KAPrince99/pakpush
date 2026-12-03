@@ -32,9 +32,19 @@ declare global {
 }
 
 vi.mock("next/image", () => ({
-  default: ({ src, alt }: { src: string; alt: string }) => (
+  default: ({
+    src,
+    alt,
+    onError,
+    onLoad,
+  }: {
+    src: string;
+    alt: string;
+    onError?: () => void;
+    onLoad?: () => void;
+  }) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} />
+    <img src={src} alt={alt} onError={onError} onLoad={onLoad} />
   ),
 }));
 

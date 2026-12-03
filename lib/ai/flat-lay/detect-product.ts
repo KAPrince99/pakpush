@@ -1,7 +1,11 @@
 import "server-only";
 
-import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
+import {
+  aiObservabilityOptions,
+  createOpenAIClient,
+  type AiObservabilityContext,
+} from "@/lib/ai/posthog-openai";
 import { z } from "zod";
 import {
   FLAT_LAY_DETECTION_CONFIDENCE_FLOOR,
@@ -35,7 +39,7 @@ function getFlatLayDetectionClient() {
     throw new AppError("Image generation is not configured.", "INTERNAL", 500);
   }
 
-  return new OpenAI({
+  return createOpenAIClient({
     apiKey: serverEnv.OPENAI_API_KEY,
     timeout: OPENAI_TIMEOUT_MS,
   });
@@ -79,6 +83,7 @@ export function normalizeFlatLayProductDetection(
  */
 export async function detectFlatLayProduct(
   imageUrl: string,
+  observability?: AiObservabilityContext,
 ): Promise<FlatLayProductDetection> {
   if (!imageUrl.trim()) {
     throw AppError.validation("A product image is required.");
@@ -110,6 +115,7 @@ export async function detectFlatLayProduct(
         flatLayProductDetectionResponseSchema,
         "flat_lay_product_detection",
       ),
+      ...aiObservabilityOptions(observability),
     });
 
     const message = completion.choices[0]?.message;

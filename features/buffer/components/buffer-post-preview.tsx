@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
@@ -46,8 +46,28 @@ function CarouselSlideImage({
         status === "loaded" ? "opacity-100" : "opacity-0",
       )}
       onError={() => setStatus(url, "error")}
+      onLoad={() => setStatus(url, "loaded")}
     />
   );
+}
+
+function pruneStatuses(
+  current: Record<string, PreviewStatus>,
+  urls: string[],
+): Record<string, PreviewStatus> {
+  const next: Record<string, PreviewStatus> = {};
+
+  for (const url of urls) {
+    const status = current[url];
+
+    if (status) {
+      next[url] = status;
+    }
+  }
+
+  return Object.keys(next).length === Object.keys(current).length
+    ? current
+    : next;
 }
 
 function slideAlt(count: number, index: number) {
@@ -69,10 +89,11 @@ export const BufferPostPreview = memo(function BufferPostPreview({
   onAddImage?: () => void;
   canAddImage?: boolean;
 }) {
+  const count = imageUrls.length;
   const [index, setIndex] = useState(0);
   const [statuses, setStatuses] = useState<Record<string, PreviewStatus>>({});
-  const previousCountRef = useRef(imageUrls.length);
-  const count = imageUrls.length;
+  const [previousCount, setPreviousCount] = useState(count);
+  const [previousUrls, setPreviousUrls] = useState(imageUrls);
   const safeIndex = count === 0 ? 0 : Math.min(index, count - 1);
   const activeUrl = imageUrls[safeIndex] ?? "";
   const activeStatus = activeUrl ? (statuses[activeUrl] ?? "loading") : "error";
@@ -81,33 +102,22 @@ export const BufferPostPreview = memo(function BufferPostPreview({
   const showActions =
     (canAddImage && Boolean(onAddImage)) || (!empty && Boolean(onRemoveImage));
 
-  useEffect(() => {
-    if (count === 0) {
-      setIndex(0);
-      previousCountRef.current = 0;
-      return;
-    }
+  // Adjust state while rendering when the props change (no effect needed):
+  // jump to a newly added photo, otherwise keep the index within range.
+  if (count !== previousCount) {
+    setPreviousCount(count);
+    setIndex(
+      count > previousCount
+        ? count - 1
+        : Math.min(index, Math.max(count - 1, 0)),
+    );
+  }
 
-    if (count > previousCountRef.current) {
-      setIndex(count - 1);
-    } else {
-      setIndex((current) => Math.min(current, count - 1));
-    }
-
-    previousCountRef.current = count;
-  }, [count]);
-
-  useEffect(() => {
-    setStatuses((current) => {
-      const next: Record<string, PreviewStatus> = {};
-
-      for (const url of imageUrls) {
-        next[url] = current[url] ?? "loading";
-      }
-
-      return next;
-    });
-  }, [imageUrls]);
+  // Drop load/error state for photos that are no longer in the list.
+  if (imageUrls !== previousUrls) {
+    setPreviousUrls(imageUrls);
+    setStatuses((current) => pruneStatuses(current, imageUrls));
+  }
 
   function show(next: number) {
     if (count === 0) {

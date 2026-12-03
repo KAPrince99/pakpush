@@ -21,6 +21,7 @@ export type AppImageProps = {
   /** Skip the Next optimizer. Defaults to true for remote URLs. */
   unoptimized?: boolean;
   onError?: () => void;
+  onLoad?: () => void;
 };
 
 /**
@@ -39,6 +40,7 @@ export function AppImage({
   priority = false,
   unoptimized,
   onError,
+  onLoad,
 }: AppImageProps) {
   const ephemeral = isEphemeralSrc(src);
   const remote = isRemoteSrc(src);
@@ -52,6 +54,7 @@ export function AppImage({
         alt={alt}
         className={cn(fill && "absolute inset-0 h-full w-full", className)}
         onError={onError}
+        onLoad={onLoad}
       />
     );
   }
@@ -67,6 +70,7 @@ export function AppImage({
         unoptimized={skipOptimizer}
         className={className}
         onError={onError}
+        onLoad={onLoad}
       />
     );
   }
@@ -83,6 +87,7 @@ export function AppImage({
         unoptimized={skipOptimizer}
         className={className}
         onError={onError}
+        onLoad={onLoad}
       />
     );
   }
@@ -99,6 +104,7 @@ export function AppImage({
       unoptimized={skipOptimizer}
       className={className}
       onError={onError}
+      onLoad={onLoad}
     />
   );
 }

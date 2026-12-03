@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useEffect, useMemo, useState } from "react";
 import { arrivalClass } from "@/features/apps/arrival";
 import { MediaPostsAccountSwitcher } from "@/features/media-posts/components/media-posts-account-switcher";
@@ -143,6 +144,12 @@ export function MediaPostsView() {
 
     deleteMutation.mutate(posts, {
       onSuccess: (data) => {
+        if (data.deleted.length > 0) {
+          posthog.capture("media_posts_deleted", {
+            deleted_count: data.deleted.length,
+            failed_count: data.failedCount,
+          });
+        }
         setSelectedIds((current) => {
           const next = new Set(current);
           for (const attemptId of data.deleted) {

@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
@@ -53,15 +54,26 @@ export function ModelGenerationWorkspace() {
     isGenerating ||
     (activeGeneration != null && isGenerationActive(activeGeneration.status));
 
+  function handleStartGeneration() {
+    posthog.capture("model_generation_requested", {
+      source_count: sources.length,
+      is_regeneration: showResult,
+    });
+    startGeneration();
+  }
+
   async function handleDownload() {
     if (!activeGeneration?.output_url) {
       return;
     }
 
-    await download(
+    const downloaded = await download(
       activeGeneration.output_url,
       downloadFilename(activeGeneration.id),
     );
+    if (downloaded) {
+      posthog.capture("model_generation_downloaded");
+    }
   }
 
   return (
@@ -148,7 +160,7 @@ export function ModelGenerationWorkspace() {
                   type="button"
                   className="w-full sm:w-auto"
                   disabled={!canStart}
-                  onClick={startGeneration}
+                  onClick={handleStartGeneration}
                 >
                   <span className="inline-flex items-center gap-2">
                     {isGenerating ? <PakpushSpinner /> : null}
@@ -206,7 +218,7 @@ export function ModelGenerationWorkspace() {
                 type="button"
                 variant="secondary"
                 disabled={!canStart}
-                onClick={startGeneration}
+                onClick={handleStartGeneration}
               >
                 Try again
               </Button>
@@ -250,7 +262,7 @@ export function ModelGenerationWorkspace() {
                   variant="secondary"
                   size="sm"
                   disabled={!canStart}
-                  onClick={startGeneration}
+                  onClick={handleStartGeneration}
                 >
                   Regenerate
                 </Button>

@@ -1,8 +1,16 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as renderUi,
+  screen,
+} from "@testing-library/react";
 import { NextRequest } from "next/server";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageReferenceStudioToolbar } from "@/features/image-reference/components/image-reference-studio-toolbar";
 import { useImageReferenceStore } from "@/features/image-reference/store/image-reference-store";
+import { BUFFER_TAB_BLOCKED } from "@/features/buffer/constants";
 import { BUFFER_CHANNELS_URL } from "@/lib/buffer/channels";
 import { BUFFER_OAUTH_COOKIES } from "@/lib/buffer/oauth";
 import {
@@ -10,6 +18,7 @@ import {
   queueBufferPostInputSchema,
 } from "@/schemas/buffer/buffer.schema";
 import {
+  bufferPostSheetHookWrapper,
   bufferChannelsRefetch,
   bufferChannelsState,
   bufferConnectionRefetch,
@@ -21,6 +30,12 @@ import {
   setCompletedImageReferenceLook,
   setMockActiveGeneration,
 } from "@/tests/imageReference/helpers/generateHook";
+import { createMockTourPersistence } from "@/tests/studioTour/helpers/mock-persistence";
+
+vi.mock("@/hooks/studio-onboarding/use-studio-tour-persistence", () => ({
+  useStudioTourPersistence: () =>
+    createMockTourPersistence({ dismissed: true }),
+}));
 
 const { completeBufferConnection, requireCurrentUser } = vi.hoisted(() => ({
   completeBufferConnection: vi.fn(),
@@ -36,6 +51,11 @@ vi.mock("@/services/users", () => ({
 }));
 
 import { GET } from "@/app/api/buffer/callback/route";
+
+// The post sheet reads the QueryClient (usage invalidation), so every render needs a provider.
+function render(ui: ReactElement) {
+  return renderUi(ui, { wrapper: bufferPostSheetHookWrapper });
+}
 
 function setDocumentVisibility(state: "visible" | "hidden") {
   Object.defineProperty(document, "visibilityState", {
@@ -262,7 +282,7 @@ describe("Buffer phase lock", () => {
     expect(assign).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe("/image-reference");
     expect(
-      screen.getByText("Allow the new tab in your browser, then try again."),
+      screen.getByText(BUFFER_TAB_BLOCKED),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("dialog", { name: "Connect your social accounts" }),

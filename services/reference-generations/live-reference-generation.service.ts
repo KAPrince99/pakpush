@@ -3,6 +3,7 @@ import "server-only";
 import { buildReferenceTryOnPrompt } from "@/features/reference/prompt";
 import { resolveProductForGeneration } from "@/features/products/catalog";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput, isMostlyGrayscale } from "@/services/generations/image-resolver.service";
 import {
@@ -24,6 +25,10 @@ export async function processLiveReferenceGeneration(
       throw AppError.notFound("Generation not found.");
     }
 
+    const observability = createAiObservabilityContext(
+      generation.user_id,
+      generation.id,
+    );
     const product = resolveProductForGeneration(generation);
 
     if (!product) {
@@ -96,6 +101,7 @@ export async function processLiveReferenceGeneration(
       shapeReferenceImage,
       lockGrayscale,
       prompt,
+      observability,
     });
 
     const { publicUrl } = await uploadGenerationOutput(

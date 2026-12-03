@@ -11,8 +11,8 @@ export async function detectFlatLayProductsAction(
   input: unknown,
 ): Promise<ActionResult<FlatLayMultiProductDetection>> {
   return runAction(async () => {
-    await syncCurrentUser();
+    const user = await syncCurrentUser();
     const parsed = detectFlatLayProductsActionInputSchema.parse(input);
-    return detectFlatLayProductsForUser(parsed);
+    return detectFlatLayProductsForUser(user.id, parsed);
   }, "detectFlatLayProductsAction");
 }

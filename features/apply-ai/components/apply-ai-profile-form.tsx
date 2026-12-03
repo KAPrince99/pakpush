@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import posthog from "posthog-js";
 import { FormProvider, useForm } from "react-hook-form";
 import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export function ApplyAiProfileForm({
 
     try {
       await saveProfile.mutateAsync(values);
+      posthog.capture("apply_profile_saved");
     } catch (error) {
       form.setError("root", {
         message:
@@ -72,6 +74,7 @@ export function ApplyAiProfileForm({
         }),
       );
       downloadPdfFile(file.pdfBase64, file.fileName);
+      posthog.capture("apply_profile_pdf_downloaded");
     } catch (error) {
       form.setError("root", {
         message:

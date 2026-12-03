@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useState } from "react";
 import { Rocket } from "lucide-react";
 import { USER_PLAN_LABELS } from "@/features/usage/constants";
@@ -41,7 +42,10 @@ export function HeaderPlanCredits({ className }: { className?: string }) {
         <button
           type="button"
           className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:opacity-90"
-          onClick={() => setUpgradeOpen(true)}
+          onClick={() => {
+            posthog.capture("upgrade_credits_opened");
+            setUpgradeOpen(true);
+          }}
         >
           <Rocket aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
           Upgrade

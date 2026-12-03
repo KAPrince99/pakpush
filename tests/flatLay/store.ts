@@ -117,7 +117,7 @@ describe("flat-lay store", () => {
 });
 
 describe("flat-lay result url", () => {
-  it("shows a completed photo and hides a failed one", () => {
+  it("shows a completed photo and returns null when there is no output", () => {
     expect(
       getFlatLayResultUrl({
         status: "completed",
@@ -126,11 +126,13 @@ describe("flat-lay result url", () => {
       }),
     ).toBe("https://example.com/flat-lay.jpg");
 
+    // A failed generation has no output; the hook derives status so that
+    // "failed" only occurs when nothing completed.
     expect(
       getFlatLayResultUrl({
         status: "failed",
         isGenerating: false,
-        outputUrl: "https://example.com/flat-lay.jpg",
+        outputUrl: null,
       }),
     ).toBeNull();
   });

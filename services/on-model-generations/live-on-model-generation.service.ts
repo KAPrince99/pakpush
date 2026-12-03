@@ -2,6 +2,7 @@ import "server-only";
 
 import { isOnModelGenerationReady, planOnModelViews } from "@/services/on-model-generations/generation-plan";
 import { OnModelProviderBusyError } from "@/lib/ai/image-generation/on-model-retry";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError, logServerError } from "@/lib/errors";
 import {
   claimOnModelGeneration,
@@ -123,6 +124,10 @@ export async function processLiveOnModelGeneration(
     );
   }
 
+  const observability = createAiObservabilityContext(
+    generation.user_id,
+    generation.id,
+  );
   const plan = planOnModelViews(generation);
   const views: OnModelViewName[] = [];
 
@@ -135,7 +140,7 @@ export async function processLiveOnModelGeneration(
   }
 
   const settled = await Promise.allSettled(
-    views.map((view) => runOnModelView(generation, view)),
+    views.map((view) => runOnModelView(generation, view, observability)),
   );
   const results = settled.map((result, index) => {
     const view = views[index] ?? "front";
