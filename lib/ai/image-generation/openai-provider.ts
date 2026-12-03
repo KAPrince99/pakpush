@@ -3,7 +3,7 @@ import "server-only";
 import { toFile } from "openai";
 import { buildClothingSecondPassPrompt } from "@/features/generations/prompt";
 import {
-  aiObservabilityOptions,
+  captureOpenAIGeneration,
   createOpenAIClient,
 } from "@/lib/ai/posthog-openai";
 import { serverEnv } from "@/lib/env/server";
@@ -243,6 +243,7 @@ async function runImageEdit(params: {
       : MAX_EDIT_ATTEMPTS;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const attemptStartedAt = Date.now();
     try {
       const response = await client.images.edit({
         model,
@@ -252,10 +253,19 @@ async function runImageEdit(params: {
         quality: params.quality ?? serverEnv.GENERATION_QUALITY,
         output_format: OUTPUT_FORMAT,
         n: 1,
-        ...aiObservabilityOptions(params.observability),
+        // PostHog's OpenAI wrapper does not instrument images.edit, so the
+        // posthog* tracking fields would be forwarded to OpenAI and rejected
+        // ("Unknown parameter: 'posthogDistinctId'"). Do not spread them here;
+        // record the call with captureOpenAIGeneration instead.
         ...(supportsInputFidelity(model)
           ? { input_fidelity: inputFidelity }
           : {}),
+      });
+
+      captureOpenAIGeneration({
+        observability: params.observability,
+        model,
+        latencySeconds: (Date.now() - attemptStartedAt) / 1000,
       });
 
       const base64 = response.data?.[0]?.b64_json;
@@ -276,6 +286,13 @@ async function runImageEdit(params: {
       if (error instanceof AppError) {
         throw error;
       }
+
+      captureOpenAIGeneration({
+        observability: params.observability,
+        model,
+        latencySeconds: (Date.now() - attemptStartedAt) / 1000,
+        error,
+      });
 
       lastError = error;
 

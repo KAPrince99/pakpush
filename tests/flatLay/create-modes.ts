@@ -63,6 +63,7 @@ vi.mock("@/services/storage", () => ({
 }));
 
 vi.mock("@/services/usage", () => ({
+  getUserPlan: vi.fn().mockResolvedValue("free"),
   assertHasCredits: vi.fn().mockResolvedValue({ balance: 50, updatedAt: null }),
   reserveCreditsForGeneration: vi.fn().mockResolvedValue({
     id: "res-1",

@@ -79,3 +79,40 @@ export function aiObservabilityOptions(
 ) {
   return posthog && context ? context : {};
 }
+
+/**
+ * Records one `$ai_generation` event for a call PostHog's OpenAI wrapper does not
+ * instrument (for example `images.edit`), so it shows up in PostHog's AI view.
+ * Prompts and image data are intentionally not sent; only model, latency, status,
+ * and the seller/trace IDs are included.
+ */
+export function captureOpenAIGeneration(options: {
+  observability: AiObservabilityContext | undefined;
+  model: string;
+  latencySeconds: number;
+  error?: unknown;
+}) {
+  if (!posthog || !options.observability) {
+    return;
+  }
+
+  const { observability, error } = options;
+  const status = (error as { status?: unknown } | undefined)?.status;
+  const errorMessage =
+    error instanceof Error ? error.message : error ? String(error) : undefined;
+
+  posthog.capture({
+    distinctId: observability.posthogDistinctId,
+    event: "$ai_generation",
+    properties: {
+      $ai_trace_id: observability.posthogTraceId,
+      ...observability.posthogProperties,
+      $ai_provider: "openai",
+      $ai_model: options.model,
+      $ai_latency: options.latencySeconds,
+      $ai_http_status: error ? (typeof status === "number" ? status : 500) : 200,
+      $ai_is_error: Boolean(error),
+      ...(errorMessage ? { $ai_error: errorMessage } : {}),
+    },
+  });
+}
