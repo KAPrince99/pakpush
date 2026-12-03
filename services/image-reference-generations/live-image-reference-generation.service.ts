@@ -2,6 +2,7 @@ import "server-only";
 
 import { buildImageReferenceRequestFromGeneration } from "@/lib/ai/image-reference/prompts";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
 import { getImageReferenceGenerationById } from "@/services/image-reference-generations/image-reference-generation-read.service";
@@ -110,6 +111,11 @@ export async function processLiveImageReferenceGeneration(
     throw AppError.notFound("Generation not found.");
   }
 
+  const observability = createAiObservabilityContext(
+    generation.user_id,
+    generation.id,
+  );
+
   try {
     await markImageReferenceGenerationGenerating(generation.id);
   } catch (error) {
@@ -159,6 +165,7 @@ export async function processLiveImageReferenceGeneration(
     const result = await provider.generateImageReference({
       images: resolvedImages,
       prompt: request.prompt,
+      observability,
     });
 
     return saveGeneratedImage(generation, result);

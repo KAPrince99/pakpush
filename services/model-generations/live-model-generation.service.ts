@@ -5,6 +5,7 @@ import {
 } from "@/features/model-generation/constants";
 import { buildStudioPortraitPrompt } from "@/features/model-generation/prompt";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
 import {
@@ -27,6 +28,11 @@ export async function processLiveModelGeneration(
       throw AppError.notFound("Model generation not found.");
     }
 
+    const observability = createAiObservabilityContext(
+      generation.user_id,
+      generation.id,
+    );
+
     await markModelGenerationProcessing(generation.id);
 
     const sourceUrls = resolveModelGenerationSourceUrls(generation);
@@ -46,6 +52,7 @@ export async function processLiveModelGeneration(
       styleReferenceImage,
       sourceImages,
       prompt,
+      observability,
     });
 
     const { publicUrl } = await uploadGenerationOutput(

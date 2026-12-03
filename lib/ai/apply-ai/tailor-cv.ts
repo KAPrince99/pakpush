@@ -8,6 +8,10 @@ import {
 } from "@/lib/ai/apply-ai/client";
 import { groundTailoredCv } from "@/lib/ai/apply-ai/ground-cv";
 import { TAILOR_CV_SYSTEM_PROMPT } from "@/lib/ai/apply-ai/prompts/tailor-cv";
+import {
+  aiObservabilityOptions,
+  type AiObservabilityContext,
+} from "@/lib/ai/posthog-openai";
 import type { ApplyJobFormValues } from "@/schemas/apply-ai/job.schema";
 import type { ApplyResume } from "@/schemas/apply-ai/profile.schema";
 import {
@@ -32,6 +36,7 @@ function buildUserMessage(resume: ApplyResume, job: ApplyJobFormValues) {
 export async function generateTailoredCv(
   resume: ApplyResume,
   job: ApplyJobFormValues,
+  observability: AiObservabilityContext,
 ): Promise<ApplyTailoredCv> {
   const client = getApplyAiOpenAIClient();
 
@@ -47,6 +52,7 @@ export async function generateTailoredCv(
         applyTailoredCvDraftSchema,
         "tailored_cv",
       ),
+      ...aiObservabilityOptions(observability),
     });
 
     const message = completion.choices[0]?.message;

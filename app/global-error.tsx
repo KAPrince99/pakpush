@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import posthog from "posthog-js";
 import "./globals.css";
 
 type GlobalErrorProps = {
@@ -8,6 +10,10 @@ type GlobalErrorProps = {
 };
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
+  useEffect(() => {
+    posthog.captureException(error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body className="min-h-screen bg-background text-foreground antialiased">

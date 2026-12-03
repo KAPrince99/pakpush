@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useCallback, useEffect, useState } from "react";
 import { PakpushSpinner } from "@/components/brand/pakpush-spinner";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,11 @@ export function BrandView() {
         backgroundPreset,
         onModelBackgroundSceneId,
         modelId,
+      });
+      posthog.capture("brand_settings_saved", {
+        has_background_preset: Boolean(backgroundPreset),
+        has_on_model_scene: Boolean(onModelBackgroundSceneId),
+        has_house_model: Boolean(modelId),
       });
       setShowSavedModal(true);
     } catch (saveError) {

@@ -2,6 +2,7 @@
 
 import { runAction } from "@/lib/actions/run-action";
 import { generateTailoredCv } from "@/lib/ai/apply-ai";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError } from "@/lib/errors";
 import { applyJobFormSchema, type ApplyJobFormValues } from "@/schemas/apply-ai/job.schema";
 import { renderApplyCvPdf } from "@/lib/pdf/apply-ai/render-cv-pdf";
@@ -35,7 +36,11 @@ export async function createApplyCvAction(
     }
 
     const file = await renderApplyCvPdf(
-      await generateTailoredCv(resume, parsed.data),
+      await generateTailoredCv(
+        resume,
+        parsed.data,
+        createAiObservabilityContext(user.id, crypto.randomUUID()),
+      ),
     );
 
     return saveApplyCvForUser(user.id, file);

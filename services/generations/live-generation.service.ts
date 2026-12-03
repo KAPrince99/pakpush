@@ -3,6 +3,7 @@ import "server-only";
 import { buildTryOnPrompt } from "@/features/generations/prompt";
 import { resolveProductForGeneration } from "@/features/products/catalog";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError, logServerError } from "@/lib/errors";
 import {
   getGenerationById,
@@ -24,6 +25,10 @@ export async function processLiveGeneration(
       throw AppError.notFound("Generation not found.");
     }
 
+    const observability = createAiObservabilityContext(
+      generation.user_id,
+      generation.id,
+    );
     const product = resolveProductForGeneration(generation);
 
     if (!product) {
@@ -59,6 +64,7 @@ export async function processLiveGeneration(
       clothingImage,
       shapeReferenceImage,
       prompt,
+      observability,
     });
 
     const { publicUrl } = await uploadGenerationOutput(

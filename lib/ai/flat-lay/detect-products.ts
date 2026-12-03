@@ -5,6 +5,7 @@ import {
   FLAT_LAY_MIN_PRODUCT_IMAGES,
 } from "@/features/flat-lay/constants";
 import { detectFlatLayProduct } from "@/lib/ai/flat-lay/detect-product";
+import type { AiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError } from "@/lib/errors";
 import {
   flatLayMultiProductDetectionSchema,
@@ -36,6 +37,7 @@ export function deriveFlatLayCompositionType(
  */
 export async function detectFlatLayProducts(
   imageUrls: string[],
+  observability?: AiObservabilityContext,
 ): Promise<FlatLayMultiProductDetection> {
   if (
     imageUrls.length < FLAT_LAY_MIN_PRODUCT_IMAGES ||
@@ -55,7 +57,7 @@ export async function detectFlatLayProducts(
   }
 
   const detections = await Promise.all(
-    imageUrls.map((url) => detectFlatLayProduct(url)),
+    imageUrls.map((url) => detectFlatLayProduct(url, observability)),
   );
 
   const products: FlatLayDetectedProduct[] = detections.map(

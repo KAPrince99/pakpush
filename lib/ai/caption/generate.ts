@@ -10,6 +10,10 @@ import {
   captionSystemPromptForStudio,
 } from "@/lib/ai/caption/prompts";
 import type { CaptionProductContext } from "@/lib/ai/caption/types";
+import {
+  aiObservabilityOptions,
+  type AiObservabilityContext,
+} from "@/lib/ai/posthog-openai";
 import { BUFFER_CAPTION_MAX_LENGTH } from "@/lib/buffer/caption";
 import { AppError, logServerError } from "@/lib/errors";
 
@@ -29,6 +33,7 @@ function normalizeCaption(raw: string) {
 
 export async function generateProductCaption(
   context: CaptionProductContext,
+  observability: AiObservabilityContext,
 ): Promise<string> {
   if (context.productImageUrls.length === 0) {
     throw AppError.validation("Select at least one image.");
@@ -55,6 +60,7 @@ export async function generateProductCaption(
         { role: "system", content: systemPrompt },
         { role: "user", content: userContent },
       ],
+      ...aiObservabilityOptions(observability),
     });
 
     const text = completion.choices[0]?.message?.content;

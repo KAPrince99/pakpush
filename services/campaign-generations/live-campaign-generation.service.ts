@@ -8,6 +8,7 @@ import {
   isCustomProductRef,
 } from "@/features/products/catalog";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
 import {
@@ -29,6 +30,10 @@ export async function processLiveCampaignGeneration(
       throw AppError.notFound("Generation not found.");
     }
 
+    const observability = createAiObservabilityContext(
+      generation.user_id,
+      generation.id,
+    );
     const product = isCustomProductRef(generation.product_ref)
       ? buildCustomProduct(generation.product_image_url)
       : getProductById(generation.product_ref);
@@ -84,6 +89,7 @@ export async function processLiveCampaignGeneration(
       referenceImage,
       lensRecolorPrompt,
       sceneCompositePrompt,
+      observability,
     });
 
     const { publicUrl } = await uploadGenerationOutput(

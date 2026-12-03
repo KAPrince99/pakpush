@@ -6,6 +6,7 @@ import {
   detectionSliceFromMulti,
 } from "@/lib/ai/flat-lay/detection-from-generation";
 import { detectFlatLayProducts } from "@/lib/ai/flat-lay/detect-products";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import { AppError } from "@/lib/errors";
 import { getGenerationMode } from "@/lib/generations/mode";
 import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
@@ -108,6 +109,7 @@ function scheduleFlatLayJob(generationId: string) {
 }
 
 async function resolveMultiDetection(
+  userId: string,
   productImageUrls: string[],
   provided?: FlatLayMultiProductDetection,
 ): Promise<FlatLayMultiProductDetection> {
@@ -115,7 +117,10 @@ async function resolveMultiDetection(
     return provided;
   }
 
-  return detectFlatLayProducts(productImageUrls);
+  return detectFlatLayProducts(
+    productImageUrls,
+    createAiObservabilityContext(userId, randomUUID()),
+  );
 }
 
 type FlatLayCreateOptions = {
@@ -305,6 +310,7 @@ export async function createFlatLayGenerationForUser(
 
   try {
     multi = await resolveMultiDetection(
+      userId,
       productImageUrls,
       parsed.multiDetection,
     );

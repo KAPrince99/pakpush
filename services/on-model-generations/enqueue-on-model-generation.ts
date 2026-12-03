@@ -9,6 +9,10 @@ import {
   shouldUseOnModelQueue,
 } from "@/services/on-model-generations/queue";
 import { AppError, logServerError } from "@/lib/errors";
+import {
+  logModelGenerationQueueFallback,
+  logModelGenerationScheduled,
+} from "@/lib/posthog-logs";
 import { processLiveOnModelGeneration } from "@/services/on-model-generations/live-on-model-generation.service";
 
 let warnedAboutLocalQueue = false;
@@ -34,6 +38,7 @@ export async function enqueueOnModelGeneration(generation: {
       );
     }
 
+    logModelGenerationScheduled("in_request");
     runInRequest(generation.id);
     return;
   }
@@ -44,9 +49,12 @@ export async function enqueueOnModelGeneration(generation: {
       { generationId: generation.id },
       { idempotencyKey: onModelGenerationQueueKey(generation) },
     );
+    logModelGenerationScheduled("queue");
   } catch (error) {
     if (process.env.NODE_ENV === "development") {
       logServerError(error, "enqueueOnModelGeneration.fallback");
+      logModelGenerationQueueFallback();
+      logModelGenerationScheduled("in_request");
       runInRequest(generation.id);
       return;
     }

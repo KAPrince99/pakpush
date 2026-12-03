@@ -1,10 +1,16 @@
+import type { AiObservabilityContext } from "@/lib/ai/posthog-openai";
+
 export type ImageInput = {
   data: Buffer;
   contentType: string;
   filename: string;
 };
 
-export type TryOnRequest = {
+export type AiImageGenerationRequest = {
+  observability: AiObservabilityContext;
+};
+
+export type TryOnRequest = AiImageGenerationRequest & {
   modelImage: ImageInput;
   productImage: ImageInput;
   /** Same SKU from the side — temples, hinge, and wrap. */
@@ -16,7 +22,7 @@ export type TryOnRequest = {
   prompt: string;
 };
 
-export type StudioPortraitRequest = {
+export type StudioPortraitRequest = AiImageGenerationRequest & {
   /** Catalog look guide only — not the subject’s identity. */
   styleReferenceImage: ImageInput;
   /** One or more photos of the real person. */
@@ -24,7 +30,7 @@ export type StudioPortraitRequest = {
   prompt: string;
 };
 
-export type ReferenceTryOnRequest = {
+export type ReferenceTryOnRequest = AiImageGenerationRequest & {
   referenceImage: ImageInput;
   modelImage: ImageInput;
   productImage: ImageInput;
@@ -39,7 +45,7 @@ export type ReferenceTryOnRequest = {
   prompt: string;
 };
 
-export type CampaignProductShotRequest = {
+export type CampaignProductShotRequest = AiImageGenerationRequest & {
   /** Original product packshot — frame authority (top-diagonal). */
   frameImage: ImageInput;
   /** Campaign scene + pose reference. */
@@ -53,17 +59,17 @@ export type CampaignProductShotRequest = {
   sceneCompositePrompt: string;
 };
 
-export type ImageReferenceRequest = {
+export type ImageReferenceRequest = AiImageGenerationRequest & {
   images: ImageInput[];
   prompt: string;
 };
 
-export type OnModelRequest = {
+export type OnModelRequest = AiImageGenerationRequest & {
   images: ImageInput[];
   prompt: string;
 };
 
-export type FlatLayRequest = {
+export type FlatLayRequest = AiImageGenerationRequest & {
   images: ImageInput[];
   prompt: string;
 };

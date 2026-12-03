@@ -5,6 +5,7 @@ import { detectFlatLayProduct } from "@/lib/ai/flat-lay/detect-product";
 import { detectFlatLayProducts } from "@/lib/ai/flat-lay/detect-products";
 import { buildFlatLayRequestFromGeneration } from "@/lib/ai/flat-lay/prompts";
 import { getImageGenerationProvider } from "@/lib/ai/image-generation";
+import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
 import type { ImageInput } from "@/lib/ai/image-generation/types";
 import { AppError, logServerError } from "@/lib/errors";
 import { resolveImageInput } from "@/services/generations/image-resolver.service";
@@ -116,6 +117,11 @@ export async function processLiveFlatLayGeneration(
     throw AppError.notFound("Generation not found.");
   }
 
+  const observability = createAiObservabilityContext(
+    generation.user_id,
+    generation.id,
+  );
+
   try {
     generation = await markFlatLayGenerationDetecting(generation.id);
   } catch (error) {
@@ -149,13 +155,13 @@ export async function processLiveFlatLayGeneration(
         generation.output_mode === "combined" &&
         productUrls.length >= 2
       ) {
-        const multi = await detectFlatLayProducts(productUrls);
+        const multi = await detectFlatLayProducts(productUrls, observability);
         generation = await saveFlatLayGenerationMultiDetection(
           generation.id,
           multi,
         );
       } else {
-        const detection = await detectFlatLayProduct(primaryUrl);
+        const detection = await detectFlatLayProduct(primaryUrl, observability);
         generation = await saveFlatLayGenerationDetection(
           generation.id,
           detection,
@@ -221,6 +227,7 @@ export async function processLiveFlatLayGeneration(
     const result = await provider.generateFlatLay({
       images: resolvedImages,
       prompt: request.prompt,
+      observability,
     });
 
     return saveGeneratedImage(generation, result);
