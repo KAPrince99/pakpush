@@ -1,46 +1,44 @@
 import "server-only";
 
-import { getModelById } from "@/features/models/catalog";
-import { ON_MODEL_ACTIVE_GENERATION_MESSAGE } from "@/services/on-model-generations/limits";
+import { estimateOnModelCredits } from "@/features/usage/credit-costs";
+import { AppError, toSafeError } from "@/lib/errors";
 import { getGenerationMode } from "@/lib/generations/mode";
-import { AppError } from "@/lib/errors";
-import type {
-  AttachOnModelGenerationAssetsInput,
-  CreateOnModelGenerationActionInput,
+import {
+  createOnModelGenerationInputSchema,
+  type CreateOnModelGenerationInput,
 } from "@/schemas/on-model/on-model-generation.schema";
+import type { Actor } from "@/services/actors";
+import { processDummyOnModelGeneration } from "@/services/on-model-generations/dummy-on-model-generation.service";
+import { enqueueOnModelGeneration } from "@/services/on-model-generations/enqueue-on-model-generation";
+import { ON_MODEL_ACTIVE_GENERATION_MESSAGE } from "@/services/on-model-generations/limits";
+import {
+  getOnModelGenerationById,
+  getProcessingOnModelGeneration,
+} from "@/services/on-model-generations/on-model-generation-read.service";
+import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
 import {
   attachOnModelGenerationAssets,
   createOnModelGeneration,
-  getOnModelGenerationById,
-  getProcessingOnModelGeneration,
   markOnModelGenerationFailed,
   markOnModelGenerationQueued,
-} from "@/services/on-model-generations";
-import { processDummyOnModelGeneration } from "@/services/on-model-generations/dummy-on-model-generation.service";
-import { enqueueOnModelGeneration } from "@/services/on-model-generations/enqueue-on-model-generation";
-import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
+} from "@/services/on-model-generations/on-model-generation-write.service";
+import {
+  claimOnModelOperation,
+  fingerprintOnModelCreateInput,
+  markOnModelOperationFailed,
+  markOnModelOperationSucceeded,
+} from "@/services/on-model-generations/on-model-operations.service";
 import { createProject, getProjectById } from "@/services/projects";
-import { uploadModelImage } from "@/services/storage";
 import {
   assertHasCredits,
   getUserPlan,
   reserveCreditsForGeneration,
 } from "@/services/usage";
-import { estimateOnModelCredits } from "@/features/usage/credit-costs";
 import type {
   OnModelGeneration,
   OnModelGenerationErrorCode,
   OnModelGenerationView,
 } from "@/types/on-model-generation";
-
-async function uploadImage(userId: string, file: File) {
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const { fileId, publicUrl } = await uploadModelImage(userId, buffer, {
-    contentType: file.type || "image/jpeg",
-  });
-
-  return { fileId, publicUrl };
-}
 
 async function resolveOnModelProject(
   userId: string,
@@ -89,9 +87,9 @@ async function failJob(
   return toOnModelGenerationView(failed);
 }
 
-export async function createOnModelGenerationForUser(
+async function runCreateOnModelGeneration(
   userId: string,
-  parsed: CreateOnModelGenerationActionInput,
+  parsed: CreateOnModelGenerationInput,
 ): Promise<OnModelGenerationView> {
   const inProgress = await getProcessingOnModelGeneration(userId);
 
@@ -164,68 +162,24 @@ export async function createOnModelGenerationForUser(
     );
   }
 
-  let assets: AttachOnModelGenerationAssetsInput;
-
-  try {
-    const [
-      topFrontUpload,
-      bottomFrontUpload,
-      topBackUpload,
-      bottomBackUpload,
-      modelUpload,
-    ] = await Promise.all([
-      parsed.topFrontFile
-        ? uploadImage(userId, parsed.topFrontFile)
-        : Promise.resolve(null),
-      parsed.bottomFrontFile
-        ? uploadImage(userId, parsed.bottomFrontFile)
-        : Promise.resolve(null),
-      parsed.topBackFile
-        ? uploadImage(userId, parsed.topBackFile)
-        : Promise.resolve(null),
-      parsed.bottomBackFile
-        ? uploadImage(userId, parsed.bottomBackFile)
-        : Promise.resolve(null),
-      parsed.modelSource === "upload" && parsed.modelFile
-        ? uploadImage(userId, parsed.modelFile)
-        : Promise.resolve(null),
-    ]);
-
-    assets = {
-      ...(topFrontUpload ? { topFrontUrl: topFrontUpload.publicUrl } : {}),
-      ...(bottomFrontUpload
-        ? { bottomFrontUrl: bottomFrontUpload.publicUrl }
-        : {}),
-      ...(topBackUpload ? { topBackUrl: topBackUpload.publicUrl } : {}),
-      ...(bottomBackUpload ? { bottomBackUrl: bottomBackUpload.publicUrl } : {}),
-      modelSource: "preset",
-      modelRef: "",
-      modelImageUrl: "",
-    };
-
-    if (modelUpload) {
-      assets.modelSource = "upload";
-      assets.modelRef = modelUpload.fileId;
-      assets.modelImageUrl = modelUpload.publicUrl;
-    } else if (parsed.modelSource === "preset" && parsed.modelRef) {
-      const model = getModelById(parsed.modelRef);
-
-      if (!model) {
-        throw AppError.validation("Selected model was not found.");
-      }
-
-      assets.modelSource = "preset";
-      assets.modelRef = model.id;
-      assets.modelImageUrl = model.imageUrl;
-    }
-  } catch (error) {
-    return failJob(generation.id, userId, error, "upload");
-  }
-
   let ready: OnModelGeneration;
 
   try {
-    ready = await attachOnModelGenerationAssets(generation.id, assets, userId);
+    ready = await attachOnModelGenerationAssets(
+      generation.id,
+      {
+        modelSource: parsed.modelSource,
+        modelRef: parsed.modelRef,
+        modelImageUrl: parsed.modelImageUrl,
+        ...(parsed.topFrontUrl ? { topFrontUrl: parsed.topFrontUrl } : {}),
+        ...(parsed.bottomFrontUrl
+          ? { bottomFrontUrl: parsed.bottomFrontUrl }
+          : {}),
+        ...(parsed.topBackUrl ? { topBackUrl: parsed.topBackUrl } : {}),
+        ...(parsed.bottomBackUrl ? { bottomBackUrl: parsed.bottomBackUrl } : {}),
+      },
+      userId,
+    );
   } catch (error) {
     return failJob(generation.id, userId, error, "save");
   }
@@ -247,4 +201,60 @@ export async function createOnModelGenerationForUser(
   }
 
   return toOnModelGenerationView(ready);
+}
+
+async function loadGenerationView(
+  userId: string,
+  generationId: string,
+): Promise<OnModelGenerationView> {
+  const generation = await getOnModelGenerationById(generationId, userId);
+  if (!generation) {
+    throw AppError.notFound("Generation not found.");
+  }
+  return toOnModelGenerationView(generation);
+}
+
+export async function createOnModelGenerationForActor(
+  actor: Actor,
+  rawInput: CreateOnModelGenerationInput,
+  idempotencyKey: string,
+): Promise<OnModelGenerationView> {
+  const key = idempotencyKey.trim();
+  if (!key) {
+    throw AppError.validation("Idempotency-Key is required.");
+  }
+
+  const parsed = createOnModelGenerationInputSchema.parse(rawInput);
+  const inputFingerprint = fingerprintOnModelCreateInput(parsed);
+  const claim = await claimOnModelOperation({
+    actor,
+    idempotencyKey: key,
+    inputFingerprint,
+    kind: "create",
+  });
+
+  if (claim.kind === "replay") {
+    return loadGenerationView(actor.userId, claim.generationId);
+  }
+
+  try {
+    const view = await runCreateOnModelGeneration(actor.userId, parsed);
+    await markOnModelOperationSucceeded({
+      operationId: claim.operation.id,
+      generationId: view.id,
+    });
+    return view;
+  } catch (error) {
+    const safe = toSafeError(error);
+    try {
+      await markOnModelOperationFailed({
+        operationId: claim.operation.id,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original create error for the client.
+    }
+    throw error;
+  }
 }

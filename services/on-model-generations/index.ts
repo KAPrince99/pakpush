@@ -20,3 +20,6 @@ export {
   markOnModelGenerationSaving,
   retryOnModelGeneration,
 } from "@/services/on-model-generations/on-model-generation-write.service";
+export { createOnModelGenerationForActor } from "@/services/on-model-generations/create-on-model-generation.service";
+export { retryOnModelGenerationForActor } from "@/services/on-model-generations/retry-on-model-generation.service";
+export { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";

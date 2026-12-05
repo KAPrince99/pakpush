@@ -65,6 +65,57 @@ export const markOnModelGenerationFailedSchema = z.object({
   errorCode: z.enum(ON_MODEL_GENERATION_ERROR_CODES),
 });
 
+/**
+ * Create from resolved model/garment URLs (route uploads files first).
+ */
+export const createOnModelGenerationInputSchema = z
+  .object({
+    modelSource: z.enum(["preset", "upload"]),
+    modelRef: z.string().min(1),
+    // Preset catalog paths are relative (`/models/...`); uploads are absolute URLs.
+    modelImageUrl: z.string().min(1),
+    topFrontUrl: optionalImageUrl,
+    bottomFrontUrl: optionalImageUrl,
+    topBackUrl: optionalImageUrl,
+    bottomBackUrl: optionalImageUrl,
+    projectName: projectNameSchema.default(ON_MODEL_SESSION_TITLE),
+    projectId: projectIdSchema.optional(),
+    outputChoice: z.enum(["front", "front_and_back"]).default("front"),
+    generationNote: studioGenerationNoteSchema,
+    backgroundPreset: studioBackgroundPresetFieldSchema,
+    backgroundSceneId: onModelBackgroundSceneIdFieldSchema,
+  })
+  .superRefine((value, context) => {
+    if (
+      value.modelSource === "preset" &&
+      !(IMAGE_REFERENCE_MODEL_IDS as readonly string[]).includes(value.modelRef)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["modelRef"],
+        message: "Select a model.",
+      });
+    }
+
+    if (
+      !value.topFrontUrl &&
+      !value.bottomFrontUrl &&
+      !value.topBackUrl &&
+      !value.bottomBackUrl
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["topFrontUrl"],
+        message: "Upload at least one garment photo.",
+      });
+    }
+  });
+
+export type CreateOnModelGenerationInput = z.infer<
+  typeof createOnModelGenerationInputSchema
+>;
+
+/** Client multipart shape before route upload-normalize (tests / FormData builder). */
 export const createOnModelGenerationActionInputSchema = z
   .object({
     modelSource: z.enum(["preset", "upload"]),

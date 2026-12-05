@@ -16,6 +16,9 @@ function isOnModelPresetId(
   return (IMAGE_REFERENCE_MODEL_IDS as readonly string[]).includes(id);
 }
 
+/** Client payload for POST /api/on-model/generations (multipart). */
+export type OnModelCreateClientInput = CreateOnModelGenerationActionInput;
+
 export function buildOnModelGenerationInput(input: {
   selectedModelId: string | null;
   uploadedModel: UploadedModel | null;
@@ -27,7 +30,7 @@ export function buildOnModelGenerationInput(input: {
   generationNote: string;
   backgroundPreset: StudioBackgroundPreset;
   backgroundSceneId?: OnModelBackgroundSceneId | null;
-}): CreateOnModelGenerationActionInput | null {
+}): OnModelCreateClientInput | null {
   if (!hasAnyOnModelGarment(input.top, input.bottom)) {
     return null;
   }
@@ -72,4 +75,46 @@ export function buildOnModelGenerationInput(input: {
   }
 
   return null;
+}
+
+export function onModelCreateInputToFormData(
+  input: OnModelCreateClientInput,
+): FormData {
+  const form = new FormData();
+  form.set("modelSource", input.modelSource);
+  form.set("outputChoice", input.outputChoice);
+  form.set("projectName", input.projectName);
+
+  if (input.modelRef) {
+    form.set("modelRef", input.modelRef);
+  }
+  if (input.modelFile) {
+    form.append("modelFile", input.modelFile);
+  }
+  if (input.topFrontFile) {
+    form.append("topFrontFile", input.topFrontFile);
+  }
+  if (input.bottomFrontFile) {
+    form.append("bottomFrontFile", input.bottomFrontFile);
+  }
+  if (input.topBackFile) {
+    form.append("topBackFile", input.topBackFile);
+  }
+  if (input.bottomBackFile) {
+    form.append("bottomBackFile", input.bottomBackFile);
+  }
+  if (input.projectId) {
+    form.set("projectId", input.projectId);
+  }
+  if (input.generationNote) {
+    form.set("generationNote", input.generationNote);
+  }
+  if (input.backgroundPreset) {
+    form.set("backgroundPreset", input.backgroundPreset);
+  }
+  if (input.backgroundSceneId) {
+    form.set("backgroundSceneId", input.backgroundSceneId);
+  }
+
+  return form;
 }

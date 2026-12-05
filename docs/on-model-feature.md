@@ -132,12 +132,13 @@ Refine tab has a “What should change?” field and next-action chips (e.g. Fla
 | Layer    | What exists                                                                                                      |
 | -------- | ---------------------------------------------------------------------------------------------------------------- |
 | UI       | `features/on-model/` — workspace, model panel, garment slots, output choice, results, refine stub, Zustand store |
-| Hooks    | create / retry / poll / open-from-library / delete / studio generate orchestration                               |
-| Actions  | create, retry, delete server actions                                                                             |
-| Services | CRUD + claim/capacity, live pipeline, dummy pipeline, enqueue                                                    |
+| Hooks    | create / retry `fetch` `/api/on-model/*`; poll / open-from-library / delete / studio generate orchestration      |
+| Routes   | `app/api/on-model/` — create, retry, GET status (sole adapter for create/retry)                                  |
+| Actions  | delete server action only                                                                                        |
+| Services | Actor create/retry + `on_model_operations`; CRUD + claim/capacity; live/dummy; enqueue                           |
 | Queue    | `app/api/queues/on-model-generation` — Vercel Queue consumer (`maxDuration` 300s)                                |
 | AI       | `features/on-model/prompt.ts` + `generateOnModel` on the shared OpenAI provider                                  |
-| DB       | `027` table + RLS + `on_model` project tool; `028` output choice + back URL; `029` capacity claim RPC            |
+| DB       | `027`–`029` generations + claim; `061_on_model_operations.sql` idempotency                                       |
 | Library  | Merged list kind `on-model`, detail, open, delete                                                                |
 | Social   | Shared `StudioToolbar` → Buffer post sheet → publish service → feed-size prep for all channels (story 9:16 on IG) |
 
@@ -210,8 +211,8 @@ Refine tab has a “What should change?” field and next-action chips (e.g. Fla
 ```
 Apps → /on-model → OnModelWorkspace (StudioShell)
   → useOnModelStudioGenerate
-  → createOnModelGenerationAction
-  → upload assets
+  → POST /api/on-model/generations (Idempotency-Key)
+  → createOnModelGenerationForActor + on_model_operations
   → enqueueOnModelGeneration
        → Vercel Queue (prod) or after() (local fallback)
   → processLiveOnModelGeneration
@@ -220,13 +221,13 @@ Apps → /on-model → OnModelWorkspace (StudioShell)
        → build prompts (features/on-model/prompt.ts)
        → provider.generateOnModel (1024×1280, quality low)
        → save output_url / output_back_url
-  → UI polls getOnModelGenerationQuery
+  → UI polls getOnModelGenerationQuery (agents: GET /api/on-model/generations/[id])
   → StudioToolbar → BufferPostSheet → Buffer publish
        → ensureInstagramExportImageUrls (story on IG; feed elsewhere)
   → Library lists / opens / deletes
 ```
 
-Key folders: `features/on-model/`, `hooks/on-model-generations/`, `actions/on-model-generations/`, `services/on-model-generations/`, `app/api/queues/on-model-generation/`, migrations `027`–`029`.
+Key folders: `features/on-model/`, `hooks/on-model-generations/`, `app/api/on-model/`, `actions/on-model-generations/` (delete), `services/on-model-generations/`, `app/api/queues/on-model-generation/`, migrations `027`–`029`, `061`.
 
 ---
 
