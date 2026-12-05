@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchFlatLayGenerationsByOutputUrls } from "@/lib/ai/caption/match-flat-lay-generations";
+import { matchFlatLayGenerationsByOutputUrls } from "@/services/captions/match-flat-lay-generations";
 import { AppError } from "@/lib/errors";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 

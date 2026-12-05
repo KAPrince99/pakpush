@@ -392,10 +392,15 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     const currentCaption = (form.getValues("caption") ?? "").trim();
     const regenerating = currentCaption.length > 0;
 
+    const idempotencyKey = crypto.randomUUID();
+
     try {
       const response = await fetch("/api/captions/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         signal: abortController.signal,
         body: JSON.stringify({
           imageUrls: imageUrlsRef.current,

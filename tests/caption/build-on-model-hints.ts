@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOnModelCaptionHints } from "@/lib/ai/caption/build-on-model-hints";
+import { buildOnModelCaptionHints } from "@/services/captions/build-on-model-hints";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 
 function makeOnModel(

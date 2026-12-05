@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   matchCaptionSourcesByImageUrls,
   UNSUPPORTED_CAPTION_IMAGE_MESSAGE,
-} from "@/lib/ai/caption/match-caption-sources";
+} from "@/services/captions/match-caption-sources";
 import { AppError } from "@/lib/errors";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";

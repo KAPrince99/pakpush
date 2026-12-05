@@ -17,10 +17,14 @@ describe("caption generate client contract", () => {
     vi.unstubAllGlobals();
   });
 
-  it("posts imageUrls and optional platform for active channel", async () => {
+  it("posts imageUrls, platform, and Idempotency-Key", async () => {
+    const idempotencyKey = "11111111-1111-4111-8111-111111111111";
     const response = await fetch("/api/captions/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify({
         imageUrls: ["https://cdn.example.com/flat.jpg"],
         platform: "instagram",
@@ -33,6 +37,9 @@ describe("caption generate client contract", () => {
       "/api/captions/generate",
       expect.objectContaining({
         method: "POST",
+        headers: expect.objectContaining({
+          "Idempotency-Key": idempotencyKey,
+        }),
       }),
     );
     expect(payload.data.caption).toContain("trousers");
@@ -57,7 +64,10 @@ describe("caption generate client contract", () => {
     const existing = "Keep this caption";
     const response = await fetch("/api/captions/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": "11111111-1111-4111-8111-111111111111",
+      },
       body: JSON.stringify({
         imageUrls: ["https://cdn.example.com/on-model.jpg"],
       }),

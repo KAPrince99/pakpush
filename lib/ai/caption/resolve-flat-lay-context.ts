@@ -1,7 +1,7 @@
 import "server-only";
 
-import { resolveCaptionContext } from "@/lib/ai/caption/resolve-caption-context";
 import type { CaptionProductContext } from "@/lib/ai/caption/types";
+import { resolveCaptionContext } from "@/services/captions/resolve-caption-context";
 
 /** @deprecated Prefer resolveCaptionContext — kept as a thin alias. */
 export async function resolveFlatLayCaptionContext(input: {

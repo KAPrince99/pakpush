@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildImageReferenceCaptionHints } from "@/lib/ai/caption/build-on-model-hints";
+import { buildImageReferenceCaptionHints } from "@/services/captions/build-on-model-hints";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 
 function makeImageReference(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFlatLayCaptionHints } from "@/lib/ai/caption/build-flat-lay-hints";
+import { buildFlatLayCaptionHints } from "@/services/captions/build-flat-lay-hints";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 
 function makeGeneration(
