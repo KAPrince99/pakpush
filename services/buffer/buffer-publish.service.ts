@@ -2,7 +2,7 @@ import "server-only";
 
 import { createBufferPost, deleteBufferPost } from "@/lib/buffer/client";
 import { isCancellableScheduledPublish } from "@/lib/buffer/media-posts-delete";
-import { AppError, logServerError } from "@/lib/errors";
+import { AppError, logServerError, toSafeError } from "@/lib/errors";
 import {
   bufferPublishChannelOutcome,
   BUFFER_PUBLISH_UNKNOWN_MESSAGE,
@@ -20,38 +20,54 @@ import {
   pendingPublishChannels,
   retryablePublishChannels,
 } from "@/lib/buffer/publish-save";
-import { publishBufferPostInputSchema } from "@/schemas/buffer/buffer.schema";
-import { publishPreparedBufferPostsInputSchema } from "@/schemas/buffer/prepared-content.schema";
+import {
+  isBufferScheduleInPast,
+  publishBufferPostInputSchema,
+} from "@/schemas/buffer/buffer.schema";
+import { publishPreparedBufferPostsStructuralSchema } from "@/schemas/buffer/prepared-content.schema";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import type { Actor } from "@/services/actors";
+import { createUiActor } from "@/services/actors";
+import {
+  claimBufferPublishRequest,
+  fingerprintCancelPublishInput,
+  fingerprintPreparedPublishInput,
+  markBufferPublishRequestFailed,
+  markBufferPublishRequestSucceeded,
+} from "@/services/buffer/buffer-publish-requests.service";
 import {
   listBufferChannels,
   withFreshBufferToken,
 } from "@/services/buffer/buffer-post.service";
 import { ensureInstagramExportImageUrls } from "@/services/buffer/instagram-feed-images.service";
 import type {
+  PreparedBufferPublishResult,
+  SavedBufferPublish,
+  SavedBufferPublishChannel,
+} from "@/types/buffer-publish";
+import type {
   SucceededBufferPublish,
   SucceededBufferPublishesPage,
 } from "@/types/buffer-publish-history";
+import type { Json } from "@/types/database";
+
+export type {
+  PreparedBufferPublishResult,
+  SavedBufferPublish,
+  SavedBufferPublishChannel,
+} from "@/types/buffer-publish";
 
 export type {
   SucceededBufferPublish,
   SucceededBufferPublishesPage,
 } from "@/types/buffer-publish-history";
 
-export type SavedBufferPublishChannel = {
-  id: string;
-  channelId: string;
-  status: "pending" | "succeeded" | "failed" | "unknown";
-  bufferPostId: string | null;
-  errorMessage: string | null;
-};
-
-export type SavedBufferPublish = {
-  id: string;
-  imageKey: string;
-  reused: boolean;
-  channels: SavedBufferPublishChannel[];
-};
+type AttemptStatus =
+  | "pending"
+  | "sending"
+  | "succeeded"
+  | "failed"
+  | "unknown";
 
 type OperationRow = {
   id: string;
@@ -68,16 +84,18 @@ type AttemptRow = {
   id: string;
   operation_id: string;
   channel_id: string;
-  status: SavedBufferPublishChannel["status"];
+  status: AttemptStatus;
   buffer_post_id: string | null;
   error_message: string | null;
+  hidden_at?: string | null;
+  cancelled_at?: string | null;
 };
 
 function toChannel(row: AttemptRow): SavedBufferPublishChannel {
   return {
     id: row.id,
     channelId: row.channel_id,
-    status: row.status,
+    status: row.status === "sending" ? "pending" : row.status,
     bufferPostId: row.buffer_post_id,
     errorMessage: row.error_message,
   };
@@ -239,7 +257,11 @@ async function parsedPublish(userId: string, input: unknown) {
   return parsed.data;
 }
 
-async function insertBufferPublish(userId: string, input: PublishInput) {
+async function insertBufferPublish(
+  userId: string,
+  input: PublishInput,
+  requestId?: string,
+) {
   const supabase = createAdminSupabaseClient();
   const scheduledAt =
     input.mode === "schedule" && input.scheduledAt
@@ -249,6 +271,7 @@ async function insertBufferPublish(userId: string, input: PublishInput) {
     .from("buffer_publish_operations")
     .insert({
       user_id: userId,
+      request_id: requestId ?? null,
       caption: input.caption,
       image_urls: input.imageUrls,
       image_key: input.imageKey,
@@ -290,7 +313,11 @@ async function insertBufferPublish(userId: string, input: PublishInput) {
   } satisfies SavedBufferPublish;
 }
 
-export async function saveBufferPublish(userId: string, input: unknown) {
+export async function saveBufferPublish(
+  userId: string,
+  input: unknown,
+  requestId?: string,
+) {
   const parsed = await parsedPublish(userId, input);
   const existing = await readOperationsForPhotos(userId, parsed.imageKey);
   const reuse = operationToReuse(existing, parsed.channelIds);
@@ -318,6 +345,20 @@ export async function saveBufferPublish(userId: string, input: unknown) {
       }
     }
 
+    if (requestId) {
+      const supabase = createAdminSupabaseClient();
+      const { error: linkError } = await supabase
+        .from("buffer_publish_operations")
+        .update({ request_id: requestId })
+        .eq("id", reuse.id)
+        .eq("user_id", userId);
+
+      if (linkError) {
+        logServerError(linkError, "bufferPublish.linkRequest");
+        throw new AppError("Unable to save that post.", "INTERNAL", 500);
+      }
+    }
+
     return {
       id: reuse.id,
       imageKey: reuse.imageKey,
@@ -326,7 +367,7 @@ export async function saveBufferPublish(userId: string, input: unknown) {
     } satisfies SavedBufferPublish;
   }
 
-  return insertBufferPublish(userId, parsed);
+  return insertBufferPublish(userId, parsed, requestId);
 }
 
 export async function saveBufferPublishAgain(userId: string, input: unknown) {
@@ -348,6 +389,24 @@ export async function saveBufferPublishAgain(userId: string, input: unknown) {
   return insertBufferPublish(userId, parsed);
 }
 
+async function claimSendingAttempt(rowId: string): Promise<boolean> {
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("buffer_publish_channel_attempts")
+    .update({ status: "sending" })
+    .eq("id", rowId)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    logServerError(error, "bufferPublish.claimSending");
+    return false;
+  }
+
+  return Boolean(data);
+}
+
 async function writeChannelResult(
   rowId: string,
   result: {
@@ -355,9 +414,10 @@ async function writeChannelResult(
     bufferPostId: string | null;
     errorMessage: string | null;
   },
+  fromStatuses: readonly AttemptStatus[] = ["sending"],
 ) {
   const supabase = createAdminSupabaseClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("buffer_publish_channel_attempts")
     .update({
       status: result.status,
@@ -365,14 +425,48 @@ async function writeChannelResult(
       error_message: result.errorMessage,
     })
     .eq("id", rowId)
-    .eq("status", "pending");
+    .in("status", [...fromStatuses])
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     logServerError(error, "bufferPublish.send");
     return false;
   }
 
-  return true;
+  return Boolean(data);
+}
+
+async function markSendingAttemptsUnknownForRequest(requestId: string) {
+  const supabase = createAdminSupabaseClient();
+  const { data: operations, error: operationsError } = await supabase
+    .from("buffer_publish_operations")
+    .select("id")
+    .eq("request_id", requestId);
+
+  if (operationsError) {
+    logServerError(operationsError, "bufferPublish.resetSending");
+    return;
+  }
+
+  const operationIds = (operations ?? []).map((row) => row.id);
+  if (operationIds.length === 0) {
+    return;
+  }
+
+  const { error } = await supabase
+    .from("buffer_publish_channel_attempts")
+    .update({
+      status: "unknown",
+      buffer_post_id: null,
+      error_message: BUFFER_PUBLISH_UNKNOWN_MESSAGE,
+    })
+    .in("operation_id", operationIds)
+    .eq("status", "sending");
+
+  if (error) {
+    logServerError(error, "bufferPublish.resetSending");
+  }
 }
 
 export async function sendPendingBufferPublish(userId: string, operationId: string) {
@@ -404,8 +498,13 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
     throw new AppError("Unable to save that post.", "INTERNAL", 500);
   }
 
-  const channels = ((attemptData ?? []) as AttemptRow[]).map(toChannel);
-  const pending = pendingPublishChannels(channels);
+  const attemptRows = (attemptData ?? []) as AttemptRow[];
+  const channels = attemptRows.map(toChannel);
+  const pending = pendingPublishChannels(
+    attemptRows
+      .filter((row) => row.status === "pending")
+      .map(toChannel),
+  );
 
   if (pending.length === 0) {
     return {
@@ -422,6 +521,19 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
   const sent = await withFreshBufferToken(userId, async (accessToken) => {
     const settled = await Promise.allSettled(
       pending.map(async (channel) => {
+        const claimed = await claimSendingAttempt(channel.id);
+        if (!claimed) {
+          // Never return bare "pending" here — the UI treats no-failed as success.
+          const failed = {
+            status: "failed" as const,
+            bufferPostId: null,
+            errorMessage:
+              "Unable to start sending this post. Apply the latest Buffer migration and try again.",
+          };
+          await writeChannelResult(channel.id, failed, ["pending", "sending"]);
+          return { ...channel, ...failed };
+        }
+
         const service = services.get(channel.channelId);
 
         if (!service) {
@@ -519,11 +631,6 @@ export async function sendPendingBufferPublish(userId: string, operationId: stri
   } satisfies SavedBufferPublish;
 }
 
-export type PreparedBufferPublishResult = {
-  mode: "now" | "schedule";
-  channels: SavedBufferPublishChannel[];
-};
-
 function channelPublishFailure(
   channelId: string,
   error: unknown,
@@ -542,16 +649,43 @@ function channelPublishFailure(
   };
 }
 
+function parsePreparedPublishResult(result: Json): PreparedBufferPublishResult {
+  if (
+    !result ||
+    typeof result !== "object" ||
+    Array.isArray(result) ||
+    !("mode" in result) ||
+    !("channels" in result)
+  ) {
+    throw new AppError("Stored publish result is invalid.", "INTERNAL", 500);
+  }
+  return result as unknown as PreparedBufferPublishResult;
+}
+
+function assertScheduleEligible(
+  posts: Array<{ mode: "now" | "schedule"; scheduledAt?: string }>,
+) {
+  for (const post of posts) {
+    if (post.mode !== "schedule") {
+      continue;
+    }
+    if (!post.scheduledAt || isBufferScheduleInPast("schedule", post.scheduledAt)) {
+      throw AppError.validation("Choose a future time.");
+    }
+  }
+}
+
 /**
  * Publish prepared posts: one Buffer operation per channel.
  * Deliberate re-posts of the same images always send again (new op after prior success).
  * Failed/unknown attempts on an existing op are still retried via saveBufferPublish reuse.
  */
-export async function publishPreparedBufferPosts(
-  userId: string,
+export async function publishPreparedBufferPostsForActor(
+  actor: Actor,
   input: unknown,
+  idempotencyKey: string,
 ): Promise<PreparedBufferPublishResult> {
-  const parsed = publishPreparedBufferPostsInputSchema.safeParse(input);
+  const parsed = publishPreparedBufferPostsStructuralSchema.safeParse(input);
 
   if (!parsed.success) {
     throw new AppError(
@@ -561,59 +695,116 @@ export async function publishPreparedBufferPosts(
     );
   }
 
-  let connectedIds: Set<string> | null = null;
+  const fingerprint = fingerprintPreparedPublishInput(parsed.data);
+  const claim = await claimBufferPublishRequest({
+    actor,
+    idempotencyKey,
+    kind: "publish",
+    inputFingerprint: fingerprint,
+  });
+
+  if (claim.kind === "replay") {
+    return parsePreparedPublishResult(claim.result);
+  }
+
+  const requestId = claim.request.id;
+
   try {
-    const connected = await listBufferChannels(userId, { force: true });
-    connectedIds = new Set(connected.map((channel) => channel.id));
-  } catch (error) {
-    // Don't abort the action as a single generic failure — surface it per channel.
-    const failed = parsed.data.posts.map((post) =>
-      channelPublishFailure(post.channelId, error),
-    );
-    return {
-      mode: parsed.data.posts.some((post) => post.mode === "schedule")
-        ? "schedule"
-        : "now",
-      channels: failed,
-    };
-  }
+    assertScheduleEligible(parsed.data.posts);
 
-  const channels: SavedBufferPublishChannel[] = [];
-  let resultMode: "now" | "schedule" = "now";
-
-  for (const post of parsed.data.posts) {
-    if (post.mode === "schedule") {
-      resultMode = "schedule";
-    }
-
-    if (!connectedIds.has(post.channelId)) {
-      channels.push({
-        id: post.channelId,
-        channelId: post.channelId,
-        status: "failed",
-        bufferPostId: null,
-        errorMessage: "Choose a connected channel.",
-      });
-      continue;
-    }
-
+    let connectedIds: Set<string> | null = null;
     try {
-      const saved = await saveBufferPublish(userId, {
-        caption: post.caption,
-        channelIds: [post.channelId],
-        imageUrls: post.imageUrls,
-        format: post.format,
-        mode: post.mode,
-        scheduledAt: post.scheduledAt,
-      });
-      const sent = await sendPendingBufferPublish(userId, saved.id);
-      channels.push(...sent.channels);
+      const connected = await listBufferChannels(actor.userId, { force: true });
+      connectedIds = new Set(connected.map((channel) => channel.id));
     } catch (error) {
-      channels.push(channelPublishFailure(post.channelId, error));
+      const failed = parsed.data.posts.map((post) =>
+        channelPublishFailure(post.channelId, error),
+      );
+      const result: PreparedBufferPublishResult = {
+        mode: parsed.data.posts.some((post) => post.mode === "schedule")
+          ? "schedule"
+          : "now",
+        channels: failed,
+      };
+      await markBufferPublishRequestSucceeded({
+        requestId,
+        result: result as unknown as Json,
+      });
+      return result;
     }
-  }
 
-  return { mode: resultMode, channels };
+    const channels: SavedBufferPublishChannel[] = [];
+    let resultMode: "now" | "schedule" = "now";
+
+    for (const post of parsed.data.posts) {
+      if (post.mode === "schedule") {
+        resultMode = "schedule";
+      }
+
+      if (!connectedIds.has(post.channelId)) {
+        channels.push({
+          id: post.channelId,
+          channelId: post.channelId,
+          status: "failed",
+          bufferPostId: null,
+          errorMessage: "Choose a connected channel.",
+        });
+        continue;
+      }
+
+      try {
+        const saved = await saveBufferPublish(
+          actor.userId,
+          {
+            caption: post.caption,
+            channelIds: [post.channelId],
+            imageUrls: post.imageUrls,
+            format: post.format,
+            mode: post.mode,
+            scheduledAt: post.scheduledAt,
+          },
+          requestId,
+        );
+        const sent = await sendPendingBufferPublish(actor.userId, saved.id);
+        channels.push(...sent.channels);
+      } catch (error) {
+        channels.push(channelPublishFailure(post.channelId, error));
+      }
+    }
+
+    const result: PreparedBufferPublishResult = { mode: resultMode, channels };
+    await markBufferPublishRequestSucceeded({
+      requestId,
+      result: result as unknown as Json,
+    });
+    return result;
+  } catch (error) {
+    const safe = toSafeError(error);
+    await markSendingAttemptsUnknownForRequest(requestId);
+    try {
+      await markBufferPublishRequestFailed({
+        requestId,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original publish error for the client.
+    }
+    throw error;
+  }
+}
+
+/** @deprecated Prefer publishPreparedBufferPostsForActor with a stable Idempotency-Key. */
+export async function publishPreparedBufferPosts(
+  userId: string,
+  input: unknown,
+  idempotencyKey = crypto.randomUUID(),
+): Promise<PreparedBufferPublishResult> {
+  return publishPreparedBufferPostsForActor(
+    createUiActor(userId),
+    input,
+    idempotencyKey,
+  );
 }
 
 type SucceededOperationJoin = {
@@ -681,6 +872,7 @@ export async function listSucceededBufferPublishes(
       { count: "exact" },
     )
     .eq("status", "succeeded")
+    .is("hidden_at", null)
     .eq("buffer_publish_operations.user_id", userId)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
@@ -741,14 +933,17 @@ type OwnedSucceededAttempt = {
   bufferPostId: string | null;
   mode: "now" | "schedule";
   scheduledAt: string | null;
+  hiddenAt: string | null;
+  cancelledAt: string | null;
 };
 
 async function readOwnedSucceededAttempt(
   userId: string,
   attemptId: string,
+  options: { includeHidden?: boolean } = {},
 ): Promise<OwnedSucceededAttempt> {
   const supabase = createAdminSupabaseClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("buffer_publish_channel_attempts")
     .select(
       `
@@ -757,6 +952,8 @@ async function readOwnedSucceededAttempt(
       channel_id,
       status,
       buffer_post_id,
+      hidden_at,
+      cancelled_at,
       buffer_publish_operations!inner (
         id,
         user_id,
@@ -767,8 +964,13 @@ async function readOwnedSucceededAttempt(
     )
     .eq("id", attemptId)
     .eq("status", "succeeded")
-    .eq("buffer_publish_operations.user_id", userId)
-    .maybeSingle();
+    .eq("buffer_publish_operations.user_id", userId);
+
+  if (!options.includeHidden) {
+    query = query.is("hidden_at", null);
+  }
+
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     logServerError(error, "bufferPublish.readOwnedAttempt");
@@ -784,6 +986,8 @@ async function readOwnedSucceededAttempt(
     operation_id: string;
     channel_id: string;
     buffer_post_id: string | null;
+    hidden_at: string | null;
+    cancelled_at: string | null;
     buffer_publish_operations:
       | {
           id: string;
@@ -815,42 +1019,35 @@ async function readOwnedSucceededAttempt(
     bufferPostId: row.buffer_post_id,
     mode: operation.mode,
     scheduledAt: operation.scheduled_at,
+    hiddenAt: row.hidden_at,
+    cancelledAt: row.cancelled_at,
   };
 }
 
-async function deleteOwnedAttempt(attempt: OwnedSucceededAttempt) {
+async function hideOwnedAttempt(
+  attempt: OwnedSucceededAttempt,
+  options: { cancelled?: boolean } = {},
+) {
   const supabase = createAdminSupabaseClient();
-  const { error: deleteAttemptError } = await supabase
+  const now = new Date().toISOString();
+  const { data, error } = await supabase
     .from("buffer_publish_channel_attempts")
-    .delete()
-    .eq("id", attempt.attemptId);
-
-  if (deleteAttemptError) {
-    logServerError(deleteAttemptError, "bufferPublish.deleteAttempt");
-    throw new AppError("Unable to remove that post.", "INTERNAL", 500);
-  }
-
-  const { data: remaining, error: remainingError } = await supabase
-    .from("buffer_publish_channel_attempts")
+    .update({
+      hidden_at: now,
+      ...(options.cancelled ? { cancelled_at: now } : {}),
+    })
+    .eq("id", attempt.attemptId)
+    .is("hidden_at", null)
     .select("id")
-    .eq("operation_id", attempt.operationId)
-    .limit(1);
+    .maybeSingle();
 
-  if (remainingError) {
-    logServerError(remainingError, "bufferPublish.deleteAttempt");
+  if (error) {
+    logServerError(error, "bufferPublish.hideAttempt");
     throw new AppError("Unable to remove that post.", "INTERNAL", 500);
   }
 
-  if ((remaining ?? []).length === 0) {
-    const { error: deleteOperationError } = await supabase
-      .from("buffer_publish_operations")
-      .delete()
-      .eq("id", attempt.operationId);
-
-    if (deleteOperationError) {
-      logServerError(deleteOperationError, "bufferPublish.deleteOperation");
-      throw new AppError("Unable to remove that post.", "INTERNAL", 500);
-    }
+  if (!data && !attempt.hiddenAt) {
+    throw new AppError("That post is no longer available.", "NOT_FOUND", 404);
   }
 
   return {
@@ -859,39 +1056,127 @@ async function deleteOwnedAttempt(attempt: OwnedSucceededAttempt) {
   };
 }
 
+export async function removeSucceededBufferPublishForActor(
+  actor: Actor,
+  attemptId: string,
+) {
+  const attempt = await readOwnedSucceededAttempt(actor.userId, attemptId);
+  return hideOwnedAttempt(attempt);
+}
+
 export async function removeSucceededBufferPublish(
   userId: string,
   attemptId: string,
 ) {
-  const attempt = await readOwnedSucceededAttempt(userId, attemptId);
-  return deleteOwnedAttempt(attempt);
+  return removeSucceededBufferPublishForActor(createUiActor(userId), attemptId);
 }
 
+function parseCancelResult(result: Json): {
+  attemptId: string;
+  channelId: string;
+} {
+  if (
+    !result ||
+    typeof result !== "object" ||
+    Array.isArray(result) ||
+    !("attemptId" in result) ||
+    !("channelId" in result)
+  ) {
+    throw new AppError("Stored cancel result is invalid.", "INTERNAL", 500);
+  }
+  return result as { attemptId: string; channelId: string };
+}
+
+export async function cancelScheduledBufferPublishForActor(
+  actor: Actor,
+  attemptId: string,
+  idempotencyKey: string,
+) {
+  const fingerprint = fingerprintCancelPublishInput(attemptId);
+  const claim = await claimBufferPublishRequest({
+    actor,
+    idempotencyKey,
+    kind: "cancel",
+    inputFingerprint: fingerprint,
+  });
+
+  if (claim.kind === "replay") {
+    return parseCancelResult(claim.result);
+  }
+
+  const requestId = claim.request.id;
+
+  try {
+    const attempt = await readOwnedSucceededAttempt(actor.userId, attemptId, {
+      includeHidden: true,
+    });
+
+    if (attempt.cancelledAt) {
+      const result = {
+        attemptId: attempt.attemptId,
+        channelId: attempt.channelId,
+      };
+      await markBufferPublishRequestSucceeded({
+        requestId,
+        result: result as unknown as Json,
+      });
+      return result;
+    }
+
+    if (attempt.hiddenAt) {
+      throw AppError.validation("That post is no longer available.");
+    }
+
+    if (
+      !isCancellableScheduledPublish({
+        mode: attempt.mode,
+        scheduledAt: attempt.scheduledAt,
+        bufferPostId: attempt.bufferPostId,
+      })
+    ) {
+      throw new AppError(
+        "Only future scheduled posts can be cancelled on Buffer.",
+        "VALIDATION",
+        400,
+      );
+    }
+
+    const bufferPostId = attempt.bufferPostId!;
+
+    await withFreshBufferToken(actor.userId, async (accessToken) => {
+      await deleteBufferPost(accessToken, bufferPostId);
+    });
+
+    const result = await hideOwnedAttempt(attempt, { cancelled: true });
+    await markBufferPublishRequestSucceeded({
+      requestId,
+      result: result as unknown as Json,
+    });
+    return result;
+  } catch (error) {
+    const safe = toSafeError(error);
+    try {
+      await markBufferPublishRequestFailed({
+        requestId,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original cancel error for the client.
+    }
+    throw error;
+  }
+}
+
+/** @deprecated Prefer cancelScheduledBufferPublishForActor with a stable Idempotency-Key. */
 export async function cancelScheduledBufferPublish(
   userId: string,
   attemptId: string,
+  idempotencyKey = crypto.randomUUID(),
 ) {
-  const attempt = await readOwnedSucceededAttempt(userId, attemptId);
-
-  if (
-    !isCancellableScheduledPublish({
-      mode: attempt.mode,
-      scheduledAt: attempt.scheduledAt,
-      bufferPostId: attempt.bufferPostId,
-    })
-  ) {
-    throw new AppError(
-      "Only future scheduled posts can be cancelled on Buffer.",
-      "VALIDATION",
-      400,
-    );
-  }
-
-  const bufferPostId = attempt.bufferPostId!;
-
-  await withFreshBufferToken(userId, async (accessToken) => {
-    await deleteBufferPost(accessToken, bufferPostId);
-  });
-
-  return deleteOwnedAttempt(attempt);
+  return cancelScheduledBufferPublishForActor(
+    createUiActor(userId),
+    attemptId,
+    idempotencyKey,
+  );
 }

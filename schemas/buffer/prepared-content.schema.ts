@@ -14,7 +14,8 @@ const preparedImageUrlsSchema = z
   .min(1, "Buffer needs a public image link.")
   .max(BUFFER_POST_IMAGE_LIMIT, "A post can include up to 20 photos.");
 
-export const preparedBufferPostSchema = z
+/** Structural parse only — schedule-in-past is checked at run time, not on replay. */
+export const preparedBufferPostStructuralSchema = z
   .object({
     channelId: z.string().min(1, "Choose a channel."),
     imageUrls: preparedImageUrlsSchema,
@@ -48,6 +49,12 @@ export const preparedBufferPostSchema = z
         path: ["scheduledAt"],
         message: "Choose a time.",
       });
+    }
+  });
+
+export const preparedBufferPostSchema =
+  preparedBufferPostStructuralSchema.superRefine((value, context) => {
+    if (value.mode !== "schedule" || !value.scheduledAt) {
       return;
     }
 
@@ -60,11 +67,10 @@ export const preparedBufferPostSchema = z
     }
   });
 
-export const preparedContentSchema = z
-  .object({
-    posts: z.array(preparedBufferPostSchema).min(1, "Choose a channel."),
-  })
-  .superRefine((value, context) => {
+function withUniqueChannels<T extends { posts: Array<{ channelId: string }> }>(
+  schema: z.ZodType<T>,
+) {
+  return schema.superRefine((value, context) => {
     const ids = value.posts.map((post) => post.channelId);
     if (new Set(ids).size !== ids.length) {
       context.addIssue({
@@ -74,8 +80,25 @@ export const preparedContentSchema = z
       });
     }
   });
+}
+
+export const preparedContentStructuralSchema = withUniqueChannels(
+  z.object({
+    posts: z
+      .array(preparedBufferPostStructuralSchema)
+      .min(1, "Choose a channel."),
+  }),
+);
+
+export const preparedContentSchema = withUniqueChannels(
+  z.object({
+    posts: z.array(preparedBufferPostSchema).min(1, "Choose a channel."),
+  }),
+);
 
 export const publishPreparedBufferPostsInputSchema = preparedContentSchema;
+export const publishPreparedBufferPostsStructuralSchema =
+  preparedContentStructuralSchema;
 
 export type PreparedBufferPost = z.infer<typeof preparedBufferPostSchema>;
 export type PreparedContent = z.infer<typeof preparedContentSchema>;

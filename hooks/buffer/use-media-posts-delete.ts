@@ -1,10 +1,9 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { cancelScheduledBufferPublishAction } from "@/actions/buffer/cancel-scheduled-buffer-publish";
 import { removeBufferPublishFromMediaPostsAction } from "@/actions/buffer/remove-buffer-publish-from-media-posts";
 import { isCancellableScheduledPublish } from "@/lib/buffer/media-posts-delete";
-import { AppError } from "@/lib/errors";
+import { AppError, toSafeError } from "@/lib/errors";
 import { bufferKeys } from "@/lib/query/keys";
 import type {
   SucceededBufferPublish,
@@ -65,41 +64,68 @@ function restorePublishHistory(
   }
 }
 
+async function cancelScheduledPublish(
+  attemptId: string,
+  idempotencyKey: string,
+): Promise<{ attemptId: string; channelId: string }> {
+  const response = await fetch(
+    `/api/buffer/publish-attempts/${attemptId}/cancel`,
+    {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
+    },
+  );
+
+  const payload = (await response.json()) as {
+    data?: { attemptId: string; channelId: string };
+    error?: { message?: string; code?: string };
+  };
+
+  if (!response.ok || !payload.data) {
+    throw new AppError(
+      payload.error?.message ?? "Unable to cancel that post.",
+      payload.error?.code === "UNAUTHORIZED"
+        ? "UNAUTHORIZED"
+        : payload.error?.code === "CONFLICT"
+          ? "CONFLICT"
+          : "VALIDATION",
+      response.status,
+    );
+  }
+
+  return payload.data;
+}
+
 async function deleteOnePublish(post: SucceededBufferPublish) {
   const cancellable = isCancellableScheduledPublish({
     mode: post.mode,
     scheduledAt: post.scheduledAt,
     bufferPostId: post.bufferPostId,
   });
-  const result = cancellable
-    ? await cancelScheduledBufferPublishAction(post.attemptId)
-    : await removeBufferPublishFromMediaPostsAction(post.attemptId);
+  const idempotencyKey = crypto.randomUUID();
 
+  if (cancellable) {
+    return cancelScheduledPublish(post.attemptId, idempotencyKey);
+  }
+
+  const result = await removeBufferPublishFromMediaPostsAction(post.attemptId);
   if (!result.success) {
     throw new AppError(result.error.message);
   }
-
   return result.data;
 }
 
 function useMediaPostsDeleteMutation(
   action: (
     attemptId: string,
-  ) => Promise<
-    | { success: true; data: { attemptId: string; channelId: string } }
-    | { success: false; error: { message: string } }
-  >,
+  ) => Promise<{ attemptId: string; channelId: string }>,
 ) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: MediaPostsDeleteInput) => {
-      const result = await action(input.attemptId);
-      if (!result.success) {
-        throw new AppError(result.error.message);
-      }
-      return result.data;
-    },
+    mutationFn: async (input: MediaPostsDeleteInput) => action(input.attemptId),
     onMutate: async (input): Promise<MediaPostsDeleteContext> => {
       await queryClient.cancelQueries({
         queryKey: bufferKeys.publishHistory(),
@@ -125,11 +151,19 @@ function useMediaPostsDeleteMutation(
 }
 
 export function useCancelScheduledBufferPublish() {
-  return useMediaPostsDeleteMutation(cancelScheduledBufferPublishAction);
+  return useMediaPostsDeleteMutation(async (attemptId) =>
+    cancelScheduledPublish(attemptId, crypto.randomUUID()),
+  );
 }
 
 export function useRemoveBufferPublishFromMediaPosts() {
-  return useMediaPostsDeleteMutation(removeBufferPublishFromMediaPostsAction);
+  return useMediaPostsDeleteMutation(async (attemptId) => {
+    const result = await removeBufferPublishFromMediaPostsAction(attemptId);
+    if (!result.success) {
+      throw new AppError(result.error.message);
+    }
+    return result.data;
+  });
 }
 
 export function useDeleteMediaPosts() {
@@ -163,7 +197,7 @@ export function useDeleteMediaPosts() {
           first && first.status === "rejected" ? first.reason : null;
         throw reason instanceof Error
           ? reason
-          : new AppError("Unable to delete those posts.");
+          : new AppError(toSafeError(reason).message);
       }
 
       return { deleted, failedCount };

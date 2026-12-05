@@ -1,5 +1,6 @@
 export type BufferPublishChannelStatus =
   | "pending"
+  | "sending"
   | "succeeded"
   | "failed"
   | "unknown";

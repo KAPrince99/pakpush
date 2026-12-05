@@ -4,15 +4,16 @@ import { runAction } from "@/lib/actions/run-action";
 import type { ActionResult } from "@/lib/actions/result";
 import { AppError } from "@/lib/errors";
 import { publishBufferPostInputSchema } from "@/schemas/buffer/buffer.schema";
-import { publishPreparedBufferPostsInputSchema } from "@/schemas/buffer/prepared-content.schema";
-import { requireCurrentUser } from "@/services/users";
+import { publishPreparedBufferPostsStructuralSchema } from "@/schemas/buffer/prepared-content.schema";
+import { createUiActor } from "@/services/actors";
 import {
-  publishPreparedBufferPosts,
+  publishPreparedBufferPostsForActor,
   saveBufferPublish,
   sendPendingBufferPublish,
   type PreparedBufferPublishResult,
   type SavedBufferPublish,
 } from "@/services/buffer";
+import { requireCurrentUser } from "@/services/users";
 
 export async function publishBufferPostAction(
   input: unknown,
@@ -34,10 +35,11 @@ export async function publishBufferPostAction(
 
 export async function publishPreparedBufferPostsAction(
   input: unknown,
+  idempotencyKey?: string,
 ): Promise<ActionResult<PreparedBufferPublishResult>> {
   return runAction(async () => {
     const user = await requireCurrentUser();
-    const parsed = publishPreparedBufferPostsInputSchema.safeParse(input);
+    const parsed = publishPreparedBufferPostsStructuralSchema.safeParse(input);
 
     if (!parsed.success) {
       throw AppError.validation(
@@ -45,6 +47,10 @@ export async function publishPreparedBufferPostsAction(
       );
     }
 
-    return publishPreparedBufferPosts(user.id, parsed.data);
+    return publishPreparedBufferPostsForActor(
+      createUiActor(user.id),
+      parsed.data,
+      idempotencyKey?.trim() || crypto.randomUUID(),
+    );
   }, "publishPreparedBufferPostsAction");
 }

@@ -141,13 +141,27 @@ const publishTables = vi.hoisted(() => {
           }
 
           if (action === "update") {
-            if (table === "buffer_publish_channel_attempts" && failNextAttemptUpdate) {
+            const nextStatus =
+              payload &&
+              typeof payload === "object" &&
+              "status" in (payload as Record<string, unknown>)
+                ? (payload as Record<string, unknown>).status
+                : null;
+            // Fail outcome writes (succeeded/failed/unknown), not pending→sending claims.
+            if (
+              table === "buffer_publish_channel_attempts" &&
+              failNextAttemptUpdate &&
+              nextStatus !== "sending"
+            ) {
               failNextAttemptUpdate = false;
               return { data: null, error: { message: "write failed" } };
             }
 
             for (const row of found) {
               Object.assign(row, payload);
+            }
+            if (one === "single" || one === "maybe") {
+              return { data: found[0] ?? null, error: null };
             }
             return { data: found, error: null };
           }

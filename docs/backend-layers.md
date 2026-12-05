@@ -107,7 +107,8 @@ export type Actor = {
 
 ## Current state and open items
 
-- **Captions is the reference vertical.** `POST /api/captions/generate` is a thin Route Handler over `generateCaptionForActor(actor, input, idempotencyKey)`. Domain resolve/match/hints live in `services/captions`. AI generate/prompts stay in `lib/ai/caption`. Idempotent replay uses `caption_operations` with client `Idempotency-Key`.
-- Shared `Actor` lives in `services/actors`. Captions builds it via `createUiActor`. Other services still take `userId: string` until migrated.
-- Most other user operations remain Server Actions. That split is acceptable. New agent/external capabilities should follow the captions Route Handler pattern under `app/api/` (later `app/api/v1/*`).
+- **Captions is the first reference vertical.** `POST /api/captions/generate` is a thin Route Handler over `generateCaptionForActor(actor, input, idempotencyKey)`. Domain resolve/match/hints live in `services/captions`. AI generate/prompts stay in `lib/ai/caption`. Idempotent replay uses `caption_operations` with client `Idempotency-Key`.
+- **Buffer publish is the second reference vertical.** `POST /api/buffer/publishes` and `POST /api/buffer/publish-attempts/[id]/cancel` are thin Route Handlers over Actor-aware services. Request receipts live in `buffer_publish_requests`; operations/attempts remain the send ledger. Local history removal stays a Server Action and soft-hides via `hidden_at`.
+- Shared `Actor` lives in `services/actors`. Captions and Buffer publish build it via `createUiActor`. Other services still take `userId: string` until migrated.
+- Most other user operations remain Server Actions. That split is acceptable. New agent/external capabilities should follow the captions/Buffer Route Handler pattern under `app/api/` (later `app/api/v1/*`).
 - Routes call `requireCurrentUser()` and actions call `syncCurrentUser()`. Confirm both enforce the same auth as more adapters migrate to `Actor`.

@@ -3,7 +3,8 @@
 import { runAction } from "@/lib/actions/run-action";
 import type { ActionResult } from "@/lib/actions/result";
 import { AppError } from "@/lib/errors";
-import { removeSucceededBufferPublish } from "@/services/buffer";
+import { createUiActor } from "@/services/actors";
+import { removeSucceededBufferPublishForActor } from "@/services/buffer";
 import { requireCurrentUser } from "@/services/users";
 import { z } from "zod";
 
@@ -20,6 +21,9 @@ export async function removeBufferPublishFromMediaPostsAction(
       throw AppError.validation("That post is no longer available.");
     }
 
-    return removeSucceededBufferPublish(user.id, parsed.data);
+    return removeSucceededBufferPublishForActor(
+      createUiActor(user.id),
+      parsed.data,
+    );
   }, "removeBufferPublishFromMediaPostsAction");
 }

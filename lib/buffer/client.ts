@@ -310,16 +310,23 @@ export async function createBufferPost(
     throw new AppError(result.message.slice(0, 200), "VALIDATION", 400);
   }
 
+  // Buffer already created the post. Some channels (notably Instagram) may
+  // return an empty assets list even when the post is live — do not fail the
+  // channel after a successful create, or the UI reports a false failure.
   if (
     !bufferKeptEveryImage({
       sent: input.imageUrls.length,
       attached: result.post.assets?.length ?? null,
     })
   ) {
-    throw new AppError(
-      "Buffer did not keep every photo on that post.",
-      "VALIDATION",
-      400,
+    logServerError(
+      {
+        postId: result.post.id,
+        sent: input.imageUrls.length,
+        attached: result.post.assets?.length ?? null,
+        service: input.service ?? null,
+      },
+      "buffer.createPost.assetsMismatch",
     );
   }
 

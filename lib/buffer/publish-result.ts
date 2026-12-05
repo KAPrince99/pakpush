@@ -73,19 +73,17 @@ export function bufferPublishResult(input: {
     bufferPublishChannelLine({ ...channel, mode: input.mode }),
   );
   const problem = channels.some(
-    (channel) => channel.status === "failed" || channel.status === "unknown",
+    (channel) => channel.status !== "succeeded",
   );
   const succeeded = channels.filter(
     (channel) => channel.status === "succeeded",
   ).length;
   const failedChannelIds = channels
-    .filter(
-      (channel) =>
-        channel.status === "failed" || channel.status === "unknown",
-    )
+    .filter((channel) => channel.status !== "succeeded")
     .map((channel) => channel.channelId);
 
-  if (!problem) {
+  // Only all-succeeded counts as success. Pending/sending must not look posted.
+  if (!problem && succeeded === channels.length && channels.length > 0) {
     return {
       kind: "success" as const,
       message: bufferPublishSuccessMessage({
@@ -99,7 +97,7 @@ export function bufferPublishResult(input: {
 
   return {
     kind: "mixed" as const,
-    message: lines.join(" "),
+    message: lines.join(" ") || bufferPublishAllFailedMessage(input.mode),
     succeededCount: succeeded,
     failedChannelIds,
     channels,

@@ -623,32 +623,94 @@ export type Database = {
           },
         ];
       };
+      buffer_publish_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          idempotency_key: string;
+          kind: "publish" | "cancel";
+          input_fingerprint: string;
+          status: "pending" | "succeeded" | "failed";
+          result_json: Json | null;
+          error_code: string | null;
+          error_message: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          idempotency_key: string;
+          kind: "publish" | "cancel";
+          input_fingerprint: string;
+          status?: "pending" | "succeeded" | "failed";
+          result_json?: Json | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          idempotency_key?: string;
+          kind?: "publish" | "cancel";
+          input_fingerprint?: string;
+          status?: "pending" | "succeeded" | "failed";
+          result_json?: Json | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind?: "user" | "agent" | "system";
+          actor_source?: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "buffer_publish_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       buffer_publish_channel_attempts: {
         Row: {
           id: string;
           operation_id: string;
           channel_id: string;
-          status: "pending" | "succeeded" | "failed" | "unknown";
+          status: "pending" | "sending" | "succeeded" | "failed" | "unknown";
           buffer_post_id: string | null;
           error_message: string | null;
+          hidden_at: string | null;
+          cancelled_at: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           operation_id: string;
           channel_id: string;
-          status?: "pending" | "succeeded" | "failed" | "unknown";
+          status?: "pending" | "sending" | "succeeded" | "failed" | "unknown";
           buffer_post_id?: string | null;
           error_message?: string | null;
+          hidden_at?: string | null;
+          cancelled_at?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           operation_id?: string;
           channel_id?: string;
-          status?: "pending" | "succeeded" | "failed" | "unknown";
+          status?: "pending" | "sending" | "succeeded" | "failed" | "unknown";
           buffer_post_id?: string | null;
           error_message?: string | null;
+          hidden_at?: string | null;
+          cancelled_at?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -665,6 +727,7 @@ export type Database = {
         Row: {
           id: string;
           user_id: string;
+          request_id: string | null;
           caption: string;
           image_urls: string[];
           image_key: string;
@@ -676,6 +739,7 @@ export type Database = {
         Insert: {
           id?: string;
           user_id: string;
+          request_id?: string | null;
           caption: string;
           image_urls: string[];
           image_key: string;
@@ -687,6 +751,7 @@ export type Database = {
         Update: {
           id?: string;
           user_id?: string;
+          request_id?: string | null;
           caption?: string;
           image_urls?: string[];
           image_key?: string;
@@ -701,6 +766,13 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "buffer_publish_operations_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "buffer_publish_requests";
             referencedColumns: ["id"];
           },
         ];
