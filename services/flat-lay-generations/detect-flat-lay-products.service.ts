@@ -7,18 +7,19 @@ import {
   type DetectFlatLayProductsActionInput,
   type FlatLayMultiProductDetection,
 } from "@/schemas/flat-lay/product-detection.schema";
+import type { Actor } from "@/services/actors";
 
 /**
- * Pre-generate multi-product detection for the Flat Lay studio.
+ * Pre-generate multi-product detection for Flat Lay.
  * Does not create a generation row or call image generation.
  */
-export async function detectFlatLayProductsForUser(
-  userId: string,
+export async function detectFlatLayProductsForActor(
+  actor: Actor,
   input: DetectFlatLayProductsActionInput,
 ): Promise<FlatLayMultiProductDetection> {
   const parsed = detectFlatLayProductsActionInputSchema.parse(input);
   return detectFlatLayProducts(
     parsed.imageUrls,
-    createAiObservabilityContext(userId, crypto.randomUUID()),
+    createAiObservabilityContext(actor.userId, crypto.randomUUID()),
   );
 }

@@ -1,16 +1,23 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { after } from "next/server";
-import {
-  detectionSliceFromMulti,
-} from "@/lib/ai/flat-lay/detection-from-generation";
+import { detectionSliceFromMulti } from "@/lib/ai/flat-lay/detection-from-generation";
 import { detectFlatLayProducts } from "@/lib/ai/flat-lay/detect-products";
 import { createAiObservabilityContext } from "@/lib/ai/posthog-openai";
-import { AppError } from "@/lib/errors";
-import { getGenerationMode } from "@/lib/generations/mode";
-import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
+import { AppError, toSafeError } from "@/lib/errors";
+import {
+  createFlatLayGenerationInputSchema,
+  type CreateFlatLayGenerationInput,
+} from "@/schemas/flat-lay/flat-lay-generation.schema";
 import type { FlatLayMultiProductDetection } from "@/schemas/flat-lay/product-detection.schema";
+import type { Actor } from "@/services/actors";
+import {
+  claimFlatLayOperation,
+  fingerprintFlatLayCreateInput,
+  markFlatLayOperationFailed,
+  markFlatLayOperationSucceeded,
+} from "@/services/flat-lay-generations/flat-lay-operations.service";
+import { toFlatLayGenerationView } from "@/services/flat-lay-generations/flat-lay-generation-view";
 import {
   attachFlatLayGenerationAssets,
   createFlatLayGeneration,
@@ -18,12 +25,9 @@ import {
   markFlatLayGenerationFailed,
   saveFlatLayGenerationDetection,
   saveFlatLayGenerationMultiDetection,
-} from "@/services/flat-lay-generations";
-import { processDummyFlatLayGeneration } from "@/services/flat-lay-generations/dummy-flat-lay-generation.service";
-import { toFlatLayGenerationView } from "@/services/flat-lay-generations/flat-lay-generation-view";
-import { processLiveFlatLayGeneration } from "@/services/flat-lay-generations/live-flat-lay-generation.service";
+} from "@/services/flat-lay-generations/flat-lay-generation-write.service";
+import { scheduleFlatLayJob } from "@/services/flat-lay-generations/schedule-flat-lay-job";
 import { createProject, getProjectById } from "@/services/projects";
-import { uploadModelImage } from "@/services/storage";
 import {
   assertHasCredits,
   getUserPlan,
@@ -38,15 +42,6 @@ import type {
   FlatLayGenerationErrorCode,
   FlatLayGenerationView,
 } from "@/types/flat-lay-generation";
-
-async function uploadImage(userId: string, file: File) {
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const { publicUrl } = await uploadModelImage(userId, buffer, {
-    contentType: file.type || "image/jpeg",
-  });
-
-  return publicUrl;
-}
 
 async function resolveFlatLayProject(
   userId: string,
@@ -97,15 +92,6 @@ async function failJob(
   }
 
   return toFlatLayGenerationView(failed);
-}
-
-function scheduleFlatLayJob(generationId: string) {
-  if (getGenerationMode() === "dummy") {
-    return processDummyFlatLayGeneration(generationId);
-  }
-
-  after(() => processLiveFlatLayGeneration(generationId));
-  return null;
 }
 
 async function resolveMultiDetection(
@@ -250,14 +236,16 @@ async function createSeparateJobs(
       await reserveFlatLayCredits(userId, ready.id);
 
       const dummy = await scheduleFlatLayJob(ready.id);
-      views.push(
-        toFlatLayGenerationView(dummy ?? ready),
-      );
+      views.push(toFlatLayGenerationView(dummy ?? ready));
     } catch (error) {
       await failJob(generation.id, userId, error, "save");
       throw error instanceof AppError
         ? error
-        : new AppError("Unable to start separate Flat Lay jobs.", "INTERNAL", 500);
+        : new AppError(
+            "Unable to start separate Flat Lay jobs.",
+            "INTERNAL",
+            500,
+          );
     }
   }
 
@@ -269,32 +257,20 @@ async function createSeparateJobs(
   return first;
 }
 
-export async function createFlatLayGenerationForUser(
+async function runCreateFlatLayGeneration(
   userId: string,
-  parsed: CreateFlatLayGenerationActionInput,
+  parsed: CreateFlatLayGenerationInput,
 ): Promise<FlatLayGenerationView> {
   await assertHasCredits(
     userId,
     estimateFlatLayCredits({
       outputMode: parsed.outputMode,
-      productCount: parsed.productFiles.length,
+      productCount: parsed.productImageUrls.length,
     }),
   );
 
   const project = await resolveFlatLayProject(userId, parsed);
-
-  let productImageUrls: string[];
-
-  try {
-    productImageUrls = await Promise.all(
-      parsed.productFiles.map((file) => uploadImage(userId, file)),
-    );
-  } catch (error) {
-    throw error instanceof AppError
-      ? error
-      : new AppError("Unable to upload photos.", "INTERNAL", 500);
-  }
-
+  const productImageUrls = parsed.productImageUrls;
   const options: FlatLayCreateOptions = {
     generationNote: parsed.generationNote?.trim()
       ? parsed.generationNote.trim()
@@ -339,4 +315,61 @@ export async function createFlatLayGenerationForUser(
     batchId,
     options,
   );
+}
+
+async function loadGenerationView(
+  userId: string,
+  generationId: string,
+): Promise<FlatLayGenerationView> {
+  const generation = await getFlatLayGenerationById(generationId, userId);
+  if (!generation) {
+    throw AppError.notFound("Generation not found.");
+  }
+  return toFlatLayGenerationView(generation);
+}
+
+export async function createFlatLayGenerationForActor(
+  actor: Actor,
+  rawInput: CreateFlatLayGenerationInput,
+  idempotencyKey: string,
+): Promise<FlatLayGenerationView> {
+  const key = idempotencyKey.trim();
+  if (!key) {
+    throw AppError.validation("Idempotency-Key is required.");
+  }
+
+  const parsed = createFlatLayGenerationInputSchema.parse(rawInput);
+  const inputFingerprint = fingerprintFlatLayCreateInput(parsed);
+  const claim = await claimFlatLayOperation({
+    actor,
+    idempotencyKey: key,
+    inputFingerprint,
+    kind: "create",
+  });
+
+  if (claim.kind === "replay") {
+    return loadGenerationView(actor.userId, claim.generationId);
+  }
+
+  try {
+    const view = await runCreateFlatLayGeneration(actor.userId, parsed);
+    await markFlatLayOperationSucceeded({
+      operationId: claim.operation.id,
+      generationId: view.id,
+      batchId: view.batchId,
+    });
+    return view;
+  } catch (error) {
+    const safe = toSafeError(error);
+    try {
+      await markFlatLayOperationFailed({
+        operationId: claim.operation.id,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original create error for the client.
+    }
+    throw error;
+  }
 }

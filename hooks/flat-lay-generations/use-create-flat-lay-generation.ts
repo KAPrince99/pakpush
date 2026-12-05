@@ -1,29 +1,65 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFlatLayGenerationAction } from "@/actions/flat-lay-generations/create-flat-lay-generation";
+import {
+  flatLayCreateInputToFormData,
+  type FlatLayCreateClientInput,
+} from "@/features/flat-lay/generation-input";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
+import { AppError, toSafeError } from "@/lib/errors";
 import { flatLayGenerationKeys, libraryKeys } from "@/lib/query/keys";
-import type { CreateFlatLayGenerationActionInput } from "@/schemas/flat-lay/flat-lay-generation.schema";
+import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 
 export const FLAT_LAY_CREATE_MUTATION_KEY = [
   "flat-lay-generations",
   "create",
 ] as const;
 
+async function postFlatLayGeneration(
+  input: FlatLayCreateClientInput,
+  idempotencyKey: string,
+): Promise<FlatLayGenerationView> {
+  const response = await fetch("/api/flat-lay/generations", {
+    method: "POST",
+    headers: {
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: flatLayCreateInputToFormData(input),
+  });
+
+  const payload = (await response.json()) as {
+    data?: FlatLayGenerationView;
+    error?: { message?: string; code?: string };
+  };
+
+  if (!response.ok || !payload.data) {
+    throw new AppError(
+      payload.error?.message ?? "Unable to start Flat Lay.",
+      payload.error?.code === "UNAUTHORIZED"
+        ? "UNAUTHORIZED"
+        : payload.error?.code === "CONFLICT"
+          ? "CONFLICT"
+          : "VALIDATION",
+      response.status,
+    );
+  }
+
+  return payload.data;
+}
+
 export function useCreateFlatLayGeneration() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: FLAT_LAY_CREATE_MUTATION_KEY,
-    mutationFn: async (input: CreateFlatLayGenerationActionInput) => {
-      const result = await createFlatLayGenerationAction(input);
-
-      if (!result.success) {
-        throw new Error(result.error.message);
+    mutationFn: async (input: FlatLayCreateClientInput) => {
+      try {
+        return await postFlatLayGeneration(input, crypto.randomUUID());
+      } catch (error) {
+        throw error instanceof AppError
+          ? error
+          : new AppError(toSafeError(error).message);
       }
-
-      return result.data;
     },
     onSuccess: (generation) => {
       queryClient.setQueryData(

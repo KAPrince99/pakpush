@@ -6,10 +6,9 @@ import {
 } from "@/features/flat-lay/constants";
 import {
   attachFlatLayGenerationAssetsSchema,
-  createFlatLayGenerationActionInputSchema,
+  createFlatLayGenerationInputSchema,
   setFlatLayGenerationStageSchema,
 } from "@/schemas/flat-lay/flat-lay-generation.schema";
-import { createImageFile } from "@/tests/imageReference/helpers/fixtures";
 
 const PRODUCT_URL = "https://example.com/product.jpg";
 const PRODUCT_URL_2 = "https://example.com/product-2.jpg";
@@ -80,16 +79,16 @@ describe("attachFlatLayGenerationAssetsSchema", () => {
   });
 });
 
-describe("createFlatLayGenerationActionInputSchema", () => {
-  it("requires at least one product file", () => {
-    expect(createFlatLayGenerationActionInputSchema.safeParse({}).success).toBe(
+describe("createFlatLayGenerationInputSchema", () => {
+  it("requires at least one product image url", () => {
+    expect(createFlatLayGenerationInputSchema.safeParse({}).success).toBe(
       false,
     );
   });
 
-  it("accepts one product file as single", () => {
-    const result = createFlatLayGenerationActionInputSchema.safeParse({
-      productFiles: [createImageFile("product.jpg")],
+  it("accepts one product url as single", () => {
+    const result = createFlatLayGenerationInputSchema.safeParse({
+      productImageUrls: [PRODUCT_URL],
     });
 
     expect(result.success).toBe(true);
@@ -98,27 +97,27 @@ describe("createFlatLayGenerationActionInputSchema", () => {
     }
   });
 
-  it("rejects single outputMode for multiple files", () => {
-    const result = createFlatLayGenerationActionInputSchema.safeParse({
-      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
+  it("rejects single outputMode for multiple urls", () => {
+    const result = createFlatLayGenerationInputSchema.safeParse({
+      productImageUrls: [PRODUCT_URL, PRODUCT_URL_2],
       outputMode: "single",
     });
 
     expect(result.success).toBe(false);
   });
 
-  it("accepts combined for multiple files without a client batch id", () => {
-    const result = createFlatLayGenerationActionInputSchema.safeParse({
-      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
+  it("accepts combined for multiple urls without a client batch id", () => {
+    const result = createFlatLayGenerationInputSchema.safeParse({
+      productImageUrls: [PRODUCT_URL, PRODUCT_URL_2],
       outputMode: "combined",
     });
 
     expect(result.success).toBe(true);
   });
 
-  it("accepts separate for multiple files without a client batch id", () => {
-    const result = createFlatLayGenerationActionInputSchema.safeParse({
-      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
+  it("accepts separate for multiple urls without a client batch id", () => {
+    const result = createFlatLayGenerationInputSchema.safeParse({
+      productImageUrls: [PRODUCT_URL, PRODUCT_URL_2],
       outputMode: "separate",
     });
 

@@ -226,11 +226,12 @@ Apps → /flat-lay → FlatLayWorkspace (StudioShell)
 Key folders:
 
 - UI: `features/flat-lay/`  
-- Hooks: `hooks/flat-lay-generations/`  
-- Actions: `actions/flat-lay-generations/`  
+- Hooks: `hooks/flat-lay-generations/` (create/retry/detect call `app/api/flat-lay/*`)  
+- Routes: `app/api/flat-lay/` (sole adapter for create, retry, detect, status)  
+- Actions: `actions/flat-lay-generations/` (delete only)  
 - Services: `services/flat-lay-generations/`  
 - Detection: `lib/ai/flat-lay/`  
-- Migrations: `035_flat_lay_generations.sql`, `036_flat_lay_product_detection.sql`, `037_flat_lay_multi_product.sql`
+- Migrations: `035`–`037` Flat Lay rows; `060_flat_lay_operations.sql` idempotency
 
 ---
 

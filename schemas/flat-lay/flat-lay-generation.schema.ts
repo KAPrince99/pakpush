@@ -8,7 +8,6 @@ import {
   FLAT_LAY_SESSION_TITLE,
 } from "@/features/flat-lay/constants";
 import { GENERATION_STATUSES } from "@/features/generations/constants";
-import { modelUploadSchema } from "@/schemas/models/model-upload.schema";
 import { flatLayMultiProductDetectionSchema } from "@/schemas/flat-lay/product-detection.schema";
 import {
   projectIdSchema,
@@ -105,16 +104,14 @@ export const markFlatLayGenerationFailedSchema = z.object({
 });
 
 /**
- * Create from an ordered list of product photos (1–4).
- * One file → single. Two or more → outputMode must be separate or combined.
+ * Create from ordered product image URLs (1–4).
+ * One URL → single. Two or more → outputMode must be separate or combined.
  * batchId is optional for separate (server generates when omitted).
+ * Route adapters upload files then pass URLs here.
  */
-export const createFlatLayGenerationActionInputSchema = z
+export const createFlatLayGenerationInputSchema = z
   .object({
-    productFiles: z
-      .array(modelUploadSchema)
-      .min(1)
-      .max(FLAT_LAY_MAX_PRODUCT_IMAGES),
+    productImageUrls: productImageUrlsSchema,
     outputMode: flatLayOutputModeSchema.default("single"),
     batchId: flatLayBatchIdSchema.nullable().optional(),
     /** Optional pre-detect result; otherwise server detects for 2+ photos. */
@@ -125,7 +122,7 @@ export const createFlatLayGenerationActionInputSchema = z
     backgroundPreset: studioBackgroundPresetFieldSchema,
   })
   .superRefine((value, context) => {
-    const count = value.productFiles.length;
+    const count = value.productImageUrls.length;
 
     if (count === 1 && value.outputMode !== "single") {
       context.addIssue({
@@ -163,6 +160,13 @@ export const createFlatLayGenerationActionInputSchema = z
     }
   });
 
-export type CreateFlatLayGenerationActionInput = z.infer<
-  typeof createFlatLayGenerationActionInputSchema
+export type CreateFlatLayGenerationInput = z.infer<
+  typeof createFlatLayGenerationInputSchema
 >;
+
+/** @deprecated Use createFlatLayGenerationInputSchema. */
+export const createFlatLayGenerationActionInputSchema =
+  createFlatLayGenerationInputSchema;
+
+/** @deprecated Use CreateFlatLayGenerationInput. */
+export type CreateFlatLayGenerationActionInput = CreateFlatLayGenerationInput;

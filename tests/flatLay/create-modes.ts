@@ -8,8 +8,11 @@ const {
   saveMultiMock,
   processDummyMock,
   createProjectMock,
-  uploadMock,
   afterMock,
+  claimMock,
+  markSucceededMock,
+  markFailedMock,
+  getByIdMock,
 } = vi.hoisted(() => ({
   attachMock: vi.fn(),
   createMock: vi.fn(),
@@ -18,8 +21,11 @@ const {
   saveMultiMock: vi.fn(),
   processDummyMock: vi.fn(),
   createProjectMock: vi.fn(),
-  uploadMock: vi.fn(),
   afterMock: vi.fn(),
+  claimMock: vi.fn(),
+  markSucceededMock: vi.fn(),
+  markFailedMock: vi.fn(),
+  getByIdMock: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -36,10 +42,10 @@ vi.mock("@/lib/ai/flat-lay/detect-products", () => ({
   detectFlatLayProducts: detectProductsMock,
 }));
 
-vi.mock("@/services/flat-lay-generations", () => ({
+vi.mock("@/services/flat-lay-generations/flat-lay-generation-write.service", () => ({
   attachFlatLayGenerationAssets: attachMock,
   createFlatLayGeneration: createMock,
-  getFlatLayGenerationById: vi.fn(),
+  getFlatLayGenerationById: getByIdMock,
   markFlatLayGenerationFailed: vi.fn(),
   saveFlatLayGenerationDetection: saveDetectionMock,
   saveFlatLayGenerationMultiDetection: saveMultiMock,
@@ -53,13 +59,16 @@ vi.mock("@/services/flat-lay-generations/live-flat-lay-generation.service", () =
   processLiveFlatLayGeneration: vi.fn(),
 }));
 
+vi.mock("@/services/flat-lay-generations/flat-lay-operations.service", () => ({
+  claimFlatLayOperation: claimMock,
+  fingerprintFlatLayCreateInput: vi.fn(() => "fp"),
+  markFlatLayOperationSucceeded: markSucceededMock,
+  markFlatLayOperationFailed: markFailedMock,
+}));
+
 vi.mock("@/services/projects", () => ({
   createProject: createProjectMock,
   getProjectById: vi.fn(),
-}));
-
-vi.mock("@/services/storage", () => ({
-  uploadModelImage: uploadMock,
 }));
 
 vi.mock("@/services/usage", () => ({
@@ -77,11 +86,12 @@ vi.mock("@/services/usage", () => ({
   }),
 }));
 
-import { createFlatLayGenerationForUser } from "@/services/flat-lay-generations/create-flat-lay-generation.service";
-import { createImageFile } from "@/tests/imageReference/helpers/fixtures";
+import { createFlatLayGenerationForActor } from "@/services/flat-lay-generations/create-flat-lay-generation.service";
 
 const USER_ID = "a23bc8cc-d878-43ec-8b1f-d7c137f9a856";
 const PROJECT_ID = "923bc8cc-d878-43ec-8b1f-d7c137f9a856";
+const ACTOR = { userId: USER_ID, kind: "user" as const, source: "ui" as const };
+const KEY = "11111111-1111-4111-8111-111111111111";
 
 const multiDetection = {
   compositionType: "outfit" as const,
@@ -136,15 +146,17 @@ function baseRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("createFlatLayGenerationForUser modes", () => {
+describe("createFlatLayGenerationForActor modes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     createProjectMock.mockResolvedValue({ id: PROJECT_ID, tool: "flat_lay" });
-    uploadMock.mockImplementation(async (_userId: string, _buffer: Buffer, _opts: unknown) => ({
-      publicUrl: `https://cdn.example.com/${Math.random().toString(36).slice(2)}.jpg`,
-    }));
     detectProductsMock.mockResolvedValue(multiDetection);
     afterMock.mockImplementation(() => undefined);
+    claimMock.mockResolvedValue({
+      kind: "run",
+      operation: { id: "op-1" },
+    });
+    markSucceededMock.mockResolvedValue(undefined);
   });
 
   it("creates one single job and schedules live processing", async () => {
@@ -152,11 +164,15 @@ describe("createFlatLayGenerationForUser modes", () => {
     createMock.mockResolvedValue(row);
     attachMock.mockResolvedValue(row);
 
-    const view = await createFlatLayGenerationForUser(USER_ID, {
-      productFiles: [createImageFile("one.jpg")],
-      outputMode: "single",
-      projectName: "Project Name",
-    });
+    const view = await createFlatLayGenerationForActor(
+      ACTOR,
+      {
+        productImageUrls: ["https://cdn.example.com/one.jpg"],
+        outputMode: "single",
+        projectName: "Project Name",
+      },
+      KEY,
+    );
 
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(attachMock).toHaveBeenCalledWith(
@@ -167,6 +183,9 @@ describe("createFlatLayGenerationForUser modes", () => {
     expect(detectProductsMock).not.toHaveBeenCalled();
     expect(saveMultiMock).not.toHaveBeenCalled();
     expect(afterMock).toHaveBeenCalledTimes(1);
+    expect(markSucceededMock).toHaveBeenCalledWith(
+      expect.objectContaining({ generationId: row.id }),
+    );
     expect(view.outputMode).toBe("single");
   });
 
@@ -186,11 +205,18 @@ describe("createFlatLayGenerationForUser modes", () => {
       detection_json: multiDetection,
     });
 
-    const view = await createFlatLayGenerationForUser(USER_ID, {
-      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
-      outputMode: "combined",
-      projectName: "Project Name",
-    });
+    const view = await createFlatLayGenerationForActor(
+      ACTOR,
+      {
+        productImageUrls: [
+          "https://cdn.example.com/a.jpg",
+          "https://cdn.example.com/b.jpg",
+        ],
+        outputMode: "combined",
+        projectName: "Project Name",
+      },
+      KEY,
+    );
 
     expect(detectProductsMock).toHaveBeenCalledTimes(1);
     expect(saveMultiMock).toHaveBeenCalledWith(row.id, multiDetection);
@@ -221,12 +247,19 @@ describe("createFlatLayGenerationForUser modes", () => {
       }),
     );
 
-    const view = await createFlatLayGenerationForUser(USER_ID, {
-      productFiles: [createImageFile("a.jpg"), createImageFile("b.jpg")],
-      outputMode: "separate",
-      batchId,
-      projectName: "Project Name",
-    });
+    const view = await createFlatLayGenerationForActor(
+      ACTOR,
+      {
+        productImageUrls: [
+          "https://cdn.example.com/a.jpg",
+          "https://cdn.example.com/b.jpg",
+        ],
+        outputMode: "separate",
+        batchId,
+        projectName: "Project Name",
+      },
+      KEY,
+    );
 
     expect(createMock).toHaveBeenCalledTimes(2);
     expect(attachMock).toHaveBeenCalledTimes(2);
@@ -234,5 +267,29 @@ describe("createFlatLayGenerationForUser modes", () => {
     expect(afterMock).toHaveBeenCalledTimes(2);
     expect(view.batchId).toBe(batchId);
     expect(view.outputMode).toBe("separate");
+  });
+
+  it("replays a succeeded create without scheduling again", async () => {
+    const row = baseRow();
+    claimMock.mockResolvedValue({
+      kind: "replay",
+      generationId: row.id,
+      batchId: null,
+    });
+    getByIdMock.mockResolvedValue(row);
+
+    const view = await createFlatLayGenerationForActor(
+      ACTOR,
+      {
+        productImageUrls: ["https://cdn.example.com/one.jpg"],
+        outputMode: "single",
+        projectName: "Project Name",
+      },
+      KEY,
+    );
+
+    expect(createMock).not.toHaveBeenCalled();
+    expect(afterMock).not.toHaveBeenCalled();
+    expect(view.id).toBe(row.id);
   });
 });
