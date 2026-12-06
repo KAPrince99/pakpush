@@ -1,48 +1,41 @@
 import "server-only";
 
-import { after } from "next/server";
-import { getModelById } from "@/features/models/catalog";
-import { getGenerationMode } from "@/lib/generations/mode";
-import { AppError } from "@/lib/errors";
-import type {
-  AttachImageReferenceGenerationAssetsInput,
-  CreateImageReferenceGenerationActionInput,
+import {
+  creditsPerImage,
+  estimateImageReferenceCredits,
+} from "@/features/usage/credit-costs";
+import { AppError, toSafeError } from "@/lib/errors";
+import {
+  createImageReferenceGenerationInputSchema,
+  type CreateImageReferenceGenerationInput,
 } from "@/schemas/image-reference/image-reference-generation.schema";
+import type { Actor } from "@/services/actors";
+import {
+  claimImageReferenceOperation,
+  fingerprintImageReferenceCreateInput,
+  markImageReferenceOperationFailed,
+  markImageReferenceOperationSucceeded,
+} from "@/services/image-reference-generations/image-reference-operations.service";
+import { getImageReferenceGenerationById } from "@/services/image-reference-generations/image-reference-generation-read.service";
+import { toImageReferenceGenerationView } from "@/services/image-reference-generations/image-reference-generation-view";
 import {
   attachImageReferenceGenerationAssets,
   createImageReferenceGeneration,
-  getImageReferenceGenerationById,
   markImageReferenceGenerationFailed,
   markImageReferenceGenerationGenerating,
-} from "@/services/image-reference-generations";
-import { processDummyImageReferenceGeneration } from "@/services/image-reference-generations/dummy-image-reference-generation.service";
-import { processLiveImageReferenceGeneration } from "@/services/image-reference-generations/live-image-reference-generation.service";
-import { toImageReferenceGenerationView } from "@/services/image-reference-generations/image-reference-generation-view";
+} from "@/services/image-reference-generations/image-reference-generation-write.service";
+import { scheduleImageReferenceJob } from "@/services/image-reference-generations/schedule-image-reference-job";
 import { createProject, getProjectById } from "@/services/projects";
-import { uploadModelImage } from "@/services/storage";
 import {
   assertHasCredits,
   getUserPlan,
   reserveCreditsForGeneration,
 } from "@/services/usage";
-import {
-  creditsPerImage,
-  estimateImageReferenceCredits,
-} from "@/features/usage/credit-costs";
 import type {
   ImageReferenceGeneration,
   ImageReferenceGenerationErrorCode,
   ImageReferenceGenerationView,
 } from "@/types/image-reference-generation";
-
-async function uploadImage(userId: string, file: File) {
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const { fileId, publicUrl } = await uploadModelImage(userId, buffer, {
-    contentType: file.type || "image/jpeg",
-  });
-
-  return { fileId, publicUrl };
-}
 
 async function resolveImageReferenceProject(
   userId: string,
@@ -95,9 +88,9 @@ async function failJob(
   return toImageReferenceGenerationView(failed);
 }
 
-export async function createImageReferenceGenerationForUser(
+async function runCreateImageReferenceGeneration(
   userId: string,
-  parsed: CreateImageReferenceGenerationActionInput,
+  parsed: CreateImageReferenceGenerationInput,
 ): Promise<ImageReferenceGenerationView> {
   await assertHasCredits(userId, estimateImageReferenceCredits());
 
@@ -128,72 +121,29 @@ export async function createImageReferenceGenerationForUser(
     );
   }
 
-  let assets: AttachImageReferenceGenerationAssetsInput;
-
-  try {
-    const [
-      referenceUpload,
-      topFrontUpload,
-      topBackUpload,
-      bottomFrontUpload,
-      bottomBackUpload,
-      modelUpload,
-    ] = await Promise.all([
-      uploadImage(userId, parsed.referenceFile),
-      parsed.topFrontFile
-        ? uploadImage(userId, parsed.topFrontFile)
-        : Promise.resolve(null),
-      parsed.topBackFile
-        ? uploadImage(userId, parsed.topBackFile)
-        : Promise.resolve(null),
-      parsed.bottomFrontFile
-        ? uploadImage(userId, parsed.bottomFrontFile)
-        : Promise.resolve(null),
-      parsed.bottomBackFile
-        ? uploadImage(userId, parsed.bottomBackFile)
-        : Promise.resolve(null),
-      parsed.modelSource === "upload" && parsed.modelFile
-        ? uploadImage(userId, parsed.modelFile)
-        : Promise.resolve(null),
-    ]);
-
-    assets = {
-      referenceImageUrl: referenceUpload.publicUrl,
-      ...(topFrontUpload ? { topFrontUrl: topFrontUpload.publicUrl } : {}),
-      ...(topBackUpload ? { topBackUrl: topBackUpload.publicUrl } : {}),
-      ...(bottomFrontUpload
-        ? { bottomFrontUrl: bottomFrontUpload.publicUrl }
-        : {}),
-      ...(bottomBackUpload
-        ? { bottomBackUrl: bottomBackUpload.publicUrl }
-        : {}),
-    };
-
-    if (modelUpload) {
-      assets.modelSource = "upload";
-      assets.modelRef = modelUpload.fileId;
-      assets.modelImageUrl = modelUpload.publicUrl;
-    } else if (parsed.modelSource === "preset" && parsed.modelRef) {
-      const model = getModelById(parsed.modelRef);
-
-      if (!model) {
-        throw AppError.validation("Selected model was not found.");
-      }
-
-      assets.modelSource = "preset";
-      assets.modelRef = model.id;
-      assets.modelImageUrl = model.imageUrl;
-    }
-  } catch (error) {
-    return failJob(generation.id, userId, error, "upload");
-  }
-
   let ready: ImageReferenceGeneration;
 
   try {
     ready = await attachImageReferenceGenerationAssets(
       generation.id,
-      assets,
+      {
+        referenceImageUrl: parsed.referenceImageUrl,
+        ...(parsed.topFrontUrl ? { topFrontUrl: parsed.topFrontUrl } : {}),
+        ...(parsed.topBackUrl ? { topBackUrl: parsed.topBackUrl } : {}),
+        ...(parsed.bottomFrontUrl
+          ? { bottomFrontUrl: parsed.bottomFrontUrl }
+          : {}),
+        ...(parsed.bottomBackUrl ? { bottomBackUrl: parsed.bottomBackUrl } : {}),
+        ...(parsed.modelSource !== "none" &&
+        parsed.modelRef &&
+        parsed.modelImageUrl
+          ? {
+              modelSource: parsed.modelSource,
+              modelRef: parsed.modelRef,
+              modelImageUrl: parsed.modelImageUrl,
+            }
+          : {}),
+      },
       userId,
     );
   } catch (error) {
@@ -206,12 +156,66 @@ export async function createImageReferenceGenerationForUser(
     return failJob(generation.id, userId, error, "validation");
   }
 
-  if (getGenerationMode() === "dummy") {
-    return toImageReferenceGenerationView(
-      await processDummyImageReferenceGeneration(ready.id),
-    );
+  const dummy = await scheduleImageReferenceJob(ready.id);
+  if (dummy) {
+    return toImageReferenceGenerationView(dummy);
   }
 
-  after(() => processLiveImageReferenceGeneration(ready.id));
   return toImageReferenceGenerationView(ready);
+}
+
+async function loadGenerationView(
+  userId: string,
+  generationId: string,
+): Promise<ImageReferenceGenerationView> {
+  const generation = await getImageReferenceGenerationById(generationId, userId);
+  if (!generation) {
+    throw AppError.notFound("Generation not found.");
+  }
+  return toImageReferenceGenerationView(generation);
+}
+
+export async function createImageReferenceGenerationForActor(
+  actor: Actor,
+  rawInput: CreateImageReferenceGenerationInput,
+  idempotencyKey: string,
+): Promise<ImageReferenceGenerationView> {
+  const key = idempotencyKey.trim();
+  if (!key) {
+    throw AppError.validation("Idempotency-Key is required.");
+  }
+
+  const parsed = createImageReferenceGenerationInputSchema.parse(rawInput);
+  const inputFingerprint = fingerprintImageReferenceCreateInput(parsed);
+  const claim = await claimImageReferenceOperation({
+    actor,
+    idempotencyKey: key,
+    inputFingerprint,
+    kind: "create",
+  });
+
+  if (claim.kind === "replay") {
+    return loadGenerationView(actor.userId, claim.generationId);
+  }
+
+  try {
+    const view = await runCreateImageReferenceGeneration(actor.userId, parsed);
+    await markImageReferenceOperationSucceeded({
+      operationId: claim.operation.id,
+      generationId: view.id,
+    });
+    return view;
+  } catch (error) {
+    const safe = toSafeError(error);
+    try {
+      await markImageReferenceOperationFailed({
+        operationId: claim.operation.id,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original create error for the client.
+    }
+    throw error;
+  }
 }

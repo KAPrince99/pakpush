@@ -12,6 +12,10 @@ function isImageReferenceModelId(
   return (IMAGE_REFERENCE_MODEL_IDS as readonly string[]).includes(id);
 }
 
+/** Client payload for POST /api/image-reference/generations (multipart). */
+export type ImageReferenceCreateClientInput =
+  CreateImageReferenceGenerationActionInput;
+
 export function buildImageReferenceGenerationInput(input: {
   reference: UploadedReference | null;
   selectedModelId: string | null;
@@ -21,7 +25,7 @@ export function buildImageReferenceGenerationInput(input: {
   projectName: string;
   projectId: string | null;
   generationNote: string;
-}): CreateImageReferenceGenerationActionInput | null {
+}): ImageReferenceCreateClientInput | null {
   if (!input.reference) {
     return null;
   }
@@ -77,4 +81,40 @@ export function buildImageReferenceGenerationInput(input: {
     ...garmentFiles,
     ...project,
   };
+}
+
+export function imageReferenceCreateInputToFormData(
+  input: ImageReferenceCreateClientInput,
+): FormData {
+  const form = new FormData();
+  form.set("modelSource", input.modelSource);
+  form.set("projectName", input.projectName);
+  form.append("referenceFile", input.referenceFile);
+
+  if (input.modelRef) {
+    form.set("modelRef", input.modelRef);
+  }
+  if (input.modelFile) {
+    form.append("modelFile", input.modelFile);
+  }
+  if (input.topFrontFile) {
+    form.append("topFrontFile", input.topFrontFile);
+  }
+  if (input.topBackFile) {
+    form.append("topBackFile", input.topBackFile);
+  }
+  if (input.bottomFrontFile) {
+    form.append("bottomFrontFile", input.bottomFrontFile);
+  }
+  if (input.bottomBackFile) {
+    form.append("bottomBackFile", input.bottomBackFile);
+  }
+  if (input.projectId) {
+    form.set("projectId", input.projectId);
+  }
+  if (input.generationNote) {
+    form.set("generationNote", input.generationNote);
+  }
+
+  return form;
 }

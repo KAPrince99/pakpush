@@ -122,6 +122,97 @@ function refineGarmentFiles(
   }
 }
 
+/**
+ * Create from resolved reference/garment/model URLs (route uploads files first).
+ */
+export const createImageReferenceGenerationInputSchema = z
+  .object({
+    referenceImageUrl: z.string().url(),
+    modelSource: z.enum(["none", "preset", "upload"]),
+    modelRef: z.string().min(1).optional(),
+    // Preset portraits are site-relative (`/models/Amani.png`).
+    modelImageUrl: z.string().min(1).optional(),
+    topFrontUrl: optionalImageUrl,
+    topBackUrl: optionalImageUrl,
+    bottomFrontUrl: optionalImageUrl,
+    bottomBackUrl: optionalImageUrl,
+    projectName: projectNameSchema.default(IMAGE_REFERENCE_SESSION_TITLE),
+    projectId: projectIdSchema.optional(),
+    generationNote: studioGenerationNoteSchema,
+  })
+  .superRefine((value, context) => {
+    if (!value.topFrontUrl && !value.bottomFrontUrl) {
+      context.addIssue({
+        code: "custom",
+        message: "A confirmed top or bottom is required.",
+      });
+    }
+
+    if (value.topBackUrl && !value.topFrontUrl) {
+      context.addIssue({
+        code: "custom",
+        path: ["topBackUrl"],
+        message: "A top back requires a confirmed top front.",
+      });
+    }
+
+    if (value.bottomBackUrl && !value.bottomFrontUrl) {
+      context.addIssue({
+        code: "custom",
+        path: ["bottomBackUrl"],
+        message: "A bottom back requires a confirmed bottom front.",
+      });
+    }
+
+    if (value.modelSource === "none") {
+      if (value.modelRef || value.modelImageUrl) {
+        context.addIssue({
+          code: "custom",
+          path: ["modelSource"],
+          message: "Clear model fields when skipping the model step.",
+        });
+      }
+      return;
+    }
+
+    if (value.modelSource === "preset") {
+      if (
+        !value.modelRef ||
+        !(IMAGE_REFERENCE_MODEL_IDS as readonly string[]).includes(
+          value.modelRef,
+        )
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["modelRef"],
+          message: "Select a model or skip the model step.",
+        });
+      }
+      if (!value.modelImageUrl) {
+        context.addIssue({
+          code: "custom",
+          path: ["modelImageUrl"],
+          message: "Select a model or skip the model step.",
+        });
+      }
+    }
+
+    if (value.modelSource === "upload") {
+      if (!value.modelRef || !value.modelImageUrl) {
+        context.addIssue({
+          code: "custom",
+          path: ["modelImageUrl"],
+          message: "Upload a model photo or skip the model step.",
+        });
+      }
+    }
+  });
+
+export type CreateImageReferenceGenerationInput = z.infer<
+  typeof createImageReferenceGenerationInputSchema
+>;
+
+/** Client multipart shape before route upload-normalize. */
 export const createImageReferenceGenerationActionInputSchema = z
   .object({
     referenceFile: modelUploadSchema,

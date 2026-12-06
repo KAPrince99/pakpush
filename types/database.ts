@@ -1003,6 +1003,69 @@ export type Database = {
           },
         ];
       };
+      image_reference_operations: {
+        Row: {
+          id: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          kind: "create" | "retry";
+          status: "pending" | "succeeded" | "failed";
+          generation_id: string | null;
+          error_code: string | null;
+          error_message: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          kind: "create" | "retry";
+          status?: "pending" | "succeeded" | "failed";
+          generation_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          idempotency_key?: string;
+          input_fingerprint?: string;
+          kind?: "create" | "retry";
+          status?: "pending" | "succeeded" | "failed";
+          generation_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind?: "user" | "agent" | "system";
+          actor_source?: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "image_reference_operations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "image_reference_operations_generation_id_fkey";
+            columns: ["generation_id"];
+            isOneToOne: false;
+            referencedRelation: "image_reference_generations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           id: string;
