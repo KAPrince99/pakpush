@@ -1066,6 +1066,126 @@ export type Database = {
           },
         ];
       };
+      catalog_item_operations: {
+        Row: {
+          id: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          status: "pending" | "succeeded" | "failed";
+          item_id: string | null;
+          error_code: string | null;
+          error_message: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          status?: "pending" | "succeeded" | "failed";
+          item_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          idempotency_key?: string;
+          input_fingerprint?: string;
+          status?: "pending" | "succeeded" | "failed";
+          item_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind?: "user" | "agent" | "system";
+          actor_source?: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_item_operations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalog_item_operations_item_id_fkey";
+            columns: ["item_id"];
+            isOneToOne: false;
+            referencedRelation: "user_catalog_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_model_operations: {
+        Row: {
+          id: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          status: "pending" | "succeeded" | "failed";
+          model_id: string | null;
+          error_code: string | null;
+          error_message: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          status?: "pending" | "succeeded" | "failed";
+          model_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          idempotency_key?: string;
+          input_fingerprint?: string;
+          status?: "pending" | "succeeded" | "failed";
+          model_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind?: "user" | "agent" | "system";
+          actor_source?: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_model_operations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_model_operations_model_id_fkey";
+            columns: ["model_id"];
+            isOneToOne: false;
+            referencedRelation: "user_models";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       projects: {
         Row: {
           id: string;

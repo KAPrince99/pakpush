@@ -1,25 +1,57 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { addUserModelFromGenerationAction } from "@/actions/user-models/add-user-model-from-generation";
 import { setUserModelCatalog } from "@/features/models/catalog";
 import { toCatalogModel } from "@/features/models/to-catalog-model";
+import { AppError, toSafeError } from "@/lib/errors";
 import { userModelKeys } from "@/lib/query/keys";
 import type { AddUserModelFromGenerationInput } from "@/schemas/user-models/user-model.schema";
 import type { UserModel } from "@/types/user-model";
+
+async function postUserModelFromGeneration(
+  input: AddUserModelFromGenerationInput,
+): Promise<UserModel> {
+  const response = await fetch("/api/user-models/from-generation", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json()) as {
+    data?: UserModel;
+    error?: { message?: string; code?: string };
+  };
+
+  if (!response.ok || !payload.data) {
+    throw new AppError(
+      payload.error?.message ?? "Unable to save model.",
+      payload.error?.code === "UNAUTHORIZED"
+        ? "UNAUTHORIZED"
+        : payload.error?.code === "CONFLICT"
+          ? "CONFLICT"
+          : "VALIDATION",
+      response.status,
+    );
+  }
+
+  return payload.data;
+}
 
 export function useAddUserModelFromGeneration() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (input: AddUserModelFromGenerationInput) => {
-      const result = await addUserModelFromGenerationAction(input);
-
-      if (!result.success) {
-        throw new Error(result.error.message);
+      try {
+        return await postUserModelFromGeneration(input);
+      } catch (error) {
+        throw error instanceof AppError
+          ? error
+          : new AppError(toSafeError(error).message);
       }
-
-      return result.data;
     },
     onSuccess: (userModel) => {
       queryClient.setQueryData<UserModel[]>(userModelKeys.list(), (current) => {

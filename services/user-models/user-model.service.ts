@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { AppError, logServerError } from "@/lib/errors";
+import { AppError, logServerError, toSafeError } from "@/lib/errors";
 import {
   getGenerationStoragePath,
   removeGenerationObjects,
@@ -13,6 +13,13 @@ import {
   slugifyModelName,
   type AddUserModelFromGenerationInput,
 } from "@/schemas/user-models/user-model.schema";
+import type { Actor } from "@/services/actors";
+import {
+  claimUserModelOperation,
+  fingerprintUserModelFromGenerationInput,
+  markUserModelOperationFailed,
+  markUserModelOperationSucceeded,
+} from "@/services/user-models/user-model-operations.service";
 import type { UserModel, UserModelInsert } from "@/types/user-model";
 import { getModelById } from "@/features/models/catalog";
 import { toCatalogModel } from "@/features/models/to-catalog-model";
@@ -201,4 +208,79 @@ export async function resolvePresetModel(
   }
 
   return toCatalogModel(userModel);
+}
+
+async function requireUserModel(
+  userId: string,
+  modelId: string,
+): Promise<UserModel> {
+  const model = await getUserModelById(userId, modelId);
+  if (!model) {
+    throw AppError.notFound("Model not found.");
+  }
+  return model;
+}
+
+export async function listUserModelsForActor(
+  actor: Actor,
+): Promise<UserModel[]> {
+  return listUserModelsForUser(actor.userId);
+}
+
+export async function getUserModelForActor(
+  actor: Actor,
+  modelId: string,
+): Promise<UserModel> {
+  return requireUserModel(actor.userId, modelId);
+}
+
+export async function addUserModelFromGenerationForActor(
+  actor: Actor,
+  rawInput: AddUserModelFromGenerationInput,
+  idempotencyKey: string,
+): Promise<UserModel> {
+  const key = idempotencyKey.trim();
+  if (!key) {
+    throw AppError.validation("Idempotency-Key is required.");
+  }
+
+  const parsed = addUserModelFromGenerationSchema.parse(rawInput);
+  const inputFingerprint = fingerprintUserModelFromGenerationInput(parsed);
+  const claim = await claimUserModelOperation({
+    actor,
+    idempotencyKey: key,
+    inputFingerprint,
+  });
+
+  if (claim.kind === "replay") {
+    return requireUserModel(actor.userId, claim.modelId);
+  }
+
+  try {
+    const model = await addUserModelFromGeneration(actor.userId, parsed);
+    await markUserModelOperationSucceeded({
+      operationId: claim.operation.id,
+      modelId: model.id,
+    });
+    return model;
+  } catch (error) {
+    const safe = toSafeError(error);
+    try {
+      await markUserModelOperationFailed({
+        operationId: claim.operation.id,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original save error for the client.
+    }
+    throw error;
+  }
+}
+
+export async function deleteUserModelForActor(
+  actor: Actor,
+  modelId: string,
+): Promise<void> {
+  return deleteUserModel(actor.userId, modelId);
 }

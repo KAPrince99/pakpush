@@ -4,12 +4,10 @@ vi.mock("server-only", () => ({}));
 
 const tables = vi.hoisted(() => {
   const rows: Record<string, unknown>[] = [];
-  const uploads: { path: string; body: Buffer }[] = [];
   const removed: string[] = [];
 
   function reset() {
     rows.length = 0;
-    uploads.length = 0;
     removed.length = 0;
   }
 
@@ -121,20 +119,9 @@ const tables = vi.hoisted(() => {
       storage: {
         from() {
           return {
-            upload(path: string, body: Buffer) {
-              uploads.push({ path, body });
-              return Promise.resolve({ error: null });
-            },
             remove(paths: string[]) {
               removed.push(...paths);
               return Promise.resolve({ error: null });
-            },
-            getPublicUrl(path: string) {
-              return {
-                data: {
-                  publicUrl: `https://cdn.example.com/storage/v1/object/public/generations/${path}`,
-                },
-              };
             },
           };
         },
@@ -142,11 +129,23 @@ const tables = vi.hoisted(() => {
     };
   }
 
-  return { rows, uploads, removed, reset, createAdminSupabaseClient };
+  return { rows, removed, reset, createAdminSupabaseClient };
 });
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminSupabaseClient: tables.createAdminSupabaseClient,
+}));
+
+vi.mock("@/services/storage", () => ({
+  getGenerationStoragePath: (url: string) => {
+    const marker = "/generations/";
+    const index = url.indexOf(marker);
+    return index >= 0 ? url.slice(index + marker.length) : null;
+  },
+  removeGenerationObjects: (paths: string[]) => {
+    tables.removed.push(...paths);
+    return Promise.resolve();
+  },
 }));
 
 import {
@@ -156,11 +155,8 @@ import {
   updateCatalogItem,
 } from "@/services/catalog/catalog-item.service";
 
-function makeFile(name = "bag.jpg") {
-  return new File([Uint8Array.from([1, 2, 3, 4])], name, {
-    type: "image/jpeg",
-  });
-}
+const IMAGE_URL =
+  "https://cdn.example.com/storage/v1/object/public/generations/user-1/catalog/item.jpg";
 
 describe("catalog item service", () => {
   beforeEach(() => {
@@ -171,37 +167,36 @@ describe("catalog item service", () => {
     const item = await createCatalogItem("user-1", {
       name: "Canvas tote",
       type: "product",
-      file: makeFile(),
+      imageUrl: IMAGE_URL,
     });
 
     expect(item.name).toBe("Canvas tote");
     expect(item.type).toBe("product");
-    expect(item.imageUrl).toContain("/catalog/");
+    expect(item.imageUrl).toBe(IMAGE_URL);
     expect(tables.rows).toHaveLength(1);
-    expect(tables.uploads).toHaveLength(1);
   });
 
   it("lists items for the user newest first", async () => {
     await createCatalogItem("user-1", {
       name: "First",
       type: "top",
-      file: makeFile("a.jpg"),
+      imageUrl: IMAGE_URL,
     });
     await createCatalogItem("user-1", {
       name: "Second",
       type: "bottom",
-      file: makeFile("b.jpg"),
+      imageUrl: `${IMAGE_URL}?v=2`,
     });
 
     const items = await listCatalogItemsForUser("user-1");
     expect(items.map((item) => item.name)).toEqual(["Second", "First"]);
   });
 
-  it("updates name and type without a new file", async () => {
+  it("updates name and type without a new image", async () => {
     const created = await createCatalogItem("user-1", {
       name: "Old name",
       type: "product",
-      file: makeFile(),
+      imageUrl: IMAGE_URL,
     });
 
     const updated = await updateCatalogItem("user-1", {
@@ -220,7 +215,7 @@ describe("catalog item service", () => {
       createCatalogItem("user-1", {
         name: "Bad",
         type: "bag" as "product",
-        file: makeFile(),
+        imageUrl: IMAGE_URL,
       }),
     ).rejects.toThrow();
   });
@@ -229,7 +224,7 @@ describe("catalog item service", () => {
     const created = await createCatalogItem("user-1", {
       name: "Delete me",
       type: "product",
-      file: makeFile(),
+      imageUrl: IMAGE_URL,
     });
 
     await deleteCatalogItem("user-1", created.id);

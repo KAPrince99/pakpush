@@ -3,18 +3,24 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { CatalogItemType } from "@/features/catalog/constants";
 import type { CatalogItem } from "@/features/catalog/types";
+import { AppError, logServerError, toSafeError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { AppError, logServerError } from "@/lib/errors";
 import {
-  createCatalogItemInputSchema,
-  updateCatalogItemInputSchema,
-  type CreateCatalogItemInput,
-  type UpdateCatalogItemInput,
+  createCatalogItemServiceInputSchema,
+  updateCatalogItemServiceInputSchema,
+  type CreateCatalogItemServiceInput,
+  type UpdateCatalogItemServiceInput,
 } from "@/schemas/catalog/catalog-item.schema";
+import type { Actor } from "@/services/actors";
+import {
+  claimCatalogItemOperation,
+  fingerprintCatalogItemCreateInput,
+  markCatalogItemOperationFailed,
+  markCatalogItemOperationSucceeded,
+} from "@/services/catalog/catalog-item-operations.service";
 import {
   getGenerationStoragePath,
   removeGenerationObjects,
-  uploadCatalogItemImage,
 } from "@/services/storage";
 import type { UserCatalogItem } from "@/types/catalog-item";
 
@@ -72,16 +78,23 @@ export async function getCatalogItemById(
   return data ? toCatalogItem(data) : null;
 }
 
+async function requireCatalogItem(
+  userId: string,
+  itemId: string,
+): Promise<CatalogItem> {
+  const item = await getCatalogItemById(userId, itemId);
+  if (!item) {
+    throw AppError.notFound("Catalog item not found.");
+  }
+  return item;
+}
+
 export async function createCatalogItem(
   userId: string,
-  input: CreateCatalogItemInput,
+  input: CreateCatalogItemServiceInput,
 ): Promise<CatalogItem> {
-  const parsed = createCatalogItemInputSchema.parse(input);
-  const itemId = randomUUID();
-  const buffer = Buffer.from(await parsed.file.arrayBuffer());
-  const { publicUrl } = await uploadCatalogItemImage(userId, itemId, buffer, {
-    contentType: parsed.file.type || "image/jpeg",
-  });
+  const parsed = createCatalogItemServiceInputSchema.parse(input);
+  const itemId = parsed.id ?? randomUUID();
 
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
@@ -91,16 +104,12 @@ export async function createCatalogItem(
       user_id: userId,
       name: parsed.name,
       type: parsed.type,
-      image_url: publicUrl,
+      image_url: parsed.imageUrl,
     })
     .select(CATALOG_ITEM_COLUMNS)
     .single();
 
   if (error) {
-    const storagePath = getGenerationStoragePath(publicUrl);
-    if (storagePath) {
-      await removeGenerationObjects([storagePath]);
-    }
     logServerError(error, "catalogItemService.createCatalogItem");
     throw new AppError("Unable to add catalog item.", "INTERNAL", 500);
   }
@@ -110,26 +119,16 @@ export async function createCatalogItem(
 
 export async function updateCatalogItem(
   userId: string,
-  input: UpdateCatalogItemInput,
+  input: UpdateCatalogItemServiceInput,
 ): Promise<CatalogItem> {
-  const parsed = updateCatalogItemInputSchema.parse(input);
-  const existing = await getCatalogItemById(userId, parsed.id);
+  const parsed = updateCatalogItemServiceInputSchema.parse(input);
+  const existing = await requireCatalogItem(userId, parsed.id);
 
-  if (!existing) {
-    throw AppError.notFound("Catalog item not found.");
-  }
-
-  let imageUrl = existing.imageUrl;
-  let previousStoragePath: string | null = null;
-
-  if (parsed.file) {
-    previousStoragePath = getGenerationStoragePath(existing.imageUrl);
-    const buffer = Buffer.from(await parsed.file.arrayBuffer());
-    const uploaded = await uploadCatalogItemImage(userId, parsed.id, buffer, {
-      contentType: parsed.file.type || "image/jpeg",
-    });
-    imageUrl = uploaded.publicUrl;
-  }
+  const imageUrl = parsed.imageUrl ?? existing.imageUrl;
+  const previousStoragePath =
+    parsed.imageUrl && parsed.imageUrl !== existing.imageUrl
+      ? getGenerationStoragePath(existing.imageUrl)
+      : null;
 
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
@@ -164,11 +163,7 @@ export async function deleteCatalogItem(
   userId: string,
   itemId: string,
 ): Promise<void> {
-  const existing = await getCatalogItemById(userId, itemId);
-
-  if (!existing) {
-    throw AppError.notFound("Catalog item not found.");
-  }
+  const existing = await requireCatalogItem(userId, itemId);
 
   const storagePath = getGenerationStoragePath(existing.imageUrl);
   if (storagePath) {
@@ -186,4 +181,75 @@ export async function deleteCatalogItem(
     logServerError(error, "catalogItemService.deleteCatalogItem");
     throw new AppError("Unable to delete catalog item.", "INTERNAL", 500);
   }
+}
+
+export async function listCatalogItemsForActor(
+  actor: Actor,
+): Promise<CatalogItem[]> {
+  return listCatalogItemsForUser(actor.userId);
+}
+
+export async function getCatalogItemForActor(
+  actor: Actor,
+  itemId: string,
+): Promise<CatalogItem> {
+  return requireCatalogItem(actor.userId, itemId);
+}
+
+export async function createCatalogItemForActor(
+  actor: Actor,
+  rawInput: CreateCatalogItemServiceInput,
+  idempotencyKey: string,
+): Promise<CatalogItem> {
+  const key = idempotencyKey.trim();
+  if (!key) {
+    throw AppError.validation("Idempotency-Key is required.");
+  }
+
+  const parsed = createCatalogItemServiceInputSchema.parse(rawInput);
+  const inputFingerprint = fingerprintCatalogItemCreateInput(parsed);
+  const claim = await claimCatalogItemOperation({
+    actor,
+    idempotencyKey: key,
+    inputFingerprint,
+  });
+
+  if (claim.kind === "replay") {
+    return requireCatalogItem(actor.userId, claim.itemId);
+  }
+
+  try {
+    const item = await createCatalogItem(actor.userId, parsed);
+    await markCatalogItemOperationSucceeded({
+      operationId: claim.operation.id,
+      itemId: item.id,
+    });
+    return item;
+  } catch (error) {
+    const safe = toSafeError(error);
+    try {
+      await markCatalogItemOperationFailed({
+        operationId: claim.operation.id,
+        errorCode: safe.code,
+        errorMessage: safe.message,
+      });
+    } catch {
+      // Prefer the original create error for the client.
+    }
+    throw error;
+  }
+}
+
+export async function updateCatalogItemForActor(
+  actor: Actor,
+  input: UpdateCatalogItemServiceInput,
+): Promise<CatalogItem> {
+  return updateCatalogItem(actor.userId, input);
+}
+
+export async function deleteCatalogItemForActor(
+  actor: Actor,
+  itemId: string,
+): Promise<void> {
+  return deleteCatalogItem(actor.userId, itemId);
 }
