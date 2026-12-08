@@ -14,26 +14,32 @@ import {
   toLibraryFlatLayItem,
   toLibraryImageReferenceItem,
   toLibraryOnModelItem,
+  toLibraryVirtualTryOnItem,
 } from "@/services/library/library-item-view";
 import {
   listCompletedOnModelGenerationsForProjectIds,
 } from "@/services/on-model-generations";
 import { listProjectsForUser } from "@/services/projects";
+import { listCompletedVirtualTryOnGenerationsForProjectIds } from "@/services/virtual-try-on-generations";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 import type { Project } from "@/types/project";
+import type { VirtualTryOnGeneration } from "@/types/virtual-try-on-generation";
 
 const PROJECT_BATCH_SIZE = 24;
 
 function projectToolToKind(
   tool: Project["tool"],
-): "flat-lay" | "on-model" | "image-reference" {
+): "flat-lay" | "on-model" | "image-reference" | "try-on" {
   if (tool === "flat_lay") {
     return "flat-lay";
   }
   if (tool === "on_model") {
     return "on-model";
+  }
+  if (tool === "virtual_try_on") {
+    return "try-on";
   }
   return "image-reference";
 }
@@ -84,8 +90,12 @@ async function libraryItemsForProjects(
   const imageReferenceIds = projects
     .filter((project) => project.tool === "image_reference")
     .map((project) => project.id);
+  const virtualTryOnIds = projects
+    .filter((project) => project.tool === "virtual_try_on")
+    .map((project) => project.id);
 
-  const [flatLayRows, onModelRows, imageReferenceRows] = await Promise.all([
+  const [flatLayRows, onModelRows, imageReferenceRows, virtualTryOnRows] =
+    await Promise.all([
     listCompletedFlatLayGenerationsForProjectIds(userId, flatLayIds).catch(
       (error) => {
         logServerError(error, "listLibraryItemsForUser.flatLay");
@@ -105,11 +115,19 @@ async function libraryItemsForProjects(
       logServerError(error, "listLibraryItemsForUser.imageReference");
       return [] as ImageReferenceGeneration[];
     }),
+    listCompletedVirtualTryOnGenerationsForProjectIds(
+      userId,
+      virtualTryOnIds,
+    ).catch((error) => {
+      logServerError(error, "listLibraryItemsForUser.virtualTryOn");
+      return [] as VirtualTryOnGeneration[];
+    }),
   ]);
 
   const latestFlatLay = latestByProjectId(flatLayRows);
   const latestOnModel = latestByProjectId(onModelRows);
   const latestImageReference = latestByProjectId(imageReferenceRows);
+  const latestVirtualTryOn = latestByProjectId(virtualTryOnRows);
 
   const items: LibraryItem[] = [];
 
@@ -144,6 +162,18 @@ async function libraryItemsForProjects(
       continue;
     }
 
+    if (kind === "try-on") {
+      const generation = latestVirtualTryOn.get(project.id);
+      if (!generation) {
+        continue;
+      }
+      const item = toLibraryVirtualTryOnItem(generation, project.name);
+      if (item) {
+        items.push(item);
+      }
+      continue;
+    }
+
     const generation = latestImageReference.get(project.id);
     if (!generation) {
       continue;
@@ -159,7 +189,8 @@ async function libraryItemsForProjects(
 
 /**
  * Library grid is projects-first: one card per Flat Lay / On-Model /
- * Image Reference project that has at least one completed generation.
+ * Image Reference / Virtual Try-On project that has at least one completed
+ * generation.
  * Name comes from projects; preview + detail id from the latest generation.
  */
 export async function listLibraryItemsForUser(

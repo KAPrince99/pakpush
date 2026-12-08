@@ -73,6 +73,14 @@ const TryOnDetailContent = dynamic(
   { loading: detailLoading },
 );
 
+const VirtualTryOnDetailContent = dynamic(
+  () =>
+    import(
+      "@/features/library/components/detail/library-virtual-try-on-detail"
+    ).then((mod) => mod.VirtualTryOnDetailContent),
+  { loading: detailLoading },
+);
+
 function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
   if (item.kind === "model") {
     return (
@@ -125,6 +133,17 @@ function LibraryItemDetailContent({ item }: { item: LibraryItem }) {
     return (
       <FlatLayDetailContent
         generation={item.generation}
+        createdAt={item.createdAt}
+        projectName={item.projectName}
+      />
+    );
+  }
+
+  if (item.virtualTryOn) {
+    return (
+      <VirtualTryOnDetailContent
+        generation={item.generation}
+        virtualTryOn={item.virtualTryOn}
         createdAt={item.createdAt}
         projectName={item.projectName}
       />

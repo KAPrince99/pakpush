@@ -12,6 +12,7 @@ import { deleteFlatLayGenerationAction } from "@/actions/flat-lay-generations/de
 import { deleteImageReferenceGenerationAction } from "@/actions/image-reference-generations/delete-image-reference-generation";
 import { deleteOnModelGenerationAction } from "@/actions/on-model-generations/delete-on-model-generation";
 import { deleteReferenceGenerationAction } from "@/actions/reference-generations/delete-reference-generation";
+import { deleteVirtualTryOnGenerationAction } from "@/actions/virtual-try-on-generations/delete-virtual-try-on-generation";
 import type { LibraryItem } from "@/features/library/types";
 import {
   campaignGenerationKeys,
@@ -22,12 +23,15 @@ import {
   imageReferenceGenerationKeys,
   onModelGenerationKeys,
   referenceGenerationKeys,
+  virtualTryOnGenerationKeys,
 } from "@/lib/query/keys";
 
 async function deleteLibraryItem(item: LibraryItem) {
   const result =
     item.kind === "try-on"
-      ? await deleteGenerationAction(item.id)
+      ? item.virtualTryOn
+        ? await deleteVirtualTryOnGenerationAction(item.id)
+        : await deleteGenerationAction(item.id)
       : item.kind === "model"
         ? await deleteModelGenerationAction(item.id)
         : item.kind === "reference"
@@ -53,7 +57,11 @@ function removeItemQueries(queryClient: QueryClient, item: LibraryItem) {
   });
 
   if (item.kind === "try-on") {
-    queryClient.removeQueries({ queryKey: generationKeys.detail(item.id) });
+    queryClient.removeQueries({
+      queryKey: item.virtualTryOn
+        ? virtualTryOnGenerationKeys.detail(item.id)
+        : generationKeys.detail(item.id),
+    });
     return;
   }
 

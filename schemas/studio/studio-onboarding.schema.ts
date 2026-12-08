@@ -4,6 +4,7 @@ export const studioOnboardingKeySchema = z.enum([
   "flat_lay",
   "on_model",
   "image_reference",
+  "virtual_try_on",
   "buffer_post",
 ]);
 

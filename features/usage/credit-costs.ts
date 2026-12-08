@@ -32,6 +32,10 @@ export function estimateAiCaptionCredits() {
   return CREDITS_PER_IMAGE.ai_caption;
 }
 
+export function estimateVirtualTryOnCredits() {
+  return CREDITS_PER_IMAGE.virtual_try_on;
+}
+
 export function estimateCreditsForTool(
   tool: CreditTool,
   details:
@@ -56,6 +60,10 @@ export function estimateCreditsForTool(
 
   if (tool === "ai_caption") {
     return estimateAiCaptionCredits();
+  }
+
+  if (tool === "virtual_try_on") {
+    return estimateVirtualTryOnCredits();
   }
 
   return estimateImageReferenceCredits();

@@ -4,6 +4,7 @@ import { ClerkProvider, useUser } from "@clerk/nextjs";
 import { useEffect, useRef } from "react";
 import posthog from "posthog-js";
 import { BrandDefaultsHydrator } from "@/features/brand/components/brand-defaults-hydrator";
+import { BufferConnectionWarmup } from "@/features/buffer/components/buffer-connection-warmup";
 import { QueryProvider } from "@/lib/query/provider";
 
 type AppProvidersProps = {
@@ -57,10 +58,11 @@ function PostHogIdentity() {
 
 export function AppProviders({ children }: AppProvidersProps) {
   return (
-    <ClerkProvider>
+    <ClerkProvider dynamic>
       <PostHogIdentity />
       <QueryProvider>
         <BrandDefaultsHydrator />
+        <BufferConnectionWarmup />
         {children}
       </QueryProvider>
     </ClerkProvider>

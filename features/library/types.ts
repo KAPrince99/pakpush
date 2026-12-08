@@ -5,6 +5,7 @@ import type { ImageReferenceGenerationView } from "@/types/image-reference-gener
 import type { ModelGenerationView } from "@/types/model-generation";
 import type { OnModelGenerationView } from "@/types/on-model-generation";
 import type { ReferenceGenerationView } from "@/types/reference-generation";
+import type { VirtualTryOnGenerationView } from "@/types/virtual-try-on-generation";
 import type { LIBRARY_ITEM_KINDS } from "@/features/library/constants";
 
 export type LibraryItemKind = (typeof LIBRARY_ITEM_KINDS)[number];
@@ -14,7 +15,12 @@ export type LibraryTryOnItem = {
   id: string;
   createdAt: string;
   outputUrl: string;
+  /** Legacy-compatible shape; also filled for Virtual Try-On studio rows. */
   generation: GenerationView;
+  /** Set when the row lives in virtual_try_on_generations (StudioShell). */
+  virtualTryOn?: VirtualTryOnGenerationView;
+  /** From projects.name when listed via the projects-first Library path. */
+  projectName?: string;
 };
 
 export type LibraryModelItem = {

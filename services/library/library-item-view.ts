@@ -5,6 +5,7 @@ import { toImageReferenceGenerationView } from "@/services/image-reference-gener
 import { toModelGenerationView } from "@/services/model-generations/model-generation-view";
 import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
 import { toReferenceGenerationView } from "@/services/reference-generations/reference-generation-view";
+import { toVirtualTryOnGenerationView } from "@/services/virtual-try-on-generations/virtual-try-on-generation-view";
 import type { LibraryItem } from "@/features/library/types";
 import type { CampaignGeneration } from "@/types/campaign-generation";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
@@ -13,6 +14,43 @@ import type { ImageReferenceGeneration } from "@/types/image-reference-generatio
 import type { ModelGeneration } from "@/types/model-generation";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 import type { ReferenceGeneration } from "@/types/reference-generation";
+import type { VirtualTryOnGeneration } from "@/types/virtual-try-on-generation";
+
+export function toLibraryVirtualTryOnItem(
+  generation: VirtualTryOnGeneration,
+  projectName?: string,
+): LibraryItem | null {
+  if (
+    !generation.output_url ||
+    !generation.model_source ||
+    !generation.model_ref ||
+    !generation.model_image_url ||
+    !generation.product_ref
+  ) {
+    return null;
+  }
+
+  return {
+    kind: "try-on",
+    id: generation.id,
+    createdAt: generation.created_at,
+    outputUrl: generation.output_url,
+    generation: {
+      id: generation.id,
+      status: generation.status,
+      outputUrl: generation.output_url,
+      error: generation.error,
+      productRef: generation.product_ref,
+      productImageUrl: generation.product_image_url,
+      modelSource: generation.model_source,
+      modelRef: generation.model_ref,
+      modelImageUrl: generation.model_image_url,
+      clothingImageUrl: generation.clothing_image_url,
+    },
+    virtualTryOn: toVirtualTryOnGenerationView(generation),
+    projectName,
+  };
+}
 
 export function toLibraryTryOnItem(
   generation: Generation,

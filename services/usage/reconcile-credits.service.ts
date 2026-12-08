@@ -62,7 +62,8 @@ async function listPendingOutboxSlots(
       row.tool !== "flat_lay" &&
       row.tool !== "on_model" &&
       row.tool !== "image_reference" &&
-      row.tool !== "ai_caption"
+      row.tool !== "ai_caption" &&
+      row.tool !== "virtual_try_on"
     ) {
       return [];
     }

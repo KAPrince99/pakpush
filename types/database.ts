@@ -1066,6 +1066,69 @@ export type Database = {
           },
         ];
       };
+      virtual_try_on_operations: {
+        Row: {
+          id: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          kind: "create" | "retry";
+          status: "pending" | "succeeded" | "failed";
+          generation_id: string | null;
+          error_code: string | null;
+          error_message: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          idempotency_key: string;
+          input_fingerprint: string;
+          kind: "create" | "retry";
+          status?: "pending" | "succeeded" | "failed";
+          generation_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind: "user" | "agent" | "system";
+          actor_source: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          idempotency_key?: string;
+          input_fingerprint?: string;
+          kind?: "create" | "retry";
+          status?: "pending" | "succeeded" | "failed";
+          generation_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          actor_kind?: "user" | "agent" | "system";
+          actor_source?: "ui" | "api" | "queue" | "webhook";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "virtual_try_on_operations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "virtual_try_on_operations_generation_id_fkey";
+            columns: ["generation_id"];
+            isOneToOne: false;
+            referencedRelation: "virtual_try_on_generations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       catalog_item_operations: {
         Row: {
           id: string;
@@ -1298,6 +1361,87 @@ export type Database = {
           },
           {
             foreignKeyName: "image_reference_generations_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      virtual_try_on_generations: {
+        Row: {
+          id: string;
+          user_id: string;
+          project_id: string | null;
+          status: Database["public"]["Enums"]["generation_status"];
+          stage: Database["public"]["Enums"]["virtual_try_on_generation_stage"];
+          model_source: Database["public"]["Enums"]["model_source"] | null;
+          model_ref: string | null;
+          model_image_url: string | null;
+          product_source: "preset" | "upload" | null;
+          product_ref: string | null;
+          product_image_url: string | null;
+          clothing_image_url: string | null;
+          output_url: string | null;
+          error: string | null;
+          error_code: Database["public"]["Enums"]["virtual_try_on_generation_error_code"] | null;
+          generation_note: string | null;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          project_id?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          stage?: Database["public"]["Enums"]["virtual_try_on_generation_stage"];
+          model_source?: Database["public"]["Enums"]["model_source"] | null;
+          model_ref?: string | null;
+          model_image_url?: string | null;
+          product_source?: "preset" | "upload" | null;
+          product_ref?: string | null;
+          product_image_url?: string | null;
+          clothing_image_url?: string | null;
+          output_url?: string | null;
+          error?: string | null;
+          error_code?: Database["public"]["Enums"]["virtual_try_on_generation_error_code"] | null;
+          generation_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          project_id?: string | null;
+          status?: Database["public"]["Enums"]["generation_status"];
+          stage?: Database["public"]["Enums"]["virtual_try_on_generation_stage"];
+          model_source?: Database["public"]["Enums"]["model_source"] | null;
+          model_ref?: string | null;
+          model_image_url?: string | null;
+          product_source?: "preset" | "upload" | null;
+          product_ref?: string | null;
+          product_image_url?: string | null;
+          clothing_image_url?: string | null;
+          output_url?: string | null;
+          error?: string | null;
+          error_code?: Database["public"]["Enums"]["virtual_try_on_generation_error_code"] | null;
+          generation_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "virtual_try_on_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "virtual_try_on_generations_project_id_fkey";
             columns: ["project_id"];
             isOneToOne: false;
             referencedRelation: "projects";
@@ -1721,7 +1865,11 @@ export type Database = {
     Enums: {
       generation_status: "pending" | "processing" | "completed" | "failed";
       model_source: "preset" | "upload";
-      project_tool: "image_reference" | "on_model" | "flat_lay";
+      project_tool:
+        | "image_reference"
+        | "on_model"
+        | "flat_lay"
+        | "virtual_try_on";
       on_model_generation_stage: "preparing" | "generating" | "saving";
       on_model_output_choice: "front" | "front_and_back";
       on_model_generation_error_code:
@@ -1733,6 +1881,14 @@ export type Database = {
         | "network";
       image_reference_generation_stage: "preparing" | "generating" | "saving";
       image_reference_generation_error_code:
+        | "validation"
+        | "upload"
+        | "prompt"
+        | "provider"
+        | "save"
+        | "network";
+      virtual_try_on_generation_stage: "preparing" | "generating" | "saving";
+      virtual_try_on_generation_error_code:
         | "validation"
         | "upload"
         | "prompt"

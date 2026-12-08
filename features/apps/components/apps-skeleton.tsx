@@ -34,9 +34,9 @@ function CardChrome({
 }
 
 /** Flat Lay inset: result + bottom-left input square */
-function InsetCardSkeleton() {
+function InsetCardSkeleton({ title = FLAT_LAY_LAB_LABEL }: { title?: string }) {
   return (
-    <CardChrome title={FLAT_LAY_LAB_LABEL}>
+    <CardChrome title={title}>
       <div className="relative aspect-[4/5] overflow-hidden bg-hover">
         <Pulse className="absolute inset-0" />
         <div className="absolute bottom-0 left-0 z-10 w-[32%] border-2 border-white bg-white">

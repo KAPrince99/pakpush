@@ -4,7 +4,7 @@ export type StudioPublishImage = {
   id: string;
   imageUrl: string;
   createdAt: string;
-  kind: "flat-lay" | "on-model" | "image-reference";
+  kind: "flat-lay" | "on-model" | "image-reference" | "virtual-try-on";
   label: string;
 };
 

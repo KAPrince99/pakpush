@@ -5,16 +5,19 @@ import {
   toLibraryFlatLayItem,
   toLibraryImageReferenceItem,
   toLibraryOnModelItem,
+  toLibraryVirtualTryOnItem,
 } from "@/services/library/library-item-view";
 import { listCompletedFlatLayGenerationsForProjectIds } from "@/services/flat-lay-generations";
 import { listCompletedImageReferenceGenerationsForProjectIds } from "@/services/image-reference-generations";
 import { listCompletedOnModelGenerationsForProjectIds } from "@/services/on-model-generations";
+import { listCompletedVirtualTryOnGenerationsForProjectIds } from "@/services/virtual-try-on-generations";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 
 const PROJECT_LIBRARY_KINDS = [
   "flat-lay",
   "on-model",
   "image-reference",
+  "try-on",
 ] as const;
 
 type ProjectLibraryKind = (typeof PROJECT_LIBRARY_KINDS)[number];
@@ -48,6 +51,16 @@ export async function listLibraryProjectGenerationsForUser(
     ]);
     return rows
       .map((row) => toLibraryOnModelItem(row))
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }
+
+  if (kind === "try-on") {
+    const rows = await listCompletedVirtualTryOnGenerationsForProjectIds(
+      userId,
+      [projectId],
+    );
+    return rows
+      .map((row) => toLibraryVirtualTryOnItem(row))
       .filter((item): item is NonNullable<typeof item> => item !== null);
   }
 

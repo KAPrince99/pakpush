@@ -3,109 +3,57 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APP_ROUTES } from "@/features/auth/constants";
-import { useStudioStore } from "@/features/studio/store/studio-store";
+import { savedStudioPhoto } from "@/features/library/lib/saved-studio-photo";
+import { VIRTUAL_TRY_ON_SESSION_TITLE } from "@/features/virtual-try-on/constants";
+import { useVirtualTryOnStore } from "@/features/virtual-try-on/store/virtual-try-on-store";
+import { toSafeError } from "@/lib/errors";
 import type { GenerationView } from "@/types/generation";
 
-function fileNameFromUrl(url: string): string {
-  const withoutQuery = url.split("?")[0];
-  const last = withoutQuery.split("/").pop();
-
-  return last && last.length > 0 ? last : "model";
-}
-
-async function urlToFile(url: string): Promise<File> {
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error("Unable to load the model image.");
-  }
-
-  const blob = await response.blob();
-  const mimeType = blob.type || "image/jpeg";
-
-  return new File([blob], fileNameFromUrl(url), { type: mimeType });
-}
-
+/**
+ * Opens a legacy `generations` try-on row into the rebuilt Virtual Try-On studio.
+ * Does not attach activeGenerationId (old rows are not on virtual_try_on_generations).
+ */
 export function useOpenInStudio() {
   const router = useRouter();
   const [isPreparing, setIsPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const setSelectedProductId = useStudioStore(
-    (state) => state.setSelectedProductId,
-  );
-  const setUploadedProduct = useStudioStore((state) => state.setUploadedProduct);
-  const setSelectedModelId = useStudioStore(
-    (state) => state.setSelectedModelId,
-  );
-  const setUploadedModel = useStudioStore((state) => state.setUploadedModel);
-  const setUploadedClothing = useStudioStore(
-    (state) => state.setUploadedClothing,
-  );
-  const clearUploadedClothing = useStudioStore(
-    (state) => state.clearUploadedClothing,
-  );
-  const setActiveStep = useStudioStore((state) => state.setActiveStep);
-  const setActiveGenerationId = useStudioStore(
-    (state) => state.setActiveGenerationId,
-  );
 
   async function openInStudio(generation: GenerationView) {
     setError(null);
     setIsPreparing(true);
 
     try {
-      if (generation.modelSource === "upload") {
-        const file = await urlToFile(generation.modelImageUrl);
+      const [personPhoto, uploadedProduct] = await Promise.all([
+        savedStudioPhoto(generation.modelImageUrl, "photo"),
+        generation.productImageUrl
+          ? savedStudioPhoto(generation.productImageUrl, "glasses")
+          : Promise.resolve(null),
+      ]);
 
-        setUploadedModel({
-          file,
-          previewUrl: generation.modelImageUrl,
-          fileName: file.name,
-          fileSize: file.size,
-          mimeType: file.type,
-        });
-      } else {
-        setSelectedModelId(generation.modelRef);
+      const store = useVirtualTryOnStore.getState();
+      store.resetSession();
+      store.setPersonPhoto(personPhoto);
+
+      if (uploadedProduct) {
+        store.setUploadedProduct(uploadedProduct);
+      } else if (generation.productRef) {
+        store.setSelectedProductId(generation.productRef);
       }
 
-      if (generation.productImageUrl) {
-        const productFile = await urlToFile(generation.productImageUrl);
-        setUploadedProduct({
-          file: productFile,
-          previewUrl: generation.productImageUrl,
-          fileName: productFile.name,
-          fileSize: productFile.size,
-          mimeType: productFile.type,
-        });
-      } else {
-        setSelectedProductId(generation.productRef);
-      }
-
-      if (generation.clothingImageUrl) {
-        const clothingFile = await urlToFile(generation.clothingImageUrl);
-        setUploadedClothing({
-          file: clothingFile,
-          previewUrl: generation.clothingImageUrl,
-          fileName: clothingFile.name,
-          fileSize: clothingFile.size,
-          mimeType: clothingFile.type,
-          confirmedTop: true,
-        });
-      } else {
-        clearUploadedClothing();
-      }
-
-      setActiveGenerationId(null);
-      setActiveStep("generate");
+      store.setProjectName(VIRTUAL_TRY_ON_SESSION_TITLE);
+      store.setProjectId(null);
+      store.setActiveGenerationId(null);
+      store.setEditorPanel("settings");
 
       router.push(APP_ROUTES.studio);
     } catch (caught) {
+      const safe = toSafeError(caught);
       setError(
-        caught instanceof Error
-          ? caught.message
-          : "Something went wrong opening this in the Studio.",
+        safe.message === "Something went wrong. Please try again."
+          ? "Something went wrong opening this in the Studio."
+          : safe.message,
       );
+    } finally {
       setIsPreparing(false);
     }
   }

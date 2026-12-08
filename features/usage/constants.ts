@@ -15,6 +15,7 @@ export const CREDIT_TOOLS = [
   "on_model",
   "image_reference",
   "ai_caption",
+  "virtual_try_on",
 ] as const;
 
 export type CreditTool = (typeof CREDIT_TOOLS)[number];
@@ -25,6 +26,7 @@ export const CREDITS_PER_IMAGE: Record<CreditTool, number> = {
   on_model: 3,
   image_reference: 3,
   ai_caption: 1,
+  virtual_try_on: 2,
 };
 
 export const CREDIT_TOOL_LABELS: Record<CreditTool, string> = {
@@ -32,6 +34,7 @@ export const CREDIT_TOOL_LABELS: Record<CreditTool, string> = {
   on_model: "On-Model",
   image_reference: "Image Reference",
   ai_caption: "AI Caption",
+  virtual_try_on: "Virtual Try-On",
 };
 
 export const CREDIT_IMAGE_SLOTS = ["output", "front", "back"] as const;

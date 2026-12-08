@@ -25,7 +25,7 @@ describe("apps tool filters", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows three showcase rows", () => {
+  it("shows three showcase rows without Virtual Try-On cards", () => {
     render(<AppsPage />);
 
     expect(
@@ -47,6 +47,12 @@ describe("apps tool filters", () => {
       }),
     ).toBeInTheDocument();
     expect(
+      screen.queryByRole("heading", {
+        level: 2,
+        name: "Try glasses on a photo, sell the campaign",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getAllByRole("link").filter((link) =>
         link.getAttribute("href")?.startsWith("/flat-lay"),
       ),
@@ -61,6 +67,11 @@ describe("apps tool filters", () => {
         link.getAttribute("href")?.startsWith("/image-reference"),
       ),
     ).toHaveLength(2);
+    expect(
+      screen.queryAllByRole("link").filter((link) =>
+        link.getAttribute("href")?.startsWith("/studio"),
+      ),
+    ).toHaveLength(0);
   });
 
   it("filters showcase rows by the tool param", () => {

@@ -15,7 +15,7 @@ export function LibraryProjectGallery({
 }: {
   kind: Extract<
     LibraryItemKind,
-    "flat-lay" | "on-model" | "image-reference"
+    "flat-lay" | "on-model" | "image-reference" | "try-on"
   >;
   projectId: string | null | undefined;
   activeGenerationId: string;

@@ -40,4 +40,27 @@ describe("on-model app catalog", () => {
       expect(link).toHaveAttribute("href", "/on-model");
     }
   });
+
+  it("lists Virtual Try-On after Image Reference for explore tools", () => {
+    const ids = GENERATION_APPS.map((item) => item.id);
+
+    expect(ids.indexOf("virtual-try-on")).toBeGreaterThan(
+      ids.indexOf("image-reference"),
+    );
+    expect(GENERATION_APPS.find((item) => item.id === "virtual-try-on")).toMatchObject({
+      title: "Virtual Try-On",
+      href: APP_ROUTES.studio,
+      status: "live",
+      medium: "image",
+      listed: true,
+    });
+  });
+
+  it("does not show Virtual Try-On cards on the apps page", () => {
+    render(<AppsPage />);
+
+    expect(
+      screen.queryByRole("link", { name: /virtual try-on/i }),
+    ).not.toBeInTheDocument();
+  });
 });

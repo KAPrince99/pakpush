@@ -4,6 +4,7 @@ export const PROJECT_TOOLS = [
   "image_reference",
   "on_model",
   "flat_lay",
+  "virtual_try_on",
 ] as const;
 
 export const PROJECT_NAME_MAX_LENGTH = 80;

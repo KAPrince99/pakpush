@@ -10,9 +10,11 @@ import { listLibraryGenerationsSchema } from "@/schemas/generations/generation.s
 import { listCompletedFlatLayGenerationsForUser } from "@/services/flat-lay-generations";
 import { listCompletedImageReferenceGenerationsForUser } from "@/services/image-reference-generations";
 import { listCompletedOnModelGenerationsForUser } from "@/services/on-model-generations";
+import { listCompletedVirtualTryOnGenerationsForUser } from "@/services/virtual-try-on-generations";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { OnModelGeneration } from "@/types/on-model-generation";
+import type { VirtualTryOnGeneration } from "@/types/virtual-try-on-generation";
 
 export { STUDIO_PUBLISH_IMAGE_PAGE_SIZE };
 export type { StudioPublishImage, StudioPublishImagesPage };
@@ -45,6 +47,7 @@ function toPublishImages(input: {
   flatLay: FlatLayGeneration[];
   onModel: OnModelGeneration[];
   imageReference: ImageReferenceGeneration[];
+  virtualTryOn: VirtualTryOnGeneration[];
 }): StudioPublishImage[] {
   const images: StudioPublishImage[] = [];
 
@@ -101,6 +104,20 @@ function toPublishImages(input: {
     });
   }
 
+  for (const generation of input.virtualTryOn) {
+    if (!generation.output_url || !isPublicImageUrl(generation.output_url)) {
+      continue;
+    }
+
+    images.push({
+      id: `virtual-try-on:${generation.id}`,
+      imageUrl: generation.output_url,
+      createdAt: generation.created_at,
+      kind: "virtual-try-on",
+      label: "Virtual Try-On image",
+    });
+  }
+
   return images.sort((left, right) => {
     const byDate = right.createdAt.localeCompare(left.createdAt);
     if (byDate !== 0) {
@@ -111,8 +128,9 @@ function toPublishImages(input: {
 }
 
 /**
- * Every completed Flat Lay / On-Model / Image Reference output image
- * (not project covers only), newest first, paginated for the Buffer picker.
+ * Every completed Flat Lay / On-Model / Image Reference / Virtual Try-On
+ * output image (not project covers only), newest first, paginated for the
+ * Buffer picker.
  */
 export async function listStudioPublishImagesForUser(
   userId: string,
@@ -124,7 +142,7 @@ export async function listStudioPublishImagesForUser(
   });
   const take = offset + limit;
 
-  const [flatLay, onModel, imageReference] = await Promise.all([
+  const [flatLay, onModel, imageReference, virtualTryOn] = await Promise.all([
     listSourceUpTo(take, (page) =>
       listCompletedFlatLayGenerationsForUser(userId, page),
     ),
@@ -134,19 +152,24 @@ export async function listStudioPublishImagesForUser(
     listSourceUpTo(take, (page) =>
       listCompletedImageReferenceGenerationsForUser(userId, page),
     ),
+    listSourceUpTo(take, (page) =>
+      listCompletedVirtualTryOnGenerationsForUser(userId, page),
+    ),
   ]);
 
   const images = toPublishImages({
     flatLay: flatLay.rows,
     onModel: onModel.rows,
     imageReference: imageReference.rows,
+    virtualTryOn: virtualTryOn.rows,
   });
   const items = images.slice(offset, offset + limit);
   const hasMore =
     images.length > offset + limit ||
     !flatLay.exhausted ||
     !onModel.exhausted ||
-    !imageReference.exhausted;
+    !imageReference.exhausted ||
+    !virtualTryOn.exhausted;
 
   return { items, hasMore };
 }

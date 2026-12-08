@@ -9,6 +9,7 @@ import {
   toLibraryOnModelItem,
   toLibraryReferenceItem,
   toLibraryTryOnItem,
+  toLibraryVirtualTryOnItem,
 } from "@/services/library/library-item-view";
 import { getCampaignGenerationById } from "@/services/campaign-generations";
 import { getFlatLayGenerationById } from "@/services/flat-lay-generations";
@@ -18,6 +19,7 @@ import { getModelGenerationById } from "@/services/model-generations";
 import { getOnModelGenerationById } from "@/services/on-model-generations";
 import { getReferenceGenerationById } from "@/services/reference-generations";
 import { getProjectById } from "@/services/projects";
+import { getVirtualTryOnGenerationById } from "@/services/virtual-try-on-generations";
 import type { LibraryItem, LibraryItemKind } from "@/features/library/types";
 
 async function withProjectName<T extends LibraryItem>(
@@ -109,6 +111,22 @@ export async function getLibraryItemForUser(
       throw AppError.notFound("Flat Lay generation not found.");
     }
     return withProjectName(userId, item, generation.project_id);
+  }
+
+  const virtualTryOnGeneration = await getVirtualTryOnGenerationById(
+    id,
+    userId,
+  );
+  if (virtualTryOnGeneration) {
+    const virtualTryOnItem = toLibraryVirtualTryOnItem(virtualTryOnGeneration);
+    if (!virtualTryOnItem) {
+      throw AppError.notFound("Virtual Try-On generation not found.");
+    }
+    return withProjectName(
+      userId,
+      virtualTryOnItem,
+      virtualTryOnGeneration.project_id,
+    );
   }
 
   const generation = await getGenerationById(id, userId);

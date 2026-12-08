@@ -13,7 +13,10 @@ export function useLibraryProjectGenerations(
   const { isLoaded, isSignedIn } = useAuth();
   const enabled =
     isLoaded && isSignedIn && Boolean(projectId) &&
-    (kind === "flat-lay" || kind === "on-model" || kind === "image-reference");
+    (kind === "flat-lay" ||
+      kind === "on-model" ||
+      kind === "image-reference" ||
+      kind === "try-on");
 
   return useQuery({
     queryKey: libraryKeys.projectGenerations(kind, projectId ?? "none"),

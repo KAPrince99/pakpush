@@ -40,7 +40,7 @@ describe("library list filters", () => {
         tool: "all",
         q: "",
       }).tools,
-    ).toEqual(["image_reference", "on_model", "flat_lay"]);
+    ).toEqual(["image_reference", "on_model", "flat_lay", "virtual_try_on"]);
   });
 
   it("builds shareable library hrefs", () => {

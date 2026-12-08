@@ -1,6 +1,7 @@
 import { FLAT_LAY_LAB_LABEL } from "@/features/flat-lay/constants";
 import { IMAGE_REFERENCE_LAB_LABEL } from "@/features/image-reference/constants";
 import { ON_MODEL_LAB_LABEL } from "@/features/on-model/constants";
+import { VIRTUAL_TRY_ON_LAB_LABEL } from "@/features/virtual-try-on/constants";
 import {
   formatGenerationDate,
   getCampaignProductName,
@@ -114,6 +115,25 @@ export function getLibraryCardCopy(item: LibraryItem): LibraryCardCopy {
 
   const productName = getGenerationProductName(item.generation);
   const modelName = getGenerationModelName(item.generation);
+
+  if (item.virtualTryOn) {
+    const title = item.projectName?.trim() || productName;
+    const details = [
+      VIRTUAL_TRY_ON_LAB_LABEL,
+      modelName,
+      item.generation.clothingImageUrl ? "Top" : null,
+    ]
+      .filter(Boolean)
+      .join(" \u00b7 ");
+
+    return {
+      ariaLabel: `View ${title}`,
+      selectLabel: title,
+      imageAlt: `${productName} try-on`,
+      title,
+      subtitle: `${details}${dateSuffix}`,
+    };
+  }
 
   return {
     ariaLabel: `View ${productName} try-on`,
