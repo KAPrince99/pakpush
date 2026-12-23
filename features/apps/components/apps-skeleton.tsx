@@ -16,7 +16,7 @@ function CardChrome({
   title: string;
 }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden border border-border bg-surface">
+    <div className="flex h-full flex-col overflow-hidden border border-transparent bg-surface">
       {children}
       <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
         <h3 className="min-w-0 text-base font-semibold tracking-tight text-foreground sm:text-lg">

@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writePersistedAgentMode } from "@/features/apps/agent-mode-persist";
 import { AppsPage } from "@/features/apps/components/apps-page";
 
 const navigation = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ vi.mock("next/navigation", () => ({
 describe("apps tool filters", () => {
   beforeEach(() => {
     navigation.searchParams = new URLSearchParams();
+    writePersistedAgentMode(false);
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({ matches: true })),

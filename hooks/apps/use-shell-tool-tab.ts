@@ -8,7 +8,10 @@ import {
   useState,
   useTransition,
 } from "react";
+import { readPersistedAgentMode } from "@/features/apps/agent-mode-persist";
 import {
+  AGENT_MODE_PARAM,
+  AGENT_MODE_VALUE,
   DEFAULT_TOOL_TAB,
   isToolTab,
   TOOL_FILTER_PARAM,
@@ -22,12 +25,15 @@ import { APP_ROUTES } from "@/features/auth/constants";
 import type { LibraryToolFilter } from "@/features/library/constants";
 
 function buildAppsHref(tab: ToolTab) {
-  if (tab === DEFAULT_TOOL_TAB) {
-    return APP_ROUTES.apps;
-  }
   const params = new URLSearchParams();
-  params.set(TOOL_FILTER_PARAM, tab);
-  return `${APP_ROUTES.apps}?${params.toString()}`;
+  if (tab !== DEFAULT_TOOL_TAB) {
+    params.set(TOOL_FILTER_PARAM, tab);
+  }
+  if (readPersistedAgentMode()) {
+    params.set(AGENT_MODE_PARAM, AGENT_MODE_VALUE);
+  }
+  const query = params.toString();
+  return query ? `${APP_ROUTES.apps}?${query}` : APP_ROUTES.apps;
 }
 
 function toLibraryTool(tab: ToolTab): LibraryToolFilter {

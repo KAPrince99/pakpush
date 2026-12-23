@@ -9,6 +9,7 @@ const isProtectedRoute = createRouteMatcher([
   "/apps(.*)",
   "/studio(.*)",
   "/library(.*)",
+  "/drafts(.*)",
   "/media-posts(.*)",
   "/brand(.*)",
   "/catalog(.*)",

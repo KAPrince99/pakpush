@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { writePersistedAgentMode } from "@/features/apps/agent-mode-persist";
 import { AppsPage } from "@/features/apps/components/apps-page";
 import { GENERATION_APPS } from "@/features/apps/constants";
 import { APP_ROUTES } from "@/features/auth/constants";
@@ -10,6 +11,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("on-model app catalog", () => {
+  beforeEach(() => {
+    writePersistedAgentMode(false);
+  });
+
   afterEach(() => {
     cleanup();
   });
