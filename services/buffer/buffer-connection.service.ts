@@ -6,6 +6,7 @@ import {
 } from "@/lib/buffer/client";
 import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import type { Actor } from "@/services/actors";
 import {
   bufferAuthorizationCodeSchema,
   bufferChannelSchema,
@@ -90,6 +91,12 @@ export async function replaceBufferConnectionTokens(
     logServerError(error, "bufferConnection.refresh");
     throw new AppError("Unable to save the Buffer connection.", "INTERNAL", 500);
   }
+}
+
+export async function hasBufferConnectionForActor(
+  actor: Actor,
+): Promise<boolean> {
+  return hasBufferConnection(actor.userId);
 }
 
 export async function hasBufferConnection(userId: string): Promise<boolean> {

@@ -3,6 +3,7 @@ import "server-only";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
 import { listLibraryGenerationsSchema } from "@/schemas/generations/generation.schema";
+import type { Actor } from "@/services/actors";
 import { ON_MODEL_GENERATION_COLUMNS } from "@/services/on-model-generations/on-model-generation-shared";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 
@@ -53,6 +54,17 @@ export async function getOnModelGenerationById(
   }
 
   return data;
+}
+
+export async function getOnModelGenerationForActor(
+  actor: Actor,
+  generationId: string,
+): Promise<OnModelGeneration> {
+  const generation = await getOnModelGenerationById(generationId, actor.userId);
+  if (!generation) {
+    throw AppError.notFound("Generation not found.");
+  }
+  return generation;
 }
 
 /** Completed On-Model rows whose front or back output URL is in the list. */

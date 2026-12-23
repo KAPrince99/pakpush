@@ -121,6 +121,13 @@ export const bufferKeys = {
     [...bufferKeys.all, "prepare-content-draft", draftId] as const,
 };
 
+export const agentChatKeys = {
+  all: ["agent-chat"] as const,
+  list: () => [...agentChatKeys.all, "list"] as const,
+  detail: (conversationId: string) =>
+    [...agentChatKeys.all, "detail", conversationId] as const,
+};
+
 export const applyAiKeys = {
   all: ["apply-ai"] as const,
   profile: () => [...applyAiKeys.all, "profile"] as const,
