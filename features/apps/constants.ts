@@ -193,6 +193,10 @@ export const TOOL_TAB_SWITCH_MS = 300;
 
 export const TOOL_FILTER_PARAM = "tool";
 
+export const AGENT_MODE_PARAM = "mode";
+
+export const AGENT_MODE_VALUE = "agent";
+
 export const DEFAULT_TOOL_TAB: ToolTab = "all";
 
 export function isToolTab(value: string | null): value is ToolTab {

@@ -8,6 +8,7 @@ import {
   type PrepareContentDraft,
   type SavePrepareContentDraftInput,
 } from "@/schemas/buffer/prepare-content-draft.schema";
+import type { Actor } from "@/services/actors";
 import type { Json } from "@/types/database";
 
 type DraftRow = {
@@ -35,6 +36,13 @@ function toDraft(row: DraftRow): PrepareContentDraft {
     channels,
     productId: row.product_id,
   });
+}
+
+export async function savePrepareContentDraftForActor(
+  actor: Actor,
+  input: SavePrepareContentDraftInput,
+): Promise<PrepareContentDraft> {
+  return savePrepareContentDraft(actor.userId, input);
 }
 
 export async function savePrepareContentDraft(
@@ -116,6 +124,13 @@ export async function listPrepareContentDrafts(
   }
 
   return (data ?? []).map((row) => toDraft(row as DraftRow));
+}
+
+export async function readPrepareContentDraftForActor(
+  actor: Actor,
+  draftId: string,
+): Promise<PrepareContentDraft> {
+  return readPrepareContentDraft(actor.userId, draftId);
 }
 
 export async function readPrepareContentDraft(

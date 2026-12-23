@@ -8,6 +8,7 @@ import {
 } from "@/lib/buffer/client";
 import { AppError } from "@/lib/errors";
 import { type BufferChannel } from "@/schemas/buffer/buffer.schema";
+import type { Actor } from "@/services/actors";
 import {
   readBufferChannelsCache,
   readBufferConnectionTokens,
@@ -127,4 +128,11 @@ export async function listBufferChannels(
   }
 
   return fetchBufferChannelsLive(userId);
+}
+
+export async function listBufferChannelsForActor(
+  actor: Actor,
+  options: ListBufferChannelsOptions = {},
+): Promise<BufferChannel[]> {
+  return listBufferChannels(actor.userId, options);
 }

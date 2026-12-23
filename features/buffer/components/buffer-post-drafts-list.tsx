@@ -10,10 +10,11 @@ type BufferPostDraftsListProps = {
   drafts: PrepareContentDraft[];
   pending: boolean;
   failed: boolean;
-  onBack: () => void;
+  onBack?: () => void;
   onOpen: (draft: PrepareContentDraft) => void;
   onDelete: (draftId: string) => void;
   deletingId: string | null;
+  intro?: string;
 };
 
 function formatUpdatedAt(value: string) {
@@ -68,6 +69,7 @@ export function BufferPostDraftsList({
   onOpen,
   onDelete,
   deletingId,
+  intro = "Open a draft to keep preparing, from any studio.",
 }: BufferPostDraftsListProps) {
   const listBusy = deletingId !== null;
 
@@ -75,20 +77,22 @@ export function BufferPostDraftsList({
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-foreground">Drafts</h3>
-          <p className="text-sm text-muted">
-            Open a draft to keep preparing, from any studio.
-          </p>
+          {onBack ? (
+            <h3 className="text-base font-semibold text-foreground">Drafts</h3>
+          ) : null}
+          <p className="text-sm text-muted">{intro}</p>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={listBusy}
-          className="border-border bg-hover text-foreground hover:bg-hover"
-          onClick={onBack}
-        >
-          Back
-        </Button>
+        {onBack ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={listBusy}
+            className="border-border bg-hover text-foreground hover:bg-hover"
+            onClick={onBack}
+          >
+            Back
+          </Button>
+        ) : null}
       </div>
 
       {failed ? (

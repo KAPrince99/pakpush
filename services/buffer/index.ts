@@ -4,12 +4,14 @@ export {
   clearBufferChannelsCache,
   completeBufferConnection,
   hasBufferConnection,
+  hasBufferConnectionForActor,
   readBufferChannelsCache,
   saveBufferConnection,
   writeBufferChannelsCache,
 } from "@/services/buffer/buffer-connection.service";
 export {
   listBufferChannels,
+  listBufferChannelsForActor,
   type ListBufferChannelsOptions,
 } from "@/services/buffer/buffer-post.service";
 export {
@@ -46,5 +48,7 @@ export {
   deletePrepareContentDraft,
   listPrepareContentDrafts,
   readPrepareContentDraft,
+  readPrepareContentDraftForActor,
   savePrepareContentDraft,
+  savePrepareContentDraftForActor,
 } from "@/services/buffer/prepare-content-draft.service";

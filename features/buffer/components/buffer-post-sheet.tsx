@@ -17,17 +17,20 @@ import { BufferReturnNotice } from "@/features/buffer/components/buffer-return-n
 import { BufferPostTour } from "@/features/studio-tour/buffer-post/buffer-post-tour";
 import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
 import { cn } from "@/lib/utils";
+import type { PrepareContentDraft } from "@/schemas/buffer/prepare-content-draft.schema";
 
 type BufferPostSheetProps = {
   imageUrls: string[];
   onClose: () => void;
+  initialDraft?: PrepareContentDraft | null;
 };
 
 export const BufferPostSheet = memo(function BufferPostSheet({
   imageUrls,
   onClose,
+  initialDraft = null,
 }: BufferPostSheetProps) {
-  const sheet = useBufferPostSheet(imageUrls);
+  const sheet = useBufferPostSheet(imageUrls, initialDraft);
 
   const handleClose = useCallback(() => {
     const result = sheet.requestClose();

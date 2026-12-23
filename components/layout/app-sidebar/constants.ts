@@ -1,6 +1,7 @@
 import {
   ChartColumn,
   CloudUpload,
+  FilePenLine,
   House,
   LibraryBig,
   Megaphone,
@@ -17,6 +18,12 @@ export const DESTINATIONS: readonly NavItem[] = [
     label: "Library",
     href: APP_ROUTES.library,
     icon: LibraryBig,
+  },
+  {
+    id: "drafts",
+    label: "Drafts",
+    href: APP_ROUTES.drafts,
+    icon: FilePenLine,
   },
   { id: "brand", label: "Brand", href: APP_ROUTES.brand, icon: Palette },
   {

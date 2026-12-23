@@ -5,6 +5,7 @@ export {
 export {
   getCompletedOnModelGenerationsByOutputUrls,
   getOnModelGenerationById,
+  getOnModelGenerationForActor,
   getProcessingOnModelGeneration,
   listCompletedOnModelGenerationsForProjectIds,
   listCompletedOnModelGenerationsForUser,

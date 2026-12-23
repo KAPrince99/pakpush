@@ -6,7 +6,7 @@ export function AppCard({ card }: { card: AppShowcaseCard }) {
   const isLive = card.status === "live";
 
   const content = (
-    <div className="flex h-full flex-col overflow-hidden border border-border bg-surface transition-colors">
+    <div className="flex h-full flex-col overflow-hidden border border-transparent bg-surface transition-colors group-hover:border-border">
       <AppThumbnail card={card} className="w-full" />
       <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
         <h3 className="min-w-0 text-base font-semibold tracking-tight text-foreground sm:text-lg">

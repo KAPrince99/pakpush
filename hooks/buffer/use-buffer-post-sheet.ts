@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -48,7 +55,10 @@ import {
   type PrepareContentDraft,
 } from "@/schemas/buffer/prepare-content-draft.schema";
 
-export function useBufferPostSheet(initialImageUrls: string[]) {
+export function useBufferPostSheet(
+  initialImageUrls: string[],
+  initialDraft: PrepareContentDraft | null = null,
+) {
   const queryClient = useQueryClient();
   const [imageUrls, setImageUrls] = useState(initialImageUrls);
   const [format, setFormatState] = useState<BufferChannelPostFormat>("post");
@@ -1010,6 +1020,19 @@ export function useBufferPostSheet(initialImageUrls: string[]) {
     },
     [applyDraftToView, form],
   );
+
+  const initialDraftRef = useRef(initialDraft);
+  initialDraftRef.current = initialDraft;
+
+  useLayoutEffect(() => {
+    const draft = initialDraftRef.current;
+    if (!draft) {
+      return;
+    }
+    hydrateFromDraft(draft);
+    // Mount-only: BufferPostSheet remounts when opening a different draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openDrafts = useCallback(() => {
     setPickingImage(false);
