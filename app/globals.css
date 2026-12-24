@@ -132,6 +132,14 @@ body {
   background: transparent;
 }
 
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 .landing-reveal {
   opacity: 0;
   translate: 0 0.75rem;
