@@ -2,7 +2,7 @@
 
 Living record of how the On-Model seller agent, **Push**, actually works today.
 
-Last updated: 25 Dec 2026, after later-chat memory.
+Last updated: 25 Dec 2026, after Push sheet reopen.
 
 Update this file as the agent is fixed. Keep it in plain language: what the seller sends, what the server does, what Claude receives, what Claude sends back, and what the chat shows. The examples stay close to the live chats we have already walked through.
 
@@ -354,6 +354,10 @@ The successful `generate_caption` result is the source of truth: job ID, caption
 
 The sheet then opens with that photo and caption. Opening it does not create a draft. Closing still uses save draft, discard, or keep editing.
 
+If you later save that sheet, Push remembers the draft on that caption. Clicking **open push sheet to prepare content** again restores the saved draft. The sheet stays clean until you change something. A later Save updates that same draft. Discarding later edits leaves the last saved draft as it was. If nothing changed after reopen, Close just closes.
+
+If you already posted that look, reopen still loads the original photo and caption. The sheet shows **Last post** and **Post again**. A finished post is not unsaved work. Close with no edits just closes. If you change something after posting, Close asks to save those new edits. A successful post deletes that caption's draft. A failed or partial post keeps it. If a stored draft is gone, reopen falls back to the original caption.
+
 ---
 
 ## 9. What happens if you ask for a caption, a post, or a draft
@@ -420,6 +424,7 @@ The connected posting path is:
 4. The chat reply after the caption stays simple: **Caption written**. This is built.
 5. The Push sheet receives the photo and the caption, and opens only when you click the link. This is built.
 6. Later messages in the same chat remember the finished look and the caption. This is built.
+7. Reopening a caption sheet restores the saved draft or the already-posted state. This is built.
 
 ---
 

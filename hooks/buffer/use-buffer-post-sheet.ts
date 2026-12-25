@@ -28,6 +28,7 @@ import {
 import { resolveChannelPreviewModels } from "@/features/buffer/lib/buffer-channel-preview";
 import { buildPreparedContentPosts } from "@/features/buffer/lib/prepared-content";
 import { useBufferChannels } from "@/hooks/buffer/use-buffer-channels";
+import { patchAgentCaptionSheetDraft } from "@/hooks/apps/agent-chat-request";
 import { useLatestBufferPublish } from "@/hooks/buffer/use-latest-buffer-publish";
 import {
   useDeletePrepareContentDraft,
@@ -55,10 +56,16 @@ import {
   type PrepareContentDraft,
 } from "@/schemas/buffer/prepare-content-draft.schema";
 
+export type BufferPostCaptionSheetLink = {
+  conversationId: string;
+  toolId: string;
+};
+
 export function useBufferPostSheet(
   initialImageUrls: string[],
   initialDraft: PrepareContentDraft | null = null,
   initialCaption = "",
+  captionSheet: BufferPostCaptionSheetLink | null = null,
 ) {
   const queryClient = useQueryClient();
   const [imageUrls, setImageUrls] = useState(initialImageUrls);
@@ -133,6 +140,9 @@ export function useBufferPostSheet(
   const awaitingAddedChannels = useRef(false);
   const appliedPublishId = useRef<string | null>(null);
   const hasUserDraft = useRef(false);
+  const captionOpenUnedited = useRef(true);
+  const captionSheetRef = useRef(captionSheet);
+  captionSheetRef.current = captionSheet;
   const selectedIdsRef = useRef(selectedIds);
   const addedIdsRef = useRef(addedIds);
   const editSeparatelyRef = useRef(editSeparately);
@@ -161,6 +171,7 @@ export function useBufferPostSheet(
   activeDraftIdRef.current = activeDraftId;
 
   const markDirty = useCallback(() => {
+    captionOpenUnedited.current = false;
     hasUserDraft.current = true;
     setIsDirty(true);
   }, []);
@@ -947,6 +958,19 @@ export function useBufferPostSheet(
     selectedIds,
   ]);
 
+  const rememberPostedCaptionSheet = useCallback(async () => {
+    const link = captionSheetRef.current;
+    if (!link) {
+      return;
+    }
+
+    try {
+      await patchAgentCaptionSheetDraft(link.conversationId, link.toolId, null);
+    } catch {
+      // The post already succeeded. A leftover draft id falls back on reopen.
+    }
+  }, []);
+
   const saveDraft = useCallback(async () => {
     const input = buildSaveDraftInput();
     if (!canSavePrepareContentDraft(input)) {
@@ -961,9 +985,17 @@ export function useBufferPostSheet(
       const saved = await saveDraftMutation.mutateAsync(input);
       setActiveDraftId(saved.id);
       setDraftsByChannelId(draftsByChannelIdFromPrepare(saved.channels));
+      if (captionSheetRef.current) {
+        await patchAgentCaptionSheetDraft(
+          captionSheetRef.current.conversationId,
+          captionSheetRef.current.toolId,
+          saved.id,
+        );
+      }
       setIsDirty(false);
       setConfirmingClose(false);
       setDraftSavedMessage("Draft saved.");
+      captionOpenUnedited.current = true;
       return true;
     } catch (error) {
       form.setError("root", {
@@ -997,6 +1029,7 @@ export function useBufferPostSheet(
       setEditSeparately(draft.editSeparately);
       setActiveDraftId(draft.id);
       hasUserDraft.current = true;
+      captionOpenUnedited.current = true;
       setIsDirty(false);
       setViewingDrafts(false);
       setViewingPreview(false);
@@ -1042,10 +1075,26 @@ export function useBufferPostSheet(
     form.setValue("caption", caption);
     setCaptionBaseline("");
     hasUserDraft.current = true;
+    captionOpenUnedited.current = true;
     setIsDirty(true);
     // Mount-only: BufferPostSheet remounts when opening a different draft or caption.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const caption = initialCaptionRef.current.trim();
+    if (!caption || initialDraftRef.current) {
+      return;
+    }
+
+    if (latestPublish.isPending || !captionOpenUnedited.current) {
+      return;
+    }
+
+    if (savedPublish) {
+      setIsDirty(false);
+    }
+  }, [latestPublish.isPending, savedPublish]);
 
   const openDrafts = useCallback(() => {
     setPickingImage(false);
@@ -1285,7 +1334,9 @@ export function useBufferPostSheet(
             // Publish already succeeded; draft cleanup can fail quietly.
           }
         }
+        await rememberPostedCaptionSheet();
         setIsDirty(false);
+        captionOpenUnedited.current = true;
         setPublishOutcomes(null);
         setPostedMessage(result.message);
         return;
@@ -1302,6 +1353,7 @@ export function useBufferPostSheet(
       form,
       imageUrls,
       publish,
+      rememberPostedCaptionSheet,
       scheduledAt,
       selectedIds,
       snapshotViewDraft,
@@ -1397,7 +1449,9 @@ export function useBufferPostSheet(
               // Publish already succeeded; draft cleanup can fail quietly.
             }
           }
+          await rememberPostedCaptionSheet();
           setIsDirty(false);
+          captionOpenUnedited.current = true;
           setPublishOutcomes(null);
           setPostedMessage(result.message);
           return;
@@ -1430,6 +1484,7 @@ export function useBufferPostSheet(
       form,
       publish,
       publishOutcomes,
+      rememberPostedCaptionSheet,
       snapshotViewDraft,
     ],
   );

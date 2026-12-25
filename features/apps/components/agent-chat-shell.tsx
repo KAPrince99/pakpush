@@ -20,6 +20,7 @@ import { useAgentChat } from "@/hooks/apps/use-agent-chat";
 import { fetchAgentCaptionSheet } from "@/hooks/apps/agent-chat-request";
 import { imageUrlsFromPrepareContentDraft } from "@/features/drafts/lib/draft-image-urls";
 import {
+  agentCaptionDraftFromSheetResponse,
   agentCaptionSheetFromToolOutput,
   type AgentCaptionSheet,
 } from "@/lib/agent/caption-sheet";
@@ -63,7 +64,13 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [openDraft, setOpenDraft] = useState<PrepareContentDraft | null>(null);
   const [closedDraftId, setClosedDraftId] = useState<string | null>(null);
-  const [agentSheet, setAgentSheet] = useState<AgentCaptionSheet | null>(null);
+  const [agentSheet, setAgentSheet] = useState<
+    | (AgentCaptionSheet & {
+        toolId: string;
+        draft: PrepareContentDraft | null;
+      })
+    | null
+  >(null);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [dismissedFailureJobId, setDismissedFailureJobId] = useState<
     string | null
@@ -149,7 +156,11 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
           throw new AppError("That caption is not ready for the post sheet.");
         }
         setOpenDraft(null);
-        setAgentSheet(sheet);
+        setAgentSheet({
+          ...sheet,
+          toolId,
+          draft: agentCaptionDraftFromSheetResponse(data),
+        });
       } catch (error) {
         setSheetError(
           error instanceof AppError
@@ -370,11 +381,20 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
         {sheetError ? <p className="text-sm text-red-600">{sheetError}</p> : null}
       </form>
 
-      {agentSheet ? (
+      {agentSheet && conversationId ? (
         <BufferPostSheet
-          key={`${agentSheet.jobId}:${agentSheet.caption}`}
-          imageUrls={[agentSheet.imageUrl]}
-          initialCaption={agentSheet.caption}
+          key={`${agentSheet.toolId}:${agentSheet.draft?.id ?? "open"}:${agentSheet.caption}`}
+          imageUrls={
+            agentSheet.draft
+              ? imageUrlsFromPrepareContentDraft(agentSheet.draft)
+              : [agentSheet.imageUrl]
+          }
+          initialDraft={agentSheet.draft}
+          initialCaption={agentSheet.draft ? "" : agentSheet.caption}
+          captionSheet={{
+            conversationId,
+            toolId: agentSheet.toolId,
+          }}
           onClose={() => {
             setAgentSheet(null);
           }}

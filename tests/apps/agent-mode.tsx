@@ -31,7 +31,10 @@ vi.mock("@/features/buffer/components/buffer-post-sheet", () => ({
     imageUrls,
     onClose,
   }: {
-    initialDraft?: { channels: Record<string, { caption: string }> } | null;
+    initialDraft?: {
+      id?: string;
+      channels: Record<string, { caption: string }>;
+    } | null;
     initialCaption?: string;
     imageUrls?: string[];
     onClose: () => void;
@@ -46,6 +49,7 @@ vi.mock("@/features/buffer/components/buffer-post-sheet", () => ({
           <p key={url}>{url}</p>
         ))}
         <p>{caption}</p>
+        {initialDraft?.id ? <p>Saved draft {initialDraft.id}</p> : null}
         <button type="button" onClick={onClose}>
           Close sheet
         </button>
@@ -178,6 +182,7 @@ function mockAgentFetch(options?: {
   continuePost?: unknown;
   continueStatuses?: string[];
   hangContinue?: boolean;
+  captionSheetDraft?: unknown;
 }) {
   let conversations = [...(options?.conversations ?? [])];
   const post = options?.post ?? defaultPost();
@@ -301,7 +306,20 @@ function mockAgentFetch(options?: {
               part.name === "generate_caption"
             );
           }) as { output?: unknown } | undefined;
-        return jsonResponse(tool?.output ?? null);
+        const output =
+          tool?.output && typeof tool.output === "object"
+            ? (tool.output as Record<string, unknown>)
+            : null;
+        return jsonResponse(
+          output
+            ? {
+                jobId: output.jobId,
+                caption: output.caption,
+                imageUrl: output.imageUrl,
+                draft: options?.captionSheetDraft ?? output.draft ?? null,
+              }
+            : null,
+        );
       }
       if (url.startsWith("/api/v1/agent/conversations/")) {
         return jsonResponse(detail);
@@ -2351,6 +2369,68 @@ describe("Home agent mode", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("reopens the saved caption draft instead of a fresh caption sheet", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const savedDraft = {
+      ...sampleDraft(),
+      channels: {
+        "ch-ig": {
+          ...sampleDraft().channels["ch-ig"],
+          caption: "Saved linen look",
+        },
+      },
+    };
+    mockAgentFetch({
+      captionSheetDraft: savedDraft,
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: LIVE_LOOK,
+                  draftId: DRAFT_ID,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "open push sheet to prepare content",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Post to Buffer" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Saved linen look")).toBeInTheDocument();
+    expect(screen.getByText(`Saved draft ${DRAFT_ID}`)).toBeInTheDocument();
+    expect(
+      screen.queryByText("A red Nike jacket with sea blue jeans."),
     ).not.toBeInTheDocument();
   });
 });

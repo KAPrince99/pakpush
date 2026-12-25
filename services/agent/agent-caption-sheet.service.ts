@@ -1,14 +1,20 @@
 import "server-only";
 
 import {
+  agentCaptionDraftIdFromToolOutput,
   agentCaptionSheetFromToolOutput,
-  type AgentCaptionSheet,
+  type AgentCaptionSheetView,
 } from "@/lib/agent/caption-sheet";
 import { AppError } from "@/lib/errors";
 import type { AgentToolPart } from "@/schemas/agent/agent-chat.schema";
 import { isPublicImageUrl } from "@/schemas/buffer/buffer.schema";
+import type { PrepareContentDraft } from "@/schemas/buffer/prepare-content-draft.schema";
 import type { Actor } from "@/services/actors";
-import { getAgentConversationForActor } from "@/services/agent/agent-conversation.service";
+import {
+  getAgentConversationForActor,
+  setAgentCaptionToolDraftIdForActor,
+} from "@/services/agent/agent-conversation.service";
+import { readPrepareContentDraftForActor } from "@/services/buffer";
 import { getOnModelGenerationForActor } from "@/services/on-model-generations/on-model-generation-read.service";
 import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
 
@@ -33,11 +39,27 @@ function captionToolFromConversation(
   return null;
 }
 
+async function ownedCaptionDraft(
+  actor: Actor,
+  output: unknown,
+): Promise<PrepareContentDraft | null> {
+  const draftId = agentCaptionDraftIdFromToolOutput(output);
+  if (!draftId) {
+    return null;
+  }
+
+  try {
+    return await readPrepareContentDraftForActor(actor, draftId);
+  } catch {
+    return null;
+  }
+}
+
 export async function getAgentCaptionSheetForActor(
   actor: Actor,
   conversationId: string,
   toolId: string,
-): Promise<AgentCaptionSheet> {
+): Promise<AgentCaptionSheetView> {
   const conversation = await getAgentConversationForActor(actor, conversationId);
   const tool = captionToolFromConversation(conversation.messages, toolId);
 
@@ -62,5 +84,28 @@ export async function getAgentCaptionSheetForActor(
     jobId: view.id,
     caption: stored.caption,
     imageUrl,
+    draft: await ownedCaptionDraft(actor, tool.output),
   };
+}
+
+export async function setAgentCaptionSheetDraftForActor(
+  actor: Actor,
+  conversationId: string,
+  toolId: string,
+  draftId: string | null,
+): Promise<AgentCaptionSheetView> {
+  await getAgentCaptionSheetForActor(actor, conversationId, toolId);
+
+  if (draftId) {
+    await readPrepareContentDraftForActor(actor, draftId);
+  }
+
+  await setAgentCaptionToolDraftIdForActor(
+    actor,
+    conversationId,
+    toolId,
+    draftId,
+  );
+
+  return getAgentCaptionSheetForActor(actor, conversationId, toolId);
 }

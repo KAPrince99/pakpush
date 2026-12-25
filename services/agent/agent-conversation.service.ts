@@ -433,6 +433,70 @@ export async function completeCheckingImageStatusForActor(
   }
 }
 
+export async function setAgentCaptionToolDraftIdForActor(
+  actor: Actor,
+  conversationId: string,
+  toolId: string,
+  draftId: string | null,
+): Promise<void> {
+  await requireOwnedConversation(actor, conversationId);
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("agent_messages")
+    .select(MESSAGE_COLUMNS)
+    .eq("conversation_id", conversationId)
+    .eq("user_id", actor.userId)
+    .eq("role", "assistant")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    logServerError(error, "agentConversation.captionDraft");
+    throw new AppError("Unable to save that chat.", "INTERNAL", 500);
+  }
+
+  for (const row of (data ?? []) as MessageRow[]) {
+    const parts = toMessageParts(row.parts);
+    const index = parts.findIndex(
+      (part) =>
+        part.type === "tool" &&
+        part.id === toolId &&
+        part.name === "generate_caption" &&
+        part.status === "ok",
+    );
+    if (index < 0) {
+      continue;
+    }
+
+    const tool = parts[index] as AgentToolPart;
+    const output =
+      tool.output && typeof tool.output === "object" && !Array.isArray(tool.output)
+        ? { ...(tool.output as Record<string, unknown>) }
+        : {};
+    if (draftId) {
+      output.draftId = draftId;
+    } else {
+      delete output.draftId;
+    }
+
+    const nextParts = parts.map((part, partIndex) =>
+      partIndex === index ? { ...tool, output } : part,
+    );
+    const { error: updateError } = await supabase
+      .from("agent_messages")
+      .update({ parts: nextParts as unknown as Json })
+      .eq("id", row.id)
+      .eq("user_id", actor.userId);
+
+    if (updateError) {
+      logServerError(updateError, "agentConversation.captionDraft");
+      throw new AppError("Unable to save that chat.", "INTERNAL", 500);
+    }
+    return;
+  }
+
+  throw AppError.notFound("That caption is no longer available.");
+}
+
 export async function updateAgentConversationActivityForActor(
   actor: Actor,
   conversationId: string,

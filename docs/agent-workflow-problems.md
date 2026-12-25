@@ -2,7 +2,7 @@
 
 Living log of problems found while building the Pakpush seller agent, now called **Push**.
 
-Last updated: 25 Dec 2026, after later-chat memory.
+Last updated: 25 Dec 2026, after Push sheet reopen.
 
 Update this file as new problems appear. Keep each item factual: what happened, why it mattered, and whether it is still open. When work is planned next, record what is about to be solved and how.
 
@@ -139,6 +139,15 @@ Items 1–3 in **Open** are outside this six-step path.
 **Request:** a later message in the same chat
 
 The saved conversation stays the historical record. Claude history is rebuilt from each turn's own look and caption results. A later message can still tell Caption A from Look B after a newer look is generated. The visible chat and stored database text stay unchanged.
+
+### Push sheet reopen after save or post
+
+**When:** 25 Dec 2026  
+**Request:** reopen **open push sheet to prepare content** after Save or Post
+
+The caption link used to open a fresh sheet from the original photo and caption. After Save, Close still asked **Save this draft?**. A second Save created another draft. After Post, reopen acted as if nothing had been posted.
+
+The caption now remembers its saved draft. Reopen restores that draft and stays clean until a later edit. Save updates the same draft. After a successful post, reopen shows **Last post** and **Post again**, and Close with no edits just closes.
 
 ### Caption prepares the post sheet
 

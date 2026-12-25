@@ -188,6 +188,21 @@ export async function fetchAgentCaptionSheet(
   );
 }
 
+export async function patchAgentCaptionSheetDraft(
+  conversationId: string,
+  toolId: string,
+  draftId: string | null,
+) {
+  return fetchAgentChatData(
+    `/api/v1/agent/conversations/${conversationId}/caption-sheet?toolId=${encodeURIComponent(toolId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ draftId }),
+    },
+  );
+}
+
 export async function postAgentContinueStream(
   conversationId: string,
   onEvent: (event: AgentChatStreamEvent) => void,

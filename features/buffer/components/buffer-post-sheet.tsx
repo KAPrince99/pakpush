@@ -16,7 +16,10 @@ import { BufferPostSchedule } from "@/features/buffer/components/buffer-post-sch
 import { BufferPublishMixedNotice } from "@/features/buffer/components/buffer-publish-mixed-notice";
 import { BufferReturnNotice } from "@/features/buffer/components/buffer-return-notice";
 import { BufferPostTour } from "@/features/studio-tour/buffer-post/buffer-post-tour";
-import { useBufferPostSheet } from "@/hooks/buffer/use-buffer-post-sheet";
+import {
+  useBufferPostSheet,
+  type BufferPostCaptionSheetLink,
+} from "@/hooks/buffer/use-buffer-post-sheet";
 import { cn } from "@/lib/utils";
 import type { PrepareContentDraft } from "@/schemas/buffer/prepare-content-draft.schema";
 
@@ -25,6 +28,7 @@ type BufferPostSheetProps = {
   onClose: () => void;
   initialDraft?: PrepareContentDraft | null;
   initialCaption?: string;
+  captionSheet?: BufferPostCaptionSheetLink | null;
 };
 
 export const BufferPostSheet = memo(function BufferPostSheet({
@@ -32,8 +36,14 @@ export const BufferPostSheet = memo(function BufferPostSheet({
   onClose,
   initialDraft = null,
   initialCaption = "",
+  captionSheet = null,
 }: BufferPostSheetProps) {
-  const sheet = useBufferPostSheet(imageUrls, initialDraft, initialCaption);
+  const sheet = useBufferPostSheet(
+    imageUrls,
+    initialDraft,
+    initialCaption,
+    captionSheet,
+  );
 
   const handleClose = useCallback(() => {
     const result = sheet.requestClose();
