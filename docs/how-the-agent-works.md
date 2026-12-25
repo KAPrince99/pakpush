@@ -439,7 +439,7 @@ After the chat is gone, the **open push sheet to prepare content** link for that
 
 ## Where this lives in the app
 
-Push is part of the signed-in app, not a Home-only panel. The shared `(app)` layout keeps the same Push dock mounted while the seller moves between Home, Catalog, Library, and the other sidebar pages. Opening Push stays on the current page. While Push is open, the header and sidebar glow, the blue side of the header pakpush logo, the active page, the selected chat, the Upgrade button, and the scrollbar use the same brown as the Push background. Links and checks in the chat stay blue. Studio tools such as On-model and Flat lay do not show Push. Landing, sign-in, and sign-up do not show Push.
+Push is part of the signed-in app, not a Home-only panel. The shared `(app)` layout keeps the same Push dock mounted while the seller moves between Home, Catalog, Library, and the other sidebar pages. Opening Push stays on the current page. The Push button keeps its usual background. Its glowing ring is brown, and the blue patch on the Push button pakpush logo is brown. While Push is open, the header and sidebar glow, the blue side of the header pakpush logo, the active page, the selected chat, the Upgrade button, and the scrollbar use the same brown as the Push background. Links and checks in the chat stay blue. Studio tools such as On-model and Flat lay do not show Push. Landing, sign-in, and sign-up do not show Push.
 
 Use these files when the behavior changes and this record needs an update.
 

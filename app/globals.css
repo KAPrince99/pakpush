@@ -599,14 +599,14 @@ body {
   0%,
   100% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
-      0 0 0 0 color-mix(in srgb, var(--accent) 28%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--push) 45%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--push) 28%, transparent);
   }
 
   50% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--accent) 80%, transparent),
-      0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--push) 80%, transparent),
+      0 0 0 8px color-mix(in srgb, var(--push) 0%, transparent);
   }
 }
 
@@ -617,6 +617,10 @@ body {
 
 .push-avatar-ring {
   animation: push-avatar-pulse 1.8s ease-in-out infinite;
+}
+
+.push-avatar .pakpush-mark-accent {
+  stroke: var(--push);
 }
 
 html[data-push-open="true"] aside :is(a, button)[aria-current] {
@@ -737,7 +741,7 @@ html[data-push-open="true"] aside {
   }
 
   .push-avatar-ring {
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--push) 70%, transparent);
   }
 
   .buffer-caption-channel-feed {
