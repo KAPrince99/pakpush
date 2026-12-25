@@ -12,7 +12,9 @@ import {
   agentMessagePartSchema,
   type AgentChatHistoryMessage,
   type AgentMessagePart,
+  type AgentToolPart,
 } from "@/schemas/agent/agent-chat.schema";
+import { agentOnModelJobId } from "@/lib/agent/tool-cards";
 import { markCheckingImageStatus } from "@/services/agent/agent-tool-parts";
 import type { Actor } from "@/services/actors";
 import { readPrepareContentDraftForActor } from "@/services/buffer";
@@ -79,6 +81,94 @@ function toMessage(row: MessageRow): AgentConversationMessage {
     createdAt: row.created_at,
     parts: toMessageParts(row.parts),
   };
+}
+
+function checkingStatusFromJob(
+  jobStatus: NonNullable<AgentConversationDetail["jobStatus"]>,
+): AgentToolPart["status"] {
+  if (jobStatus === "completed") {
+    return "ok";
+  }
+  if (jobStatus === "failed") {
+    return "error";
+  }
+  return "running";
+}
+
+async function hydrateCheckingLooksForActor(
+  actor: Actor,
+  messages: AgentConversationMessage[],
+  activeJobId: string | null,
+  activeJobStatus: AgentConversationDetail["jobStatus"],
+): Promise<AgentConversationMessage[]> {
+  const statuses = new Map<
+    string,
+    NonNullable<AgentConversationDetail["jobStatus"]>
+  >();
+  if (activeJobId && activeJobStatus) {
+    statuses.set(activeJobId, activeJobStatus);
+  }
+
+  const missingJobIds = new Set<string>();
+  for (const message of messages) {
+    const tools = message.parts.filter(
+      (part): part is AgentToolPart => part.type === "tool",
+    );
+    for (const card of tools) {
+      if (card.name !== "get_generation_status") {
+        continue;
+      }
+      const jobId = agentOnModelJobId(card, tools);
+      if (jobId && !statuses.has(jobId)) {
+        missingJobIds.add(jobId);
+      }
+    }
+  }
+
+  await Promise.all(
+    [...missingJobIds].map(async (jobId) => {
+      try {
+        const generation = await getOnModelGenerationForActor(actor, jobId);
+        statuses.set(jobId, toOnModelGenerationView(generation).status);
+      } catch {
+        // Keep the saved checking row when that look cannot be loaded.
+      }
+    }),
+  );
+
+  return messages.map((message) => {
+    const tools = message.parts.filter(
+      (part): part is AgentToolPart => part.type === "tool",
+    );
+    return {
+      ...message,
+      parts: message.parts.map((part) => {
+        if (part.type !== "tool" || part.name !== "get_generation_status") {
+          return part;
+        }
+        const jobId = agentOnModelJobId(part, tools);
+        const jobStatus = jobId ? statuses.get(jobId) : undefined;
+        if (!jobStatus) {
+          return part;
+        }
+        const output =
+          part.output &&
+          typeof part.output === "object" &&
+          !Array.isArray(part.output)
+            ? {
+                ...(part.output as Record<string, unknown>),
+                jobId,
+                status: jobStatus,
+              }
+            : { jobId, status: jobStatus };
+        return {
+          ...part,
+          status: checkingStatusFromJob(jobStatus),
+          output,
+        };
+      }),
+    };
+  });
 }
 
 async function requireOwnedConversation(actor: Actor, conversationId: string) {
@@ -465,7 +555,7 @@ export async function getAgentConversationForActor(
     }
   }
 
-  return {
+  const detail = {
     id: conversation.id,
     title: conversation.title,
     jobId: conversation.active_job_id,
@@ -473,9 +563,15 @@ export async function getAgentConversationForActor(
     jobError,
     draftId: conversation.draft_id,
     activityText,
-    messages: ((data ?? []) as MessageRow[]).map(toMessage),
+    messages: await hydrateCheckingLooksForActor(
+      actor,
+      ((data ?? []) as MessageRow[]).map(toMessage),
+      conversation.active_job_id,
+      jobStatus,
+    ),
     draft,
   };
+  return detail;
 }
 
 export async function getOrCreateAgentConversationForActor(

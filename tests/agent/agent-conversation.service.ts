@@ -337,6 +337,109 @@ describe("agent conversation service", () => {
     );
   });
 
+  it("shows each finished look from that look's own job", async () => {
+    const owner = createUiActor("user-1");
+    const conversation = await createAgentConversationForActor(
+      owner,
+      "Two looks",
+    );
+    const firstJobId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const secondJobId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    getOnModelGenerationForActorMock.mockImplementation(
+      async (_actor: unknown, jobId: string) => ({
+        id: jobId,
+        status: "completed",
+        stage: "generating",
+        output_url: "https://cdn.example.com/look.jpg",
+        output_back_url: null,
+        error: null,
+        error_code: null,
+        output_choice: "front",
+        model_source: "preset",
+        model_ref: "sade",
+        model_image_url: "/models/Sade.png",
+        top_front_url: "https://cdn.example.com/jacket.jpg",
+        top_back_url: null,
+        bottom_front_url: null,
+        bottom_back_url: null,
+        project_id: "project-1",
+      }),
+    );
+
+    await appendAgentConversationMessageForActor(owner, conversation.id, {
+      role: "assistant",
+      content: "The on-model image is being created.",
+      parts: [
+        {
+          type: "tool",
+          id: "start-first",
+          name: "start_on_model_generation",
+          status: "ok",
+          output: { jobId: firstJobId, status: "processing" },
+        },
+        {
+          type: "tool",
+          id: "checking-image-status",
+          name: "get_generation_status",
+          status: "running",
+          output: { jobId: firstJobId, status: "processing" },
+        },
+      ],
+    });
+    await appendAgentConversationMessageForActor(owner, conversation.id, {
+      role: "assistant",
+      content: "The on-model image is being created.",
+      parts: [
+        {
+          type: "tool",
+          id: "start-second",
+          name: "start_on_model_generation",
+          status: "ok",
+          output: { jobId: secondJobId, status: "processing" },
+        },
+        {
+          type: "tool",
+          id: "checking-image-status",
+          name: "get_generation_status",
+          status: "running",
+          output: { jobId: secondJobId, status: "processing" },
+        },
+      ],
+    });
+    await updateAgentConversationJobForActor(
+      owner,
+      conversation.id,
+      secondJobId,
+    );
+
+    const detail = await getAgentConversationForActor(owner, conversation.id);
+    expect(detail.jobId).toBe(secondJobId);
+    expect(detail.messages[0]?.parts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "get_generation_status",
+          status: "ok",
+          output: expect.objectContaining({
+            jobId: firstJobId,
+            status: "completed",
+          }),
+        }),
+      ]),
+    );
+    expect(detail.messages[1]?.parts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "get_generation_status",
+          status: "ok",
+          output: expect.objectContaining({
+            jobId: secondJobId,
+            status: "completed",
+          }),
+        }),
+      ]),
+    );
+  });
+
   it("deletes only the signed-in seller's chat", async () => {
     const owner = createUiActor("user-1");
     const other = createUiActor("user-2");

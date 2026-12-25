@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
+import { agentChatKeys } from "@/lib/query/keys";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { useShellAgentMode } from "@/hooks/apps/use-shell-agent-mode";
 import { useAgentConversation } from "@/hooks/apps/use-agent-conversation";
@@ -20,6 +22,7 @@ function errorMessage(error: unknown, fallback: string) {
 
 export function useAgentChat() {
   const { agentMode } = useShellAgentMode();
+  const queryClient = useQueryClient();
   const conversationId = useAgentChatStore((state) => state.conversationId);
   const setConversationId = useAgentChatStore((state) => state.setConversationId);
   const sendMutation = useSendAgentChat();
@@ -30,6 +33,17 @@ export function useAgentChat() {
   const generationQuery = useOnModelGeneration(agentMode ? jobId : null);
   const jobStatus =
     generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null;
+  useEffect(() => {
+    if (!conversationId) {
+      return;
+    }
+    const status = generationQuery.data?.status;
+    if (status === "completed" || status === "failed") {
+      void queryClient.invalidateQueries({
+        queryKey: agentChatKeys.detail(conversationId),
+      });
+    }
+  }, [conversationId, generationQuery.data?.status, queryClient]);
   const jobError =
     generationQuery.data?.error ?? conversationQuery.data?.jobError ?? null;
 

@@ -1765,6 +1765,106 @@ describe("Home agent mode", () => {
     );
   });
 
+  it("keeps an earlier finished look generated after a later look", async () => {
+    const firstJobId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const secondJobId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Two looks",
+          updatedAt: "2026-12-23T12:00:03.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId: secondJobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Sade in Israel shorts and puffy green jacket",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "start-first",
+                name: "start_on_model_generation",
+                status: "ok",
+                output: { jobId: firstJobId, status: "processing" },
+              },
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "ok",
+                output: { jobId: firstJobId, status: "completed" },
+              },
+            ],
+          },
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            role: "user",
+            content: "Dress Amani in the linen shirt",
+            createdAt: "2026-12-23T12:00:02.000Z",
+            parts: [],
+          },
+          {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "start-second",
+                name: "start_on_model_generation",
+                status: "ok",
+                output: { jobId: secondJobId, status: "processing" },
+              },
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "running",
+                output: { jobId: secondJobId, status: "processing" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findAllByLabelText("On-model image generated done"),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByText("On-model image generation started"),
+    ).not.toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: "here" });
+    expect(links[0]).toHaveAttribute(
+      "href",
+      `/library/on-model/${firstJobId}`,
+    );
+    expect(links[1]).toHaveAttribute(
+      "href",
+      `/library/on-model/${secondJobId}`,
+    );
+  });
+
   it("does not link a look that is still generating", async () => {
     const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     generationState.data = { status: "processing", error: null };

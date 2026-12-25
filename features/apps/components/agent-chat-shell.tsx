@@ -235,11 +235,6 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
         ) : (
           <ul className="space-y-5 py-3" aria-live="polite">
             {messages.map((message) => {
-              const reply =
-                message.role === "assistant"
-                  ? displayedAssistantReply(message, { jobStatus })
-                  : message.content;
-
               return message.role === "user" ? (
                 <li
                   key={message.id}
@@ -249,11 +244,8 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
                 </li>
               ) : (
                 <li key={message.id} className="w-full">
-                  <AgentTaskCardList
-                    onOpenPostSheet={(toolId) => {
-                      void openPostSheet(toolId);
-                    }}
-                    cards={message.parts
+                  {(() => {
+                    const cards = message.parts
                       .filter(
                         (part): part is AgentToolPart => part.type === "tool",
                       )
@@ -279,9 +271,35 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
                         return (
                           withGenerationStatusCard([card], jobStatus)[0] ?? card
                         );
-                      })}
-                  />
-                  {reply ? <AgentReplyMarkdown content={reply} /> : null}
+                      });
+                    const checking = cards.find(
+                      (card) => card.name === "get_generation_status",
+                    );
+                    const lookJobStatus =
+                      checking?.status === "ok"
+                        ? "completed"
+                        : checking?.status === "error"
+                          ? "failed"
+                          : checking
+                            ? "processing"
+                            : jobStatus;
+                    const reply = displayedAssistantReply(message, {
+                      jobStatus: lookJobStatus,
+                    });
+                    return (
+                      <>
+                        <AgentTaskCardList
+                          onOpenPostSheet={(toolId) => {
+                            void openPostSheet(toolId);
+                          }}
+                          cards={cards}
+                        />
+                        {reply ? (
+                          <AgentReplyMarkdown content={reply} />
+                        ) : null}
+                      </>
+                    );
+                  })()}
                 </li>
               );
             })}
