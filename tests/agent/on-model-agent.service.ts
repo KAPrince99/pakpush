@@ -24,6 +24,18 @@ const {
 
 vi.mock("server-only", () => ({}));
 
+vi.mock("@/services/storage/generation-storage.service", () => ({
+  getGenerationStoragePath: (url: string) => {
+    const marker = "/storage/v1/object/public/generations/";
+    const index = url.indexOf(marker);
+    return index === -1 ? null : url.slice(index + marker.length);
+  },
+  isCatalogStoragePath: (path: string) => {
+    const segments = path.split("/").filter(Boolean);
+    return segments.length >= 3 && segments[1] === "catalog";
+  },
+}));
+
 vi.mock("@/services/catalog/catalog-item.service", () => ({
   getCatalogItemForActor: getCatalogItemForActorMock,
   listCatalogItemsForActor: listCatalogItemsForActorMock,
@@ -56,6 +68,7 @@ vi.mock("@/services/buffer", () => ({
   readPrepareContentDraftForActor: vi.fn(),
 }));
 
+import { AppError } from "@/lib/errors";
 import { createAgentActor } from "@/services/actors/create-agent-actor";
 import {
   findBackgroundForAgent,
@@ -246,6 +259,21 @@ describe("On-Model agent adapters", () => {
     expect(createOnModelGenerationForActorMock).toHaveBeenCalled();
   });
 
+  it("refuses caption for an incomplete job", async () => {
+    getOnModelGenerationForActorMock.mockResolvedValue({
+      id: LIVE_JOB_ID,
+      status: "processing",
+      output_url: null,
+      output_back_url: null,
+      error: null,
+    });
+
+    await expect(generateCaptionForAgent(actor, LIVE_JOB_ID)).rejects.toThrow(
+      "processing",
+    );
+    expect(generateCaptionForActorMock).not.toHaveBeenCalled();
+  });
+
   it("refuses dummy output and points caption at a completed live job", async () => {
     getOnModelGenerationForActorMock.mockResolvedValue({
       id: DUMMY_JOB_ID,
@@ -260,6 +288,110 @@ describe("On-Model agent adapters", () => {
 
     await expect(generateCaptionForAgent(actor, DUMMY_JOB_ID)).rejects.toThrow(
       LIVE_JOB_ID,
+    );
+    expect(generateCaptionForActorMock).not.toHaveBeenCalled();
+  });
+
+  it("captions a completed look with garment names and the finished image", async () => {
+    getOnModelGenerationForActorMock.mockResolvedValue({
+      id: LIVE_JOB_ID,
+      status: "completed",
+      output_url: LIVE_IMAGE,
+      output_back_url: null,
+      error: null,
+      model_ref: "diego",
+      top_front_url:
+        "https://cdn.example.com/storage/v1/object/public/generations/user-1/catalog/top-1.jpg",
+      bottom_front_url:
+        "https://cdn.example.com/storage/v1/object/public/generations/user-1/catalog/bottom-1.webp",
+    });
+    getCatalogItemForActorMock.mockImplementation(
+      async (_actor: unknown, itemId: string) => {
+        if (itemId === "top-1") {
+          return { id: "top-1", name: "Red Nike jacket", type: "top" };
+        }
+        if (itemId === "bottom-1") {
+          return { id: "bottom-1", name: "Sea blue Jeans", type: "bottom" };
+        }
+        throw AppError.notFound("Catalog item not found.");
+      },
+    );
+    generateCaptionForActorMock.mockResolvedValue({
+      caption: "A red Nike jacket with sea blue jeans.",
+    });
+
+    await expect(generateCaptionForAgent(actor, LIVE_JOB_ID)).resolves.toEqual({
+      jobId: LIVE_JOB_ID,
+      caption: "A red Nike jacket with sea blue jeans.",
+      sharedAcrossChannels: true,
+    });
+    expect(generateCaptionForActorMock).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({
+        imageUrls: [LIVE_IMAGE],
+        selectedProducts: "Red Nike jacket, Sea blue Jeans",
+        instructions: expect.stringContaining("Red Nike jacket"),
+      }),
+      expect.any(String),
+    );
+    const captionInput = generateCaptionForActorMock.mock.calls[0]?.[1] as {
+      instructions?: string;
+    };
+    expect(captionInput.instructions).toContain("Sea blue Jeans");
+    expect(captionInput.instructions).not.toContain("Diego");
+    expect(captionInput.instructions).not.toContain("Unknown");
+  });
+
+  it("omits a missing garment name from caption instructions", async () => {
+    getOnModelGenerationForActorMock.mockResolvedValue({
+      id: LIVE_JOB_ID,
+      status: "completed",
+      output_url: LIVE_IMAGE,
+      output_back_url: null,
+      error: null,
+      model_ref: "diego",
+      top_front_url:
+        "https://cdn.example.com/storage/v1/object/public/generations/user-1/catalog/top-1.jpg",
+      bottom_front_url:
+        "https://cdn.example.com/storage/v1/object/public/generations/user-1/uploads/missing.webp",
+    });
+    getCatalogItemForActorMock.mockImplementation(
+      async (_actor: unknown, itemId: string) => {
+        if (itemId === "top-1") {
+          return { id: "top-1", name: "Red Nike jacket", type: "top" };
+        }
+        throw AppError.notFound("Catalog item not found.");
+      },
+    );
+    generateCaptionForActorMock.mockResolvedValue({
+      caption: "A red Nike jacket.",
+    });
+
+    await generateCaptionForAgent(actor, LIVE_JOB_ID);
+
+    expect(generateCaptionForActorMock).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({
+        imageUrls: [LIVE_IMAGE],
+        selectedProducts: "Red Nike jacket",
+        instructions: expect.stringContaining("Red Nike jacket"),
+      }),
+      expect.any(String),
+    );
+    const captionInput = generateCaptionForActorMock.mock.calls[0]?.[1] as {
+      instructions?: string;
+    };
+    expect(captionInput.instructions).not.toContain("Sea blue Jeans");
+    expect(captionInput.instructions).not.toContain("Unknown");
+  });
+
+  it("rejects caption generation when the job belongs to another seller", async () => {
+    getOnModelGenerationForActorMock.mockRejectedValue(
+      AppError.notFound("Generation not found."),
+    );
+
+    await expect(generateCaptionForAgent(actor, LIVE_JOB_ID)).rejects.toMatchObject(
+      { code: "NOT_FOUND" },
     );
     expect(generateCaptionForActorMock).not.toHaveBeenCalled();
   });

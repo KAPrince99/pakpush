@@ -33,6 +33,7 @@ export function fingerprintCaptionInput(input: GenerateCaptionInput): string {
     platform: input.platform ?? null,
     instructions: input.instructions ?? null,
     existingCaption: input.existingCaption ?? null,
+    selectedProducts: input.selectedProducts ?? null,
   };
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }

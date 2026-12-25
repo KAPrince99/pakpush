@@ -42,7 +42,11 @@ vi.mock("@/services/storage/generation-storage.service", () => ({
 
 import { AppError } from "@/lib/errors";
 import { createAgentActor } from "@/services/actors/create-agent-actor";
-import { getFinishedLookForConversation } from "@/services/agent/finished-look.service";
+import {
+  finishedLookCaptionInstructions,
+  getFinishedLookForConversation,
+  getFinishedLookForJob,
+} from "@/services/agent/finished-look.service";
 import { sellerAgentSystemPrompt } from "@/services/agent/seller-agent-prompt";
 
 const CONVERSATION_ID = "29fd4fc5-5f33-4ffa-8ebb-5b108bdc606b";
@@ -312,6 +316,30 @@ describe("finished look service", () => {
         },
       }),
     );
+  });
+
+  it("loads a completed job for this seller without a conversation", async () => {
+    await expect(getFinishedLookForJob(actor, JOB_ID)).resolves.toEqual({
+      jobId: JOB_ID,
+      status: "completed",
+      model: { ref: "diego", name: "Diego" },
+      garments: {
+        top: { name: "Red Nike jacket" },
+        bottom: { name: "Sea blue Jeans" },
+      },
+      image: { ready: true, frontUrl: OUTPUT_URL },
+    });
+  });
+
+  it("builds caption instructions from garment names and leaves the model out", async () => {
+    const look = await getFinishedLookForJob(actor, JOB_ID);
+    const instructions = finishedLookCaptionInstructions(look!);
+
+    expect(instructions).toContain("Red Nike jacket");
+    expect(instructions).toContain("Sea blue Jeans");
+    expect(instructions).not.toContain("Diego");
+    expect(instructions).not.toContain("Unknown");
+    expect(instructions.length).toBeLessThanOrEqual(500);
   });
 
   it("puts the finished look into the system prompt", async () => {

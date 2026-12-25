@@ -72,6 +72,7 @@ export async function generateCaptionForActor(
       platform: input.platform,
       instructions: input.instructions,
       existingCaption: input.existingCaption,
+      selectedProducts: input.selectedProducts,
     });
 
     const amount = estimateAiCaptionCredits();

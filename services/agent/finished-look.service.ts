@@ -15,6 +15,8 @@ import {
 } from "@/services/storage/generation-storage.service";
 import type { OnModelGeneration } from "@/types/on-model-generation";
 
+const CAPTION_INSTRUCTIONS_MAX = 500;
+
 export type FinishedLookGarment = {
   name: string;
 };
@@ -257,6 +259,136 @@ async function loadOwnedGeneration(actor: Actor, jobId: string) {
   }
 }
 
+async function buildFinishedLookFromGeneration(
+  actor: Actor,
+  generation: OnModelGeneration,
+  tools?: JobToolContext,
+): Promise<FinishedLook | null> {
+  const outputUrl = generation.output_url?.trim() ?? "";
+  if (generation.status !== "completed" || !outputUrl) {
+    return null;
+  }
+
+  const [topName, bottomName] = await Promise.all([
+    generation.top_front_url || tools?.topItemId
+      ? resolveGarmentName(actor, {
+          itemId: tools?.topItemId ?? null,
+          imageUrl: generation.top_front_url,
+          findName: tools?.topFindName ?? null,
+        })
+      : Promise.resolve(null),
+    generation.bottom_front_url || tools?.bottomItemId
+      ? resolveGarmentName(actor, {
+          itemId: tools?.bottomItemId ?? null,
+          imageUrl: generation.bottom_front_url,
+          findName: tools?.bottomFindName ?? null,
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const backUrl = generation.output_back_url?.trim();
+
+  return {
+    jobId: generation.id,
+    status: "completed",
+    model: resolveModel(generation, tools?.modelFindName ?? null),
+    garments: {
+      top: topName ? { name: topName } : null,
+      bottom: bottomName ? { name: bottomName } : null,
+    },
+    image: {
+      ready: true,
+      frontUrl: outputUrl,
+      ...(backUrl ? { backUrl } : {}),
+    },
+  };
+}
+
+async function supplementMissingLookNames(
+  actor: Actor,
+  look: FinishedLook,
+  tools: JobToolContext,
+): Promise<FinishedLook> {
+  const [topName, bottomName] = await Promise.all([
+    look.garments.top?.name ??
+      (await catalogNameForActor(actor, tools.topItemId)) ??
+      tools.topFindName,
+    look.garments.bottom?.name ??
+      (await catalogNameForActor(actor, tools.bottomItemId)) ??
+      tools.bottomFindName,
+  ]);
+
+  return {
+    ...look,
+    model:
+      look.model.name === "Unknown" && tools.modelFindName
+        ? { ...look.model, name: tools.modelFindName }
+        : look.model,
+    garments: {
+      top: topName ? { name: topName } : null,
+      bottom: bottomName ? { name: bottomName } : null,
+    },
+  };
+}
+
+export function finishedLookGarmentNames(look: FinishedLook) {
+  return [look.garments.top?.name, look.garments.bottom?.name].filter(
+    (name): name is string => Boolean(name?.trim()),
+  );
+}
+
+export function finishedLookCaptionInstructions(look: FinishedLook) {
+  const names = finishedLookGarmentNames(look);
+  const lines =
+    names.length === 0
+      ? [
+          "Promote the catalog garments shown in the finished image.",
+          "",
+          "The finished image is the visual reference.",
+          "Do not invent garment names.",
+        ]
+      : names.length === 1
+        ? [
+            "Promote this catalog garment from the finished look:",
+            `${names[0]}.`,
+            "",
+            "Use the exact garment name provided. Do not invent",
+            "or guess the name of the other garment.",
+            "The finished image is the visual reference.",
+          ]
+        : [
+            "Promote these catalog garments from the finished look:",
+            `${names.join(", ")}.`,
+            "",
+            "Use the exact garment names provided when referring to",
+            "the products being promoted. The finished image is the",
+            "visual reference.",
+            "",
+            "Do not invent, rename, or substitute garment names.",
+          ];
+
+  const instructions = lines.join("\n");
+  if (instructions.length > CAPTION_INSTRUCTIONS_MAX) {
+    throw AppError.validation(
+      "The finished-look caption instructions are too long.",
+    );
+  }
+
+  return instructions;
+}
+
+export async function getFinishedLookForJob(
+  actor: Actor,
+  jobId: string,
+): Promise<FinishedLook | null> {
+  const generation = await loadOwnedGeneration(actor, jobId);
+  if (!generation || generation.id !== jobId) {
+    return null;
+  }
+
+  return buildFinishedLookFromGeneration(actor, generation);
+}
+
 export async function getFinishedLookForConversation(
   actor: Actor,
   conversationId: string,
@@ -269,48 +401,14 @@ export async function getFinishedLookForConversation(
     return null;
   }
 
-  const generation = await loadOwnedGeneration(actor, conversation.activeJobId);
-  if (!generation || generation.id !== conversation.activeJobId) {
+  const look = await getFinishedLookForJob(actor, conversation.activeJobId);
+  if (!look) {
     return null;
   }
 
-  const outputUrl = generation.output_url?.trim() ?? "";
-  if (generation.status !== "completed" || !outputUrl) {
-    return null;
-  }
-
-  const tools = jobToolContext(conversation.messages, generation.id);
-  const [topName, bottomName] = await Promise.all([
-    generation.top_front_url || tools.topItemId
-      ? resolveGarmentName(actor, {
-          itemId: tools.topItemId,
-          imageUrl: generation.top_front_url,
-          findName: tools.topFindName,
-        })
-      : Promise.resolve(null),
-    generation.bottom_front_url || tools.bottomItemId
-      ? resolveGarmentName(actor, {
-          itemId: tools.bottomItemId,
-          imageUrl: generation.bottom_front_url,
-          findName: tools.bottomFindName,
-        })
-      : Promise.resolve(null),
-  ]);
-
-  const backUrl = generation.output_back_url?.trim();
-
-  return {
-    jobId: generation.id,
-    status: "completed",
-    model: resolveModel(generation, tools.modelFindName),
-    garments: {
-      top: topName ? { name: topName } : null,
-      bottom: bottomName ? { name: bottomName } : null,
-    },
-    image: {
-      ready: true,
-      frontUrl: outputUrl,
-      ...(backUrl ? { backUrl } : {}),
-    },
-  };
+  return supplementMissingLookNames(
+    actor,
+    look,
+    jobToolContext(conversation.messages, look.jobId),
+  );
 }

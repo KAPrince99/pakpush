@@ -23,6 +23,11 @@ import {
 } from "@/services/buffer";
 import { getCatalogItemForActor, listCatalogItemsForActor } from "@/services/catalog/catalog-item.service";
 import { findByName } from "@/services/agent/find-by-name";
+import {
+  finishedLookCaptionInstructions,
+  finishedLookGarmentNames,
+  getFinishedLookForJob,
+} from "@/services/agent/finished-look.service";
 import { generateCaptionForActor } from "@/services/captions/generate-caption.service";
 import {
   listOnModelBackgrounds,
@@ -281,9 +286,21 @@ async function requirePublicCompletedOnModelOutput(actor: Actor, jobId: string) 
 
 export async function generateCaptionForAgent(actor: Actor, jobId: string) {
   const view = await requirePublicCompletedOnModelOutput(actor, jobId);
+  const finishedLook = await getFinishedLookForJob(actor, jobId);
+  if (!finishedLook) {
+    throw AppError.validation(
+      "The finished look is not ready for a caption yet.",
+    );
+  }
+
+  const garmentNames = finishedLookGarmentNames(finishedLook);
   const result = await generateCaptionForActor(
     actor,
-    { imageUrls: [view.outputUrl!] },
+    {
+      imageUrls: [finishedLook.image.frontUrl],
+      instructions: finishedLookCaptionInstructions(finishedLook),
+      selectedProducts: garmentNames.join(", "),
+    },
     randomUUID(),
   );
 
