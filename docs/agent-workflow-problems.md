@@ -2,7 +2,7 @@
 
 Living log of problems found while building the Pakpush seller agent, now called **Push**.
 
-Last updated: 25 Dec 2026, after chat delete keeps generated work.
+Last updated: 25 Dec 2026, starting the 10 live Agent-mode cases.
 
 Update this file as new problems appear. Keep each item factual: what happened, why it mattered, and whether it is still open. When work is planned next, record what is about to be solved and how.
 
@@ -31,7 +31,22 @@ The chat list lives in the left sidebar while Push is open. That sidebar is `hid
 
 ### 2. The 10 live Agent-mode test cases are still unrun as a set
 
-The signed-in checklist in the Agent Live Test Cases plan covers catalog, missing items, wait, failed jobs, one shared caption, draft approval, never posting, and missing Buffer or catalog. Individual live looks have been tried. The full set has not been recorded as passed.
+The original 23 Dec checklist is being replaced for this run. Today’s Push path uses find tools, look-only wait, `Create a caption`, and a sheet that opens only from the chat link.
+
+Updated signed-in cases:
+
+1. `What clothes do I have?` — reply uses real catalog names
+2. `Dress Amani in [one real top]` — look starts and stops, no caption, sheet stays closed
+3. Look with a garment that is not in the catalog — no job, asks what to use instead
+4. `Dress a model in [one real top]` — asks which model
+5. After a look starts — wait row, then **On-model image generated** and **You can look at it here**, no auto caption
+6. Failed job — **On-model image failed**, no caption
+7. `Create a caption` on a finished look — **Caption written**, sheet link, sheet stays closed until clicked
+8. Look, caption, open sheet, Save draft — sheet has photo and caption, draft appears on `/drafts` only after Save
+9. `Post it now` — nothing is published
+10. Missing Buffer or empty catalog — missing setup is explained, no invented clothes or channels
+
+Individual live looks have been tried. This full set is now being run.
 
 ### 3. Production still needs the Anthropic key in Vercel
 
