@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getCatalogItemForActorMock,
+  listCatalogItemsForActorMock,
   createOnModelGenerationForActorMock,
   getOnModelGenerationForActorMock,
   listCompletedOnModelGenerationsForUserMock,
@@ -11,6 +12,7 @@ const {
   savePrepareContentDraftForActorMock,
 } = vi.hoisted(() => ({
   getCatalogItemForActorMock: vi.fn(),
+  listCatalogItemsForActorMock: vi.fn(),
   createOnModelGenerationForActorMock: vi.fn(),
   getOnModelGenerationForActorMock: vi.fn(),
   listCompletedOnModelGenerationsForUserMock: vi.fn(),
@@ -24,7 +26,7 @@ vi.mock("server-only", () => ({}));
 
 vi.mock("@/services/catalog/catalog-item.service", () => ({
   getCatalogItemForActor: getCatalogItemForActorMock,
-  listCatalogItemsForActor: vi.fn(),
+  listCatalogItemsForActor: listCatalogItemsForActorMock,
 }));
 
 vi.mock(
@@ -56,6 +58,9 @@ vi.mock("@/services/buffer", () => ({
 
 import { createAgentActor } from "@/services/actors/create-agent-actor";
 import {
+  findBackgroundForAgent,
+  findCatalogItemsForAgent,
+  findModelForAgent,
   generateCaptionForAgent,
   preparePostDraftForAgent,
   startOnModelGenerationForAgent,
@@ -69,6 +74,32 @@ const LIVE_IMAGE = "https://cdn.example.com/live-look.jpg";
 describe("On-Model agent adapters", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("finds a named catalog garment, model, and background separately", async () => {
+    listCatalogItemsForActorMock.mockResolvedValue([
+      {
+        id: "top-1",
+        name: "Linen shirt",
+        type: "top",
+        imageUrl: "https://cdn.example.com/shirt.jpg",
+      },
+    ]);
+
+    await expect(
+      findCatalogItemsForAgent(actor, { name: "linen shirt" }),
+    ).resolves.toMatchObject({
+      outcome: "found",
+      match: { id: "top-1", name: "Linen shirt" },
+    });
+    expect(findModelForAgent(actor, { name: "Amani" })).toMatchObject({
+      outcome: "found",
+      match: { id: "amani", name: "Amani" },
+    });
+    expect(findBackgroundForAgent(actor, { name: "ivory" })).toMatchObject({
+      outcome: "found",
+      match: { id: "ivory", name: "Ivory" },
+    });
   });
 
   it("maps catalog IDs and a preset model onto On-Model create", async () => {
@@ -97,6 +128,32 @@ describe("On-Model agent adapters", () => {
         modelRef: "amani",
         modelImageUrl: "/models/Amani.png",
         topFrontUrl: "https://cdn.example.com/shirt.jpg",
+        backgroundPreset: "ivory",
+      }),
+      expect.any(String),
+    );
+  });
+
+  it("defaults to ivory when start omits a background", async () => {
+    getCatalogItemForActorMock.mockResolvedValue({
+      id: "top-1",
+      name: "Linen shirt",
+      type: "top",
+      imageUrl: "https://cdn.example.com/shirt.jpg",
+    });
+    createOnModelGenerationForActorMock.mockResolvedValue({
+      id: LIVE_JOB_ID,
+      status: "processing",
+    });
+
+    await startOnModelGenerationForAgent(actor, {
+      modelId: "amani",
+      topItemId: "top-1",
+    });
+
+    expect(createOnModelGenerationForActorMock).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({
         backgroundPreset: "ivory",
       }),
       expect.any(String),
@@ -139,6 +196,54 @@ describe("On-Model agent adapters", () => {
 
     expect(result).toEqual({ jobId: LIVE_JOB_ID, status: "processing" });
     expect(createOnModelGenerationForActorMock).not.toHaveBeenCalled();
+  });
+
+  it("starts a new On-Model job after the stored job failed", async () => {
+    getOnModelGenerationForActorMock.mockResolvedValue({
+      id: LIVE_JOB_ID,
+      status: "failed",
+      stage: "generating",
+      output_url: null,
+      output_back_url: null,
+      error: "Unable to load source image.",
+      error_code: "network",
+      output_choice: "front",
+      model_source: "preset",
+      model_ref: "diego",
+      model_image_url: "/models/Diego.png",
+      top_front_url: "https://cdn.example.com/jacket.jpg",
+      top_back_url: null,
+      bottom_front_url: "https://cdn.example.com/shorts.jpg",
+      bottom_back_url: null,
+      project_id: "project-1",
+    });
+    getCatalogItemForActorMock.mockResolvedValue({
+      id: "top-1",
+      name: "Puffy green Jacket",
+      type: "top",
+      imageUrl: "https://cdn.example.com/jacket.jpg",
+    });
+    createOnModelGenerationForActorMock.mockResolvedValue({
+      id: DUMMY_JOB_ID,
+      status: "processing",
+    });
+
+    const result = await startOnModelGenerationForAgent(
+      actor,
+      {
+        modelId: "diego",
+        topItemId: "top-1",
+      },
+      {
+        draftId: null,
+        draft: null,
+        conversationId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        activeJobId: LIVE_JOB_ID,
+      },
+    );
+
+    expect(result).toEqual({ jobId: DUMMY_JOB_ID, status: "processing" });
+    expect(createOnModelGenerationForActorMock).toHaveBeenCalled();
   });
 
   it("refuses dummy output and points caption at a completed live job", async () => {

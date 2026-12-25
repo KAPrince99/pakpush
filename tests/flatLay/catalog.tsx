@@ -7,6 +7,11 @@ import { APP_ROUTES } from "@/features/auth/constants";
 vi.mock("next/navigation", () => ({
   usePathname: () => "/apps",
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
+vi.mock("@/hooks/on-model-generations/use-on-model-generation", () => ({
+  useOnModelGeneration: () => ({ data: null }),
 }));
 
 describe("flat-lay app catalog", () => {

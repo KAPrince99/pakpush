@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { useShellAgentMode } from "@/hooks/apps/use-shell-agent-mode";
 import { useAgentConversation } from "@/hooks/apps/use-agent-conversation";
-import { useContinueAgentChat } from "@/hooks/apps/use-continue-agent-chat";
 import { useSendAgentChat } from "@/hooks/apps/use-send-agent-chat";
 import { useOnModelGeneration } from "@/hooks/on-model-generations/use-on-model-generation";
 import { AppError } from "@/lib/errors";
@@ -24,7 +23,6 @@ export function useAgentChat() {
   const conversationId = useAgentChatStore((state) => state.conversationId);
   const setConversationId = useAgentChatStore((state) => state.setConversationId);
   const sendMutation = useSendAgentChat();
-  const continueMutation = useContinueAgentChat();
   const conversationQuery = useAgentConversation(
     agentMode ? conversationId : null,
   );
@@ -34,43 +32,11 @@ export function useAgentChat() {
     generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null;
   const jobError =
     generationQuery.data?.error ?? conversationQuery.data?.jobError ?? null;
-  const continuedKey = useRef<string | null>(null);
-  const continueChat = continueMutation.mutate;
-  const continuePending = continueMutation.isPending;
-
-  useEffect(() => {
-    if (
-      !conversationId ||
-      !jobId ||
-      jobStatus !== "completed" ||
-      conversationQuery.data?.draftId ||
-      sendMutation.isPending ||
-      continuePending
-    ) {
-      return;
-    }
-
-    const key = `${conversationId}:${jobId}`;
-    if (continuedKey.current === key) {
-      return;
-    }
-
-    continuedKey.current = key;
-    continueChat(conversationId);
-  }, [
-    continueChat,
-    continuePending,
-    conversationId,
-    conversationQuery.data?.draftId,
-    jobId,
-    jobStatus,
-    sendMutation.isPending,
-  ]);
 
   const sendMessage = useCallback(
     async (text: string): Promise<PrepareContentDraft | null> => {
       const trimmed = text.trim();
-      if (!trimmed || sendMutation.isPending || continuePending) {
+      if (!trimmed || sendMutation.isPending) {
         return null;
       }
 
@@ -85,7 +51,7 @@ export function useAgentChat() {
         return null;
       }
     },
-    [continuePending, conversationId, sendMutation, setConversationId],
+    [conversationId, sendMutation, setConversationId],
   );
 
   const savedMessages = (conversationQuery.data?.messages ?? []).map(
@@ -93,6 +59,7 @@ export function useAgentChat() {
       id: message.id,
       role: message.role,
       content: message.content,
+      parts: message.parts ?? [],
     }),
   );
   const pendingMessage = sendMutation.variables?.message;
@@ -104,6 +71,7 @@ export function useAgentChat() {
             id: "optimistic-user",
             role: "user" as const,
             content: pendingMessage,
+            parts: [],
           },
         ]
       : savedMessages;
@@ -114,23 +82,14 @@ export function useAgentChat() {
       sendMutation.variables?.conversationId === null)
       ? errorMessage(sendMutation.error, "The agent could not reply.")
       : null;
-  const continueError =
-    continueMutation.error && continueMutation.variables === conversationId
-      ? errorMessage(
-          continueMutation.error,
-          "The agent could not finish that look.",
-        )
-      : null;
 
   const error =
     (conversationQuery.error
       ? errorMessage(conversationQuery.error, "Unable to load that chat.")
-      : null) ??
-    sendError ??
-    continueError;
+      : null) ?? sendError;
 
   const jobFailed = jobStatus === "failed";
-  const pending = sendMutation.isPending || continueMutation.isPending;
+  const pending = sendMutation.isPending;
   const activityText = jobFailed
     ? null
     : jobStatus && isGenerationActive(jobStatus)
@@ -154,6 +113,7 @@ export function useAgentChat() {
       ? jobError?.trim() || JOB_FAILED_FALLBACK
       : null,
     jobId,
+    jobStatus,
     draft: conversationQuery.data?.draft ?? null,
     sendMessage,
   };

@@ -10,6 +10,11 @@ const navigation = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/apps",
   useSearchParams: () => navigation.searchParams,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
+vi.mock("@/hooks/on-model-generations/use-on-model-generation", () => ({
+  useOnModelGeneration: () => ({ data: null }),
 }));
 
 describe("apps tool filters", () => {

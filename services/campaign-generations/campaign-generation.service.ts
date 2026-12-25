@@ -9,7 +9,7 @@ import {
   type CreateCampaignGenerationInput,
 } from "@/schemas/campaign/campaign-generation.schema";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import type {
@@ -202,19 +202,19 @@ export async function deleteCampaignGeneration(
   const storagePaths: string[] = [];
 
   if (existing.output_url) {
-    const outputPath = getGenerationStoragePath(existing.output_url);
+    const outputPath = generationOwnedStoragePath(existing.output_url);
     if (outputPath) {
       storagePaths.push(outputPath);
     }
   }
 
-  const referencePath = getGenerationStoragePath(existing.reference_image_url);
+  const referencePath = generationOwnedStoragePath(existing.reference_image_url);
   if (referencePath) {
     storagePaths.push(referencePath);
   }
 
   if (isCustomProductRef(existing.product_ref)) {
-    const productPath = getGenerationStoragePath(existing.product_image_url);
+    const productPath = generationOwnedStoragePath(existing.product_image_url);
     if (productPath) {
       storagePaths.push(productPath);
     }

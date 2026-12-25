@@ -5,7 +5,9 @@ import { createAnthropicClient, getAnthropicModel } from "@/lib/ai/agent/anthrop
 import { AppError } from "@/lib/errors";
 import type { AgentChatInput, AgentChatRunResult } from "@/schemas/agent/agent-chat.schema";
 import type { Actor } from "@/services/actors";
+import { getFinishedLookForConversation } from "@/services/agent/finished-look.service";
 import {
+  getGenerationStatusForAgent,
   readAgentDraft,
   type SellerAgentSession,
 } from "@/services/agent/on-model-agent.service";
@@ -45,6 +47,28 @@ export async function runSellerAgentForActor(
     conversationId: context?.conversationId ?? input.conversationId ?? null,
     activeJobId: context?.activeJobId ?? null,
   };
+  let jobStatus: "pending" | "processing" | "completed" | "failed" | null =
+    null;
+  if (session.activeJobId) {
+    try {
+      const current = await getGenerationStatusForAgent(
+        actor,
+        session.activeJobId,
+      );
+      jobStatus =
+        current.status === "pending" ||
+        current.status === "processing" ||
+        current.status === "completed" ||
+        current.status === "failed"
+          ? current.status
+          : null;
+    } catch {
+      jobStatus = null;
+    }
+  }
+  const finishedLook = session.conversationId
+    ? await getFinishedLookForConversation(actor, session.conversationId)
+    : null;
   const client = createAnthropicClient();
   const history = input.history ?? [];
   const runner = client.beta.messages.toolRunner({
@@ -52,7 +76,11 @@ export async function runSellerAgentForActor(
     max_tokens: 2048,
     max_iterations: SELLER_AGENT_MAX_ITERATIONS,
     thread: false,
-    system: sellerAgentSystemPrompt(session.activeJobId),
+    system: sellerAgentSystemPrompt(
+      session.activeJobId,
+      jobStatus,
+      finishedLook,
+    ),
     tools: createSellerAgentTools(actor, session, hooks),
     messages: [
       ...history.map((entry) => ({

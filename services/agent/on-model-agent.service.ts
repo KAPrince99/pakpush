@@ -22,6 +22,7 @@ import {
   savePrepareContentDraftForActor,
 } from "@/services/buffer";
 import { getCatalogItemForActor, listCatalogItemsForActor } from "@/services/catalog/catalog-item.service";
+import { findByName } from "@/services/agent/find-by-name";
 import { generateCaptionForActor } from "@/services/captions/generate-caption.service";
 import {
   listOnModelBackgrounds,
@@ -53,26 +54,70 @@ function isOnModelPresetModelId(
   return (IMAGE_REFERENCE_MODEL_IDS as readonly string[]).includes(value);
 }
 
-export async function listCatalogItemsForAgent(actor: Actor) {
+const CATALOG_KIND_WORDS = [
+  "bottom",
+  "clothe",
+  "clothing",
+  "garment",
+  "item",
+  "outfit",
+  "top",
+];
+
+export async function findCatalogItemsForAgent(
+  actor: Actor,
+  input: { name?: string },
+) {
   const items = await listCatalogItemsForActor(actor);
-  return {
-    items: items.map((item) => ({
+  return findByName({
+    entries: items.map((item) => ({
       id: item.id,
       name: item.name,
       type: item.type,
       imageUrl: item.imageUrl,
     })),
-  };
+    name: input.name,
+    toOption: (item) => ({ name: item.name, type: item.type }),
+    kindWords: CATALOG_KIND_WORDS,
+    narrow: (entries, queryTokens) => {
+      const wantsBottom = queryTokens.includes("bottom");
+      const wantsTop = queryTokens.includes("top");
+      if (wantsBottom === wantsTop) {
+        return entries;
+      }
+      return entries.filter((item) =>
+        wantsBottom ? item.type === "bottom" : item.type !== "bottom",
+      );
+    },
+  });
 }
 
-export function listModelsAndBackgroundsForAgent(actor: Actor) {
-  return {
-    models: listOnModelModelsForActor(actor).map((model) => ({
+export function findModelForAgent(actor: Actor, input: { name?: string }) {
+  return findByName({
+    entries: listOnModelModelsForActor(actor).map((model) => ({
       id: model.id,
       name: model.name,
     })),
-    backgrounds: listOnModelBackgrounds(),
-  };
+    name: input.name,
+    toOption: (model) => ({ name: model.name }),
+    kindWords: ["model"],
+  });
+}
+
+export function findBackgroundForAgent(
+  _actor: Actor,
+  input: { name?: string },
+) {
+  return findByName({
+    entries: listOnModelBackgrounds().map((background) => ({
+      id: background.id,
+      name: background.label,
+      kind: background.kind,
+    })),
+    name: input.name,
+    toOption: (background) => ({ name: background.name }),
+    kindWords: ["backdrop", "background", "scene"],
+  });
 }
 
 export async function listChannelsForAgent(actor: Actor) {

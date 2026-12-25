@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentMessagePartSchema } from "@/schemas/agent/agent-chat.schema";
 import { prepareContentDraftSchema } from "@/schemas/buffer/prepare-content-draft.schema";
 
 export const agentConversationIdSchema = z.string().uuid();
@@ -14,6 +15,7 @@ export const agentConversationMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string(),
   createdAt: z.string(),
+  parts: z.array(agentMessagePartSchema).default([]),
 });
 
 export const agentConversationDetailSchema = z.object({

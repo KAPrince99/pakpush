@@ -1,6 +1,5 @@
 "use client";
 
-import { AgentModeSwitch } from "@/features/apps/components/agent-mode-switch";
 import { ToolTabs } from "@/features/apps/components/tool-tabs";
 import { useShellToolTab } from "@/hooks/apps/use-shell-tool-tab";
 
@@ -19,7 +18,6 @@ export function ShellToolTabs() {
         onSelect={setTab}
         className="min-w-0 flex-1"
       />
-      <AgentModeSwitch />
     </div>
   );
 }

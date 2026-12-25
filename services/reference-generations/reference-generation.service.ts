@@ -9,7 +9,7 @@ import {
   type CreateReferenceGenerationInput,
 } from "@/schemas/reference/reference-generation.schema";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import { resolvePresetModel } from "@/services/user-models";
@@ -630,33 +630,33 @@ export async function deleteReferenceGeneration(
   const storagePaths: string[] = [];
 
   if (existing.output_url) {
-    const outputPath = getGenerationStoragePath(existing.output_url);
+    const outputPath = generationOwnedStoragePath(existing.output_url);
     if (outputPath) {
       storagePaths.push(outputPath);
     }
   }
 
-  const referencePath = getGenerationStoragePath(existing.reference_image_url);
+  const referencePath = generationOwnedStoragePath(existing.reference_image_url);
   if (referencePath) {
     storagePaths.push(referencePath);
   }
 
   if (existing.model_source === "upload") {
-    const modelPath = getGenerationStoragePath(existing.model_image_url);
+    const modelPath = generationOwnedStoragePath(existing.model_image_url);
     if (modelPath) {
       storagePaths.push(modelPath);
     }
   }
 
   if (existing.clothing_image_url) {
-    const clothingPath = getGenerationStoragePath(existing.clothing_image_url);
+    const clothingPath = generationOwnedStoragePath(existing.clothing_image_url);
     if (clothingPath) {
       storagePaths.push(clothingPath);
     }
   }
 
   if (existing.product_image_url) {
-    const productPath = getGenerationStoragePath(existing.product_image_url);
+    const productPath = generationOwnedStoragePath(existing.product_image_url);
     if (productPath) {
       storagePaths.push(productPath);
     }

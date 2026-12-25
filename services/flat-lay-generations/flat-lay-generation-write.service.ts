@@ -10,7 +10,7 @@ import {
 import { listLibraryGenerationsSchema } from "@/schemas/generations/generation.schema";
 import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import {
@@ -513,7 +513,7 @@ function collectStoredPaths(generation: FlatLayGeneration) {
       continue;
     }
 
-    const path = getGenerationStoragePath(url);
+    const path = generationOwnedStoragePath(url);
     if (path) {
       paths.add(path);
     }

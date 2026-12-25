@@ -13,7 +13,7 @@ import {
 import { getImageReferenceGenerationById } from "@/services/image-reference-generations/image-reference-generation-read.service";
 import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import {
@@ -324,7 +324,7 @@ function collectStoredPaths(generation: ImageReferenceGeneration) {
       return [];
     }
 
-    const path = getGenerationStoragePath(url);
+    const path = generationOwnedStoragePath(url);
     return path ? [path] : [];
   });
 }

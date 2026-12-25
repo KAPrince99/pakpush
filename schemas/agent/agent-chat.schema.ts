@@ -1,5 +1,29 @@
 import { z } from "zod";
+import { AGENT_TOOL_NAMES } from "@/lib/agent/tool-cards";
 import { prepareContentDraftSchema } from "@/schemas/buffer/prepare-content-draft.schema";
+
+export const agentToolNameSchema = z.enum(AGENT_TOOL_NAMES);
+
+export const agentToolStatusSchema = z.enum(["running", "ok", "error"]);
+
+export const agentToolPartSchema = z.object({
+  type: z.literal("tool"),
+  id: z.string().min(1),
+  name: agentToolNameSchema,
+  status: agentToolStatusSchema,
+  input: z.unknown().optional(),
+  output: z.unknown().optional(),
+});
+
+export const agentTextPartSchema = z.object({
+  type: z.literal("text"),
+  text: z.string(),
+});
+
+export const agentMessagePartSchema = z.discriminatedUnion("type", [
+  agentToolPartSchema,
+  agentTextPartSchema,
+]);
 
 export const agentChatHistoryMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -37,6 +61,9 @@ export const agentChatStreamEventSchema = z.discriminatedUnion("type", [
     type: z.literal("job"),
     jobId: z.string().uuid(),
   }),
+  agentToolPartSchema.extend({
+    type: z.literal("tool"),
+  }),
   z.object({
     type: z.literal("done"),
     data: agentChatResponseSchema,
@@ -50,6 +77,9 @@ export const agentChatStreamEventSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export type AgentToolPart = z.infer<typeof agentToolPartSchema>;
+export type AgentTextPart = z.infer<typeof agentTextPartSchema>;
+export type AgentMessagePart = z.infer<typeof agentMessagePartSchema>;
 export type AgentChatHistoryMessage = z.infer<
   typeof agentChatHistoryMessageSchema
 >;

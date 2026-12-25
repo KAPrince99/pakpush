@@ -28,6 +28,7 @@ const tables = vi.hoisted(() => {
         let ascending = true;
         let insertPayload: Record<string, unknown> | null = null;
         let updatePayload: Record<string, unknown> | null = null;
+        let deleting = false;
         const rows = table === "agent_conversations" ? conversations : messages;
 
         const builder = {
@@ -40,6 +41,10 @@ const tables = vi.hoisted(() => {
           },
           update(payload: Record<string, unknown>) {
             updatePayload = payload;
+            return builder;
+          },
+          delete() {
+            deleting = true;
             return builder;
           },
           eq(column: string, value: unknown) {
@@ -80,6 +85,26 @@ const tables = vi.hoisted(() => {
             reject?: (reason: unknown) => unknown,
           ) {
             try {
+              if (deleting) {
+                const removed = rows.filter((entry) => matches(entry, filters));
+                for (const row of removed) {
+                  const index = rows.indexOf(row);
+                  if (index !== -1) {
+                    rows.splice(index, 1);
+                  }
+                }
+                if (table === "agent_conversations") {
+                  for (const row of removed) {
+                    for (let index = messages.length - 1; index >= 0; index -= 1) {
+                      if (messages[index]?.conversation_id === row.id) {
+                        messages.splice(index, 1);
+                      }
+                    }
+                  }
+                }
+                return Promise.resolve(resolve({ data: null, error: null }));
+              }
+
               if (updatePayload) {
                 for (const row of rows) {
                   if (matches(row, filters)) {
@@ -135,8 +160,11 @@ import { AppError } from "@/lib/errors";
 import { createUiActor } from "@/services/actors/create-ui-actor";
 import {
   appendAgentConversationMessageForActor,
+  completeCheckingImageStatusForActor,
   createAgentConversationForActor,
+  deleteAgentConversationForActor,
   getAgentConversationForActor,
+  getAgentConversationJobContextForActor,
   listAgentConversationsForActor,
   updateAgentConversationActivityForActor,
   updateAgentConversationJobForActor,
@@ -174,6 +202,9 @@ describe("agent conversation service", () => {
     await expect(
       getAgentConversationForActor(other, conversation.id),
     ).rejects.toBeInstanceOf(AppError);
+    await expect(
+      getAgentConversationJobContextForActor(other, conversation.id),
+    ).rejects.toBeInstanceOf(AppError);
   });
 
   it("returns saved messages for the owner", async () => {
@@ -192,6 +223,55 @@ describe("agent conversation service", () => {
       expect.objectContaining({
         role: "user",
         content: "Dress Amani in linen",
+        parts: [],
+      }),
+    ]);
+  });
+
+  it("returns saved assistant tool parts for the owner", async () => {
+    const owner = createUiActor("user-1");
+    const conversation = await createAgentConversationForActor(
+      owner,
+      "Linen look",
+    );
+    await appendAgentConversationMessageForActor(owner, conversation.id, {
+      role: "assistant",
+      content: "The on-model image is being created.",
+      parts: [
+        {
+          type: "tool",
+          id: "dummy-list-catalog",
+          name: "list_catalog_items",
+          status: "ok",
+          output: { items: [{ name: "Linen shirt" }] },
+        },
+        {
+          type: "tool",
+          id: "checking-image-status",
+          name: "get_generation_status",
+          status: "running",
+        },
+        { type: "text", text: "The on-model image is being created." },
+      ],
+    });
+
+    await completeCheckingImageStatusForActor(owner, conversation.id, {
+      status: "completed",
+    });
+
+    const detail = await getAgentConversationForActor(owner, conversation.id);
+    expect(detail.messages[0]?.parts).toEqual([
+      expect.objectContaining({
+        name: "list_catalog_items",
+        status: "ok",
+      }),
+      expect.objectContaining({
+        name: "get_generation_status",
+        status: "ok",
+      }),
+      expect.objectContaining({
+        type: "text",
+        text: "The on-model image is being created.",
       }),
     ]);
   });
@@ -255,5 +335,33 @@ describe("agent conversation service", () => {
         activityText: "Creating the on-model image",
       }),
     );
+  });
+
+  it("deletes only the signed-in seller's chat", async () => {
+    const owner = createUiActor("user-1");
+    const other = createUiActor("user-2");
+    const conversation = await createAgentConversationForActor(
+      owner,
+      "Linen look",
+    );
+    await appendAgentConversationMessageForActor(owner, conversation.id, {
+      role: "user",
+      content: "Dress Amani in linen",
+    });
+
+    await expect(
+      deleteAgentConversationForActor(other, conversation.id),
+    ).rejects.toBeInstanceOf(AppError);
+    await expect(listAgentConversationsForActor(owner)).resolves.toEqual([
+      expect.objectContaining({ id: conversation.id }),
+    ]);
+
+    await expect(
+      deleteAgentConversationForActor(owner, conversation.id),
+    ).resolves.toEqual({ id: conversation.id });
+    await expect(listAgentConversationsForActor(owner)).resolves.toEqual([]);
+    await expect(
+      getAgentConversationForActor(owner, conversation.id),
+    ).rejects.toBeInstanceOf(AppError);
   });
 });

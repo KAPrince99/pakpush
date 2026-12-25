@@ -19,7 +19,7 @@ import {
 import { getOnModelGenerationById } from "@/services/on-model-generations/on-model-generation-read.service";
 import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import {
@@ -427,11 +427,7 @@ function collectStoredPaths(generation: OnModelGeneration) {
   }
 
   return urls.flatMap((url) => {
-    if (!url) {
-      return [];
-    }
-
-    const path = getGenerationStoragePath(url);
+    const path = generationOwnedStoragePath(url);
     return path ? [path] : [];
   });
 }

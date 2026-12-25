@@ -2,14 +2,18 @@ import "server-only";
 
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { AppError, toSafeError } from "@/lib/errors";
+import type { AgentToolName } from "@/lib/agent/tool-cards";
+import type { AgentToolPart } from "@/schemas/agent/agent-chat.schema";
 import type { Actor } from "@/services/actors";
 import {
+  findBackgroundForAgent,
+  findCatalogItemsForAgent,
+  findModelForAgent,
   generateCaptionForAgent,
   getGenerationStatusForAgent,
-  listCatalogItemsForAgent,
   listChannelsForAgent,
-  listModelsAndBackgroundsForAgent,
   preparePostDraftForAgent,
   startOnModelGenerationForAgent,
   type SellerAgentSession,
@@ -22,6 +26,7 @@ import {
 export type SellerAgentToolHooks = {
   onActivity?: (text: string) => Promise<void> | void;
   onJob?: (jobId: string) => Promise<void> | void;
+  onTool?: (part: AgentToolPart) => Promise<void> | void;
 };
 
 async function runAgentTool(work: () => Promise<unknown> | unknown) {
@@ -52,15 +57,65 @@ async function emitActivity(
   }
 }
 
+function parseToolOutput(resultJson: string) {
+  try {
+    const parsed = JSON.parse(resultJson) as {
+      ok?: boolean;
+      data?: unknown;
+    };
+    return parsed.ok ? parsed.data : parsed;
+  } catch {
+    return resultJson;
+  }
+}
+
+async function emitTool(
+  hooks: SellerAgentToolHooks | undefined,
+  part: AgentToolPart,
+) {
+  await hooks?.onTool?.(part);
+}
+
 async function runAgentToolWithActivity(
-  toolName: string,
+  toolName: AgentToolName,
+  input: unknown,
   work: () => Promise<unknown> | unknown,
   hooks?: SellerAgentToolHooks,
 ) {
-  await emitActivity(hooks, activityLinesOnToolStart(toolName));
-  const result = await runAgentTool(work);
-  await emitActivity(hooks, activityLinesOnToolEnd(toolName, result));
-  return result;
+  const id = randomUUID();
+  await emitTool(hooks, {
+    type: "tool",
+    id,
+    name: toolName,
+    status: "running",
+    input,
+  });
+  await emitActivity(hooks, activityLinesOnToolStart(toolName, input));
+  try {
+    const result = await runAgentTool(work);
+    await emitTool(hooks, {
+      type: "tool",
+      id,
+      name: toolName,
+      status: "ok",
+      input,
+      output: parseToolOutput(result),
+    });
+    await emitActivity(hooks, activityLinesOnToolEnd(toolName, result));
+    return result;
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "The tool could not finish.";
+    await emitTool(hooks, {
+      type: "tool",
+      id,
+      name: toolName,
+      status: "error",
+      input,
+      output: { error: message },
+    });
+    throw error;
+  }
 }
 
 export function createSellerAgentTools(
@@ -70,26 +125,56 @@ export function createSellerAgentTools(
 ) {
   return [
     betaZodTool({
-      name: "list_catalog_items",
+      name: "find_catalog_items",
       description:
-        "List the seller's uploaded catalog items. Each item has id, name, type (top, bottom, or product), and imageUrl. Call this before starting On-Model generation. Never invent item IDs.",
-      inputSchema: z.object({}),
-      run: async () =>
+        "Find one garment in the seller's catalog by the words the seller used, for example \"red top\". Call once per garment, and only when the seller named a garment. outcome is found (match has the real id, name, type, and imageUrl), ambiguous (options are the garments that fit), or not_found (options are what the catalog has). Options have no id: ask the seller, then call again with the exact name they pick. Leave name out only when the seller asks what is in the catalog.",
+      inputSchema: z.object({
+        name: z
+          .string()
+          .optional()
+          .describe("The garment in the seller's own words, for example red top."),
+      }),
+      run: async (input) =>
         runAgentToolWithActivity(
-          "list_catalog_items",
-          () => listCatalogItemsForAgent(actor),
+          "find_catalog_items",
+          input,
+          () => findCatalogItemsForAgent(actor, input),
           hooks,
         ),
     }),
     betaZodTool({
-      name: "list_models_and_backgrounds",
+      name: "find_model",
       description:
-        "List On-Model preset models and backgrounds. Models have id and name. Backgrounds have id, label, and kind (preset or scene). Use only these IDs. Default background is ivory if the seller does not choose one.",
-      inputSchema: z.object({}),
-      run: async () =>
+        "Find one On-Model preset model by name, for example Amani. Call only when the seller named a model. outcome is found (match has the real id and name), ambiguous, or not_found (options are the available names, without ids). Leave name out only when the seller asks which models exist.",
+      inputSchema: z.object({
+        name: z
+          .string()
+          .optional()
+          .describe("The model name the seller used, for example Amani."),
+      }),
+      run: async (input) =>
         runAgentToolWithActivity(
-          "list_models_and_backgrounds",
-          () => listModelsAndBackgroundsForAgent(actor),
+          "find_model",
+          input,
+          () => findModelForAgent(actor, input),
+          hooks,
+        ),
+    }),
+    betaZodTool({
+      name: "find_background",
+      description:
+        "Find one On-Model background by name, for example yellow hallway. Call only when the seller named a background. If they did not, skip this tool and leave backgroundId out of start_on_model_generation. outcome is found (match has the real id, name, and kind), ambiguous, or not_found (options are the available names, without ids). Leave name out only when the seller asks which backgrounds exist.",
+      inputSchema: z.object({
+        name: z
+          .string()
+          .optional()
+          .describe("The background the seller named, for example yellow hallway."),
+      }),
+      run: async (input) =>
+        runAgentToolWithActivity(
+          "find_background",
+          input,
+          () => findBackgroundForAgent(actor, input),
           hooks,
         ),
     }),
@@ -98,9 +183,10 @@ export function createSellerAgentTools(
       description:
         "List the seller's connected social channels. Each channel has id, service (for example instagram or facebook), and name. Use these channel IDs when preparing a post draft. Never invent channel IDs.",
       inputSchema: z.object({}),
-      run: async () =>
+      run: async (input) =>
         runAgentToolWithActivity(
           "list_channels",
+          input,
           () => listChannelsForAgent(actor),
           hooks,
         ),
@@ -108,7 +194,7 @@ export function createSellerAgentTools(
     betaZodTool({
       name: "start_on_model_generation",
       description:
-        "Start an On-Model job that dresses a model in catalog garments. Requires modelId from list_models_and_backgrounds, at least one of topItemId or bottomItemId from list_catalog_items, and optional backgroundId. Returns a jobId. If this chat already has a pending or processing job, reuse that jobId. Do not start a second job for the same look. If the job is still processing, tell the seller and stop. The chat keeps waiting.",
+        "Start an On-Model job that dresses a model in catalog garments. Requires modelId from find_model and at least one of topItemId or bottomItemId from find_catalog_items. Pass backgroundId from find_background only when the seller named a background. Returns a jobId. If this chat already has a pending or processing job, reuse that jobId. If the stored job failed or the seller asks for a new look after a completed job, start a new job. If the job is still processing, tell the seller and stop. The chat keeps waiting.",
       inputSchema: z.object({
         modelId: z.string().min(1).describe("Preset model id, for example amani."),
         topItemId: z
@@ -125,11 +211,14 @@ export function createSellerAgentTools(
           .string()
           .min(1)
           .optional()
-          .describe("Background preset or scene id. Defaults to ivory."),
+          .describe(
+            "Background id from find_background. Leave out when the seller named no background.",
+          ),
       }),
       run: async (input) => {
         const result = await runAgentToolWithActivity(
           "start_on_model_generation",
+          input,
           () => startOnModelGenerationForAgent(actor, input, session),
           hooks,
         );
@@ -151,35 +240,37 @@ export function createSellerAgentTools(
     betaZodTool({
       name: "get_generation_status",
       description:
-        "Check an On-Model job. Status is pending, processing, completed, or failed. When completed, outputUrl is the generated image. The chat UI owns waiting. You may check status, but if it is still pending or processing, tell the seller the image is being created and stop. Reuse the stored job ID. Do not start another job.",
+        "Check an On-Model job. Status is pending, processing, completed, or failed. When completed, outputUrl is the generated image. The chat UI owns waiting. You may check status, but if it is still pending or processing, tell the seller the image is being created and stop. If the job failed, start a new job for a new look request.",
       inputSchema: z.object({
         jobId: z.string().uuid().describe("Job id from start_on_model_generation."),
       }),
-      run: async ({ jobId }) =>
+      run: async (input) =>
         runAgentToolWithActivity(
           "get_generation_status",
-          () => getGenerationStatusForAgent(actor, jobId),
+          input,
+          () => getGenerationStatusForAgent(actor, input.jobId),
           hooks,
         ),
     }),
     betaZodTool({
       name: "generate_caption",
       description:
-        "Write one shared selling caption for a completed On-Model job with a public HTTPS image. The same caption is used on every selected channel. Call only after get_generation_status returns completed. Do not invent prices, materials, or discounts.",
+        "Write one shared selling caption for a completed On-Model job with a public HTTPS image. The same caption is used on every selected channel. Call only when the seller asks for a caption or a post, and only after get_generation_status returns completed. Do not invent prices, materials, or discounts.",
       inputSchema: z.object({
         jobId: z.string().uuid().describe("Completed On-Model job id."),
       }),
-      run: async ({ jobId }) =>
+      run: async (input) =>
         runAgentToolWithActivity(
           "generate_caption",
-          () => generateCaptionForAgent(actor, jobId),
+          input,
+          () => generateCaptionForAgent(actor, input.jobId),
           hooks,
         ),
     }),
     betaZodTool({
       name: "prepare_post_draft",
       description:
-        "Prepare a post draft for seller approval. Stores the generated image, one shared caption on every selected channel, and timing. Returns status waiting_for_approval. This tool never posts to Buffer or any social network. The seller must approve in the push sheet.",
+        "Prepare a post draft for seller approval. Call only when the seller asks for a post or a draft. Stores the generated image, one shared caption on every selected channel, and timing. Returns status waiting_for_approval. This tool never posts to Buffer or any social network. The seller must approve in the push sheet.",
       inputSchema: z.object({
         jobId: z.string().uuid().describe("Completed On-Model job id."),
         channelIds: z
@@ -199,6 +290,7 @@ export function createSellerAgentTools(
       run: async (input) =>
         runAgentToolWithActivity(
           "prepare_post_draft",
+          input,
           () => preparePostDraftForAgent(actor, session, input),
           hooks,
         ),

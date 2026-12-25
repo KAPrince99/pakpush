@@ -5,7 +5,15 @@ import type {
   AgentChatInput,
   AgentChatResponse,
   AgentChatStreamEvent,
+  AgentMessagePart,
+  AgentToolPart,
 } from "@/schemas/agent/agent-chat.schema";
+import {
+  checkingImageStatusPart,
+  toolPartsFromMessageParts,
+  upsertAgentToolPart,
+  withAssistantTextPart,
+} from "@/services/agent/agent-tool-parts";
 import type { Actor } from "@/services/actors";
 import {
   appendAgentConversationMessageForActor,
@@ -17,8 +25,37 @@ import {
   updateAgentConversationJobForActor,
   updateAgentConversationTitleForActor,
 } from "@/services/agent/agent-conversation.service";
+import { isAgentPushDummyEnabled } from "@/lib/agent/push-dummy-mode";
+import { runDummySellerAgentSend } from "@/services/agent/dummy-seller-agent.service";
 import { runSellerAgentForActor } from "@/services/agent/run-seller-agent.service";
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
+import { SELLER_AGENT_REPLIES } from "@/services/agent/seller-agent-replies";
+
+function jobStartedThisTurn(parts: AgentMessagePart[], startedJobId: string | null) {
+  if (startedJobId) {
+    return true;
+  }
+
+  return toolPartsFromMessageParts(parts).some(
+    (part) => part.name === "start_on_model_generation" && part.status === "ok",
+  );
+}
+
+function sendReplyForTurn(input: {
+  reply: string;
+  draftId: string | null;
+  jobStarted: boolean;
+}) {
+  if (input.draftId) {
+    return SELLER_AGENT_REPLIES.draftReady;
+  }
+
+  if (input.jobStarted) {
+    return SELLER_AGENT_REPLIES.onModelProcessing;
+  }
+
+  return input.reply;
+}
 
 export async function sendAgentChatForActor(
   actor: Actor,
@@ -59,36 +96,68 @@ export async function sendAgentChatForActor(
     title,
   });
 
-  const result = await runSellerAgentForActor(
-    actor,
-    {
-      message: input.message,
-      history,
+  let parts: AgentMessagePart[] = [];
+  let activeJobId = conversation.active_job_id;
+  let startedJobId: string | null = null;
+  const hooks = {
+    onActivity: async (text: string) => {
+      await updateAgentConversationActivityForActor(
+        actor,
+        conversation.id,
+        text,
+      );
+      emit?.({ type: "status", text });
     },
-    {
-      onActivity: async (text) => {
-        await updateAgentConversationActivityForActor(
-          actor,
-          conversation.id,
-          text,
-        );
-        emit?.({ type: "status", text });
-      },
-      onJob: async (jobId) => {
-        await updateAgentConversationJobForActor(actor, conversation.id, jobId);
-        emit?.({ type: "job", jobId });
-        emit?.({ type: "status", text: "Creating the on-model image" });
-      },
+    onJob: async (jobId: string) => {
+      startedJobId = jobId;
+      activeJobId = jobId;
+      await updateAgentConversationJobForActor(actor, conversation.id, jobId);
+      emit?.({ type: "job", jobId });
+      emit?.({ type: "status", text: "Creating the on-model image" });
     },
-    {
-      conversationId: conversation.id,
-      activeJobId: conversation.active_job_id,
+    onTool: async (part: AgentToolPart) => {
+      parts = upsertAgentToolPart(parts, part);
+      emit?.(part);
     },
+  };
+
+  const result = isAgentPushDummyEnabled()
+    ? await runDummySellerAgentSend(actor, hooks)
+    : await runSellerAgentForActor(
+        actor,
+        {
+          message: input.message,
+          history,
+        },
+        hooks,
+        {
+          conversationId: conversation.id,
+          activeJobId: conversation.active_job_id,
+        },
+      );
+
+  const hasCheckingStatus = toolPartsFromMessageParts(parts).some(
+    (part) => part.name === "get_generation_status",
   );
+  if (startedJobId && !hasCheckingStatus) {
+    const checking = checkingImageStatusPart("running", {
+      jobId: activeJobId,
+      status: "processing",
+    });
+    parts = upsertAgentToolPart(parts, checking);
+    emit?.(checking);
+  }
+
+  const reply = sendReplyForTurn({
+    reply: result.reply,
+    draftId: result.draftId,
+    jobStarted: jobStartedThisTurn(parts, startedJobId),
+  });
 
   await appendAgentConversationMessageForActor(actor, conversation.id, {
     role: "assistant",
-    content: result.reply,
+    content: reply,
+    parts: withAssistantTextPart(parts, reply),
   });
 
   if (result.draftId) {
@@ -103,7 +172,7 @@ export async function sendAgentChatForActor(
   return {
     conversationId: conversation.id,
     title,
-    reply: result.reply,
+    reply,
     draftId: result.draftId,
     draft: result.draft,
   };

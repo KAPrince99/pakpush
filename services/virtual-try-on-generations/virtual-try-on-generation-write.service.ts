@@ -13,7 +13,7 @@ import {
 import { getVirtualTryOnGenerationById } from "@/services/virtual-try-on-generations/virtual-try-on-generation-read.service";
 import { getProjectById, touchProjectUpdatedAt } from "@/services/projects";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import {
@@ -319,7 +319,7 @@ function collectStoredPaths(generation: VirtualTryOnGeneration) {
       return [];
     }
 
-    const path = getGenerationStoragePath(url);
+    const path = generationOwnedStoragePath(url);
     return path ? [path] : [];
   });
 }

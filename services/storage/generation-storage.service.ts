@@ -105,6 +105,31 @@ export function getGenerationStoragePath(publicUrl: string): string | null {
   return decodeURIComponent(publicUrl.slice(index + marker.length));
 }
 
+/** Catalog photos live at `{userId}/catalog/{itemId}.{ext}` and belong to Catalog. */
+export function isCatalogStoragePath(path: string) {
+  const segments = path.split("/").filter(Boolean);
+  return segments.length >= 3 && segments[1] === "catalog";
+}
+
+/**
+ * Storage path a generation may delete. Catalog photos stay, because a look
+ * can reuse that URL and Catalog still owns the file.
+ */
+export function generationOwnedStoragePath(
+  publicUrl: string | null | undefined,
+): string | null {
+  if (!publicUrl) {
+    return null;
+  }
+
+  const path = getGenerationStoragePath(publicUrl);
+  if (!path || isCatalogStoragePath(path)) {
+    return null;
+  }
+
+  return path;
+}
+
 export async function removeGenerationObjects(paths: string[]): Promise<void> {
   const targets = paths.filter((path) => path.length > 0);
 

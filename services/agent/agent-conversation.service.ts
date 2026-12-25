@@ -2,12 +2,18 @@ import "server-only";
 
 import { AppError, logServerError } from "@/lib/errors";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database";
 import type {
   AgentConversationDetail,
   AgentConversationMessage,
   AgentConversationSummary,
 } from "@/schemas/agent/agent-conversation.schema";
-import type { AgentChatHistoryMessage } from "@/schemas/agent/agent-chat.schema";
+import {
+  agentMessagePartSchema,
+  type AgentChatHistoryMessage,
+  type AgentMessagePart,
+} from "@/schemas/agent/agent-chat.schema";
+import { markCheckingImageStatus } from "@/services/agent/agent-tool-parts";
 import type { Actor } from "@/services/actors";
 import { readPrepareContentDraftForActor } from "@/services/buffer";
 import { getOnModelGenerationForActor } from "@/services/on-model-generations/on-model-generation-read.service";
@@ -34,13 +40,14 @@ type MessageRow = {
   user_id: string;
   role: "user" | "assistant";
   content: string;
+  parts: unknown;
   created_at: string;
 };
 
 const CONVERSATION_COLUMNS =
   "id, user_id, title, active_job_id, draft_id, activity_text, created_at, updated_at";
 const MESSAGE_COLUMNS =
-  "id, conversation_id, user_id, role, content, created_at";
+  "id, conversation_id, user_id, role, content, parts, created_at";
 
 export function titleFromAgentMessage(message: string) {
   const trimmed = message.trim().replace(/\s+/g, " ");
@@ -58,12 +65,18 @@ function toSummary(row: ConversationRow): AgentConversationSummary {
   };
 }
 
+function toMessageParts(value: unknown): AgentMessagePart[] {
+  const parsed = agentMessagePartSchema.array().safeParse(value ?? []);
+  return parsed.success ? parsed.data : [];
+}
+
 function toMessage(row: MessageRow): AgentConversationMessage {
   return {
     id: row.id,
     role: row.role,
     content: row.content,
     createdAt: row.created_at,
+    parts: toMessageParts(row.parts),
   };
 }
 
@@ -86,6 +99,55 @@ async function requireOwnedConversation(actor: Actor, conversationId: string) {
   }
 
   return data as ConversationRow;
+}
+
+export async function getAgentConversationJobContextForActor(
+  actor: Actor,
+  conversationId: string,
+): Promise<{
+  id: string;
+  activeJobId: string | null;
+  messages: AgentConversationMessage[];
+}> {
+  const conversation = await requireOwnedConversation(actor, conversationId);
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("agent_messages")
+    .select(MESSAGE_COLUMNS)
+    .eq("conversation_id", conversationId)
+    .eq("user_id", actor.userId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    logServerError(error, "agentConversation.jobContext");
+    throw new AppError("Unable to load that chat.", "INTERNAL", 500);
+  }
+
+  return {
+    id: conversation.id,
+    activeJobId: conversation.active_job_id,
+    messages: ((data ?? []) as MessageRow[]).map(toMessage),
+  };
+}
+
+export async function deleteAgentConversationForActor(
+  actor: Actor,
+  conversationId: string,
+): Promise<{ id: string }> {
+  await requireOwnedConversation(actor, conversationId);
+  const supabase = createAdminSupabaseClient();
+  const { error } = await supabase
+    .from("agent_conversations")
+    .delete()
+    .eq("id", conversationId)
+    .eq("user_id", actor.userId);
+
+  if (error) {
+    logServerError(error, "agentConversation.delete");
+    throw new AppError("Unable to delete that chat.", "INTERNAL", 500);
+  }
+
+  return { id: conversationId };
 }
 
 export async function listAgentConversationsForActor(
@@ -157,7 +219,7 @@ export async function listAgentConversationHistoryForActor(
 export async function appendAgentConversationMessageForActor(
   actor: Actor,
   conversationId: string,
-  message: AgentChatHistoryMessage,
+  message: AgentChatHistoryMessage & { parts?: AgentMessagePart[] },
 ): Promise<AgentConversationMessage> {
   await requireOwnedConversation(actor, conversationId);
   const supabase = createAdminSupabaseClient();
@@ -168,6 +230,7 @@ export async function appendAgentConversationMessageForActor(
       user_id: actor.userId,
       role: message.role,
       content: message.content,
+      parts: (message.parts ?? []) as unknown as Json,
     })
     .select(MESSAGE_COLUMNS)
     .single();
@@ -234,6 +297,48 @@ export async function updateAgentConversationJobForActor(
   if (error) {
     logServerError(error, "agentConversation.job");
     throw new AppError("Unable to save that chat.", "INTERNAL", 500);
+  }
+}
+
+export async function completeCheckingImageStatusForActor(
+  actor: Actor,
+  conversationId: string,
+  output?: unknown,
+): Promise<void> {
+  await requireOwnedConversation(actor, conversationId);
+  const supabase = createAdminSupabaseClient();
+  const { data, error } = await supabase
+    .from("agent_messages")
+    .select(MESSAGE_COLUMNS)
+    .eq("conversation_id", conversationId)
+    .eq("user_id", actor.userId)
+    .eq("role", "assistant")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    logServerError(error, "agentConversation.completeChecking");
+    throw new AppError("Unable to save that chat.", "INTERNAL", 500);
+  }
+
+  const rows = (data ?? []) as MessageRow[];
+  for (const row of rows) {
+    const parts = toMessageParts(row.parts);
+    const nextParts = markCheckingImageStatus(parts, "ok", output);
+    if (nextParts === parts) {
+      continue;
+    }
+
+    const { error: updateError } = await supabase
+      .from("agent_messages")
+      .update({ parts: nextParts as unknown as Json })
+      .eq("id", row.id)
+      .eq("user_id", actor.userId);
+
+    if (updateError) {
+      logServerError(updateError, "agentConversation.completeChecking");
+      throw new AppError("Unable to save that chat.", "INTERNAL", 500);
+    }
+    return;
   }
 }
 

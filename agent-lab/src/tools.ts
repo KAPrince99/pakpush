@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { findByName } from "./find-by-name.js";
 import {
   BACKGROUNDS,
   CATALOG_ITEMS,
@@ -16,22 +17,47 @@ const jobs = new Map<string, MockJob>();
 
 export const TOOL_DEFINITIONS = [
   {
-    name: "list_catalog_items",
+    name: "find_catalog_items",
     description:
-      "List the seller's uploaded catalog items. Each item has id, name, type (top, bottom, or product), and imageUrl. Call this before starting On-Model generation. Never invent item IDs.",
+      "Find one garment in the seller's catalog by the words the seller used. Call once per garment, and only when the seller named a garment. outcome is found (match has the real id), ambiguous, or not_found. Options have no id. Leave name out only when the seller asks what is in the catalog.",
     input_schema: {
       type: "object" as const,
-      properties: {},
+      properties: {
+        name: {
+          type: "string",
+          description: "The garment in the seller's own words, for example linen shirt.",
+        },
+      },
       additionalProperties: false,
     },
   },
   {
-    name: "list_models_and_backgrounds",
+    name: "find_model",
     description:
-      "List On-Model preset models and backgrounds. Models have id and name. Backgrounds have id, label, and kind (preset or scene). Use only these IDs. Default background is ivory if the seller does not choose one.",
+      "Find one On-Model preset model by name, for example Amani. Call only when the seller named a model. outcome is found (match has the real id and name), ambiguous, or not_found. Leave name out only when the seller asks which models exist.",
     input_schema: {
       type: "object" as const,
-      properties: {},
+      properties: {
+        name: {
+          type: "string",
+          description: "The model name the seller used, for example Amani.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "find_background",
+    description:
+      "Find one On-Model background by name. Call only when the seller named a background. If they did not, skip this tool and leave backgroundId out of start_on_model_generation. outcome is found, ambiguous, or not_found.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        name: {
+          type: "string",
+          description: "The background the seller named, for example ivory.",
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -48,7 +74,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "start_on_model_generation",
     description:
-      "Start an On-Model job that dresses a model in catalog garments. Requires modelId from list_models_and_backgrounds, at least one of topItemId or bottomItemId from list_catalog_items, and optional backgroundId. Returns a jobId. The job is not finished yet; poll get_generation_status. This mock uses a pre-generated image and does not call the real image model.",
+      "Start an On-Model job that dresses a model in catalog garments. Requires modelId from find_model and at least one of topItemId or bottomItemId from find_catalog_items. Pass backgroundId from find_background only when the seller named a background. Returns a jobId. The job is not finished yet; poll get_generation_status. This mock uses a pre-generated image and does not call the real image model.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -66,7 +92,8 @@ export const TOOL_DEFINITIONS = [
         },
         backgroundId: {
           type: "string",
-          description: "Background preset or scene id. Defaults to ivory.",
+          description:
+            "Background id from find_background. Leave out when the seller named no background.",
         },
       },
       required: ["modelId"],
@@ -170,11 +197,60 @@ export function executeTool(name: string, rawInput: unknown): ToolResult {
   const input = asRecord(rawInput);
 
   switch (name) {
-    case "list_catalog_items":
-      return { ok: true, data: { items: CATALOG_ITEMS } };
+    case "find_catalog_items":
+      return {
+        ok: true,
+        data: findByName({
+          entries: CATALOG_ITEMS,
+          name: readString(input, "name"),
+          toOption: (item) => ({ name: item.name, type: item.type }),
+          kindWords: [
+            "bottom",
+            "clothe",
+            "clothing",
+            "garment",
+            "item",
+            "outfit",
+            "top",
+          ],
+          narrow: (entries, queryTokens) => {
+            const wantsBottom = queryTokens.includes("bottom");
+            const wantsTop = queryTokens.includes("top");
+            if (wantsBottom === wantsTop) {
+              return entries;
+            }
+            return entries.filter((item) =>
+              wantsBottom ? item.type === "bottom" : item.type !== "bottom",
+            );
+          },
+        }),
+      };
 
-    case "list_models_and_backgrounds":
-      return { ok: true, data: { models: MODELS, backgrounds: BACKGROUNDS } };
+    case "find_model":
+      return {
+        ok: true,
+        data: findByName({
+          entries: MODELS,
+          name: readString(input, "name"),
+          toOption: (model) => ({ name: model.name }),
+          kindWords: ["model"],
+        }),
+      };
+
+    case "find_background":
+      return {
+        ok: true,
+        data: findByName({
+          entries: BACKGROUNDS.map((background) => ({
+            id: background.id,
+            name: background.label,
+            kind: background.kind,
+          })),
+          name: readString(input, "name"),
+          toOption: (background) => ({ name: background.name }),
+          kindWords: ["backdrop", "background", "scene"],
+        }),
+      };
 
     case "list_channels":
       return { ok: true, data: { channels: CHANNELS } };
