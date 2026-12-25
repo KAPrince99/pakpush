@@ -61,6 +61,23 @@ export function isProtectedRoute(pathname: string) {
   return PROTECTED_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+const STUDIO_ROUTE_PREFIXES = [
+  APP_ROUTES.studio,
+  APP_ROUTES.models,
+  APP_ROUTES.reference,
+  APP_ROUTES.campaign,
+  APP_ROUTES.imageReference,
+  APP_ROUTES.onModel,
+  APP_ROUTES.flatLay,
+  "/outfit",
+] as const;
+
+export function isStudioRoute(pathname: string) {
+  return STUDIO_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 export function applyAiCvPath(id: string) {
   return `${APP_ROUTES.applyAiCvs}/${id}` as const;
 }

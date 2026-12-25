@@ -2,7 +2,7 @@
 
 Living record of how the On-Model seller agent, **Push**, actually works today.
 
-Last updated: 25 Dec 2026, after chat delete keeps generated work.
+Last updated: 25 Dec 2026, after Push became a signed-in app workspace.
 
 Update this file as the agent is fixed. Keep it in plain language: what the seller sends, what the server does, what Claude receives, what Claude sends back, and what the chat shows. The examples stay close to the live chats we have already walked through.
 
@@ -439,7 +439,11 @@ After the chat is gone, the **open push sheet to prepare content** link for that
 
 ## Where this lives in the app
 
+Push is part of the signed-in app, not a Home-only panel. The shared `(app)` layout keeps the same Push dock mounted while the seller moves between Home, Catalog, Library, and the other sidebar pages. Opening Push stays on the current page. While Push is open, the header and sidebar glow, the blue side of the header pakpush logo, the active page, the selected chat, the Upgrade button, and the scrollbar use the same brown as the Push background. Links and checks in the chat stay blue. Studio tools such as On-model and Flat lay do not show Push. Landing, sign-in, and sign-up do not show Push.
+
 Use these files when the behavior changes and this record needs an update.
+
+- Signed-in Push dock: `app/(app)/layout.tsx`, `components/layout/app-shell.tsx`, and `features/apps/components/push-dock.tsx`
 
 - Chat send and save: `services/agent/send-agent-chat.service.ts`
 - Chat delete: `services/agent/agent-conversation.service.ts`

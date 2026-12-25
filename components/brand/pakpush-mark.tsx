@@ -24,6 +24,7 @@ export function PakpushMark({ className, title }: PakpushMarkProps) {
       />
       <path
         d="M50 10 L10 50"
+        className="pakpush-mark-accent"
         stroke="var(--link)"
         strokeWidth="11"
         strokeLinecap="round"

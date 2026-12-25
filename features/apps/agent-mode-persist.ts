@@ -35,6 +35,10 @@ export function hydratePersistedAgentModeFromUrl() {
   writePersistedAgentMode(true);
 }
 
+export function isAgentModeUrlHydrationSuppressed() {
+  return suppressUrlHydration;
+}
+
 export function writePersistedAgentMode(on: boolean) {
   if (typeof document === "undefined") {
     return;

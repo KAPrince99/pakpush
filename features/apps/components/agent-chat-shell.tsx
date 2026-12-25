@@ -187,7 +187,7 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
   }, [draft]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col border border-border bg-[color-mix(in_srgb,var(--warning)_42%,var(--background))]">
+    <div className="flex h-full min-h-0 w-full flex-col border border-border bg-[var(--push-panel)]">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <h1 className="text-base font-semibold tracking-tight text-foreground">
           Push

@@ -199,7 +199,7 @@ Changing dummy generation URLs is required before the first dummy caption/draft 
 
 ## What is already in place for later UI
 
-- Agent mode chat shell on Home
+- Push chat dock on signed-in sidebar pages, not studio tools
 - `/drafts` list, open, and delete
 - `BufferPostSheet` can open with `initialDraft` and `hydrateFromDraft`
 

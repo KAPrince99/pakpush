@@ -19,12 +19,18 @@ export const useAgentChatStore = create<AgentChatStore>((set) => ({
   conversationId: null,
   hydrated: false,
   hydrate: (conversationId) =>
-    set({
-      conversationId:
-        typeof document === "undefined"
-          ? conversationId
-          : readPersistedAgentChatId(),
-      hydrated: true,
+    set((state) => {
+      if (state.hydrated) {
+        return state;
+      }
+
+      return {
+        conversationId:
+          typeof document === "undefined"
+            ? conversationId
+            : readPersistedAgentChatId(),
+        hydrated: true,
+      };
     }),
   startNewChat: () => {
     writePersistedAgentChatId(null);

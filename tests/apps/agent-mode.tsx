@@ -10,6 +10,7 @@ import { AgentChatStoreHydrator } from "@/features/apps/components/agent-chat-st
 import { AgentModeProvider } from "@/features/apps/components/agent-mode-provider";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { AppsPage } from "@/features/apps/components/apps-page";
+import { PushDock } from "@/features/apps/components/push-dock";
 
 const generationState = vi.hoisted(() => ({
   data: null as {
@@ -405,19 +406,37 @@ function mockAgentFetch(options?: {
   );
 }
 
-function renderApps(ui: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
+function appsTree(ui: ReactNode, client: QueryClient) {
+  return (
     <QueryClientProvider client={client}>
       <AgentModeProvider initial={false}>
         <AgentChatStoreHydrator initialConversationId={null}>
-          {ui}
+          <div className="relative">
+            {ui}
+            <PushDock />
+          </div>
         </AgentChatStoreHydrator>
       </AgentModeProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+}
+
+function renderApps(ui: ReactNode) {
+  if (navigation.searchParams.get("mode") === "agent") {
+    writePersistedAgentMode(true);
+  }
+
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const view = render(appsTree(ui, client));
+
+  return {
+    ...view,
+    rerenderApps(nextUi: ReactNode) {
+      view.rerender(appsTree(nextUi, client));
+    },
+  };
 }
 
 const navigation = vi.hoisted(() => ({
@@ -2437,5 +2456,317 @@ describe("Home agent mode", () => {
     expect(
       screen.queryByText("A red Nike jacket with sea blue jeans."),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Persistent Push dock", () => {
+  beforeEach(() => {
+    navigation.pathname = "/apps";
+    navigation.searchParams = new URLSearchParams();
+    navigation.replace.mockReset();
+    writePersistedAgentMode(false);
+    writePersistedAgentChatId(null);
+    generationState.data = null;
+    useAgentChatStore.setState({ conversationId: null, hydrated: false });
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true })),
+    );
+    mockAgentFetch();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  function openSavedLookChat() {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: defaultDetail("On-model image created", {
+        jobId,
+        jobStatus: "completed",
+      }),
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    writePersistedAgentMode(true);
+    useAgentChatStore.setState({
+      conversationId: SAVED_CHAT_ID,
+      hydrated: true,
+    });
+  }
+
+  it("shows the Push launcher on Catalog and hides it on studio pages", () => {
+    navigation.pathname = "/catalog";
+    const catalog = renderApps(<p>Catalog</p>);
+    expect(screen.getByRole("button", { name: "Open Push" })).toBeInTheDocument();
+    catalog.unmount();
+
+    for (const pathname of [
+      "/on-model",
+      "/flat-lay",
+      "/studio",
+      "/models",
+      "/image-reference",
+    ]) {
+      navigation.pathname = pathname;
+      const studio = renderApps(<p>{pathname}</p>);
+      expect(
+        screen.queryByRole("button", { name: "Open Push" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Push" }),
+      ).not.toBeInTheDocument();
+      studio.unmount();
+    }
+  });
+
+  it("opens Push on Catalog without changing the Catalog URL", () => {
+    navigation.pathname = "/catalog";
+    navigation.searchParams = new URLSearchParams("type=top");
+    renderApps(<p>Catalog</p>);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Push" }));
+
+    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(document.cookie).toContain("pakpush-agent-mode=1");
+    expect(navigation.searchParams.get("type")).toBe("top");
+  });
+
+  it("closes Push on Catalog and keeps Catalog visible", async () => {
+    navigation.pathname = "/catalog";
+    writePersistedAgentMode(true);
+    renderApps(<p>Catalog stays here</p>);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Close Push" }));
+
+    expect(screen.getByText("Catalog stays here")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Push" })).toBeInTheDocument();
+    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(document.cookie).not.toContain("pakpush-agent-mode=1");
+  });
+
+  it("does not let a leftover Home mode query reopen Push after close", async () => {
+    navigation.pathname = "/catalog";
+    writePersistedAgentMode(true);
+    const view = renderApps(<p>Catalog</p>);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Close Push" }));
+
+    navigation.pathname = "/apps";
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    view.rerenderApps(<AppsPage />);
+
+    expect(screen.getByRole("button", { name: "Open Push" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Push" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the same chat from Home to Catalog to On-model to Library", async () => {
+    openSavedLookChat();
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    const view = renderApps(<AppsPage />);
+
+    expect(await screen.findByRole("heading", { name: "Push" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Dress Amani in the linen shirt"),
+    ).toBeInTheDocument();
+    expect(useAgentChatStore.getState().conversationId).toBe(SAVED_CHAT_ID);
+
+    const continueCalls = () =>
+      vi.mocked(fetch).mock.calls.filter(
+        ([url, init]) =>
+          url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue` &&
+          (init as RequestInit | undefined)?.method === "POST",
+      );
+
+    for (const pathname of ["/catalog", "/on-model", "/library", "/apps"]) {
+      navigation.pathname = pathname;
+      view.rerenderApps(<p>{pathname}</p>);
+
+      if (pathname === "/on-model") {
+        expect(
+          screen.queryByRole("heading", { name: "Push" }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Open Push" }),
+        ).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByRole("heading", { name: "Push" })).toBeInTheDocument();
+        expect(
+          screen.getByText("Dress Amani in the linen shirt"),
+        ).toBeInTheDocument();
+      }
+      expect(useAgentChatStore.getState().conversationId).toBe(SAVED_CHAT_ID);
+    }
+
+    expect(continueCalls()).toHaveLength(0);
+    expect(screen.queryByText("Caption written")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps polling a creating look across pages without continuing", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "processing", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: defaultDetail("Creating the on-model image", {
+        jobId,
+        jobStatus: "processing",
+      }),
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    writePersistedAgentMode(true);
+    useAgentChatStore.setState({
+      conversationId: SAVED_CHAT_ID,
+      hydrated: true,
+    });
+    const view = renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("On-model image generation started"),
+    ).toBeInTheDocument();
+
+    navigation.pathname = "/library";
+    view.rerenderApps(<p>Library</p>);
+
+    expect(
+      screen.getByText("On-model image generation started"),
+    ).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith(
+      `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("does not continue again after a caption when the path changes", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Create a caption",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Caption written", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            role: "user",
+            content: "Create a caption",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: { jobId, caption: "Linen shirt for warm days." },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    writePersistedAgentMode(true);
+    useAgentChatStore.setState({
+      conversationId: SAVED_CHAT_ID,
+      hydrated: true,
+    });
+    const view = renderApps(<AppsPage />);
+
+    expect((await screen.findAllByText("Caption written")).length).toBeGreaterThan(
+      0,
+    );
+
+    navigation.pathname = "/drafts";
+    view.rerenderApps(<p>Drafts</p>);
+
+    expect(screen.getAllByText("Caption written").length).toBeGreaterThan(0);
+    expect(fetch).not.toHaveBeenCalledWith(
+      `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("hydrates the saved chat after a refresh-style remount", async () => {
+    openSavedLookChat();
+    useAgentChatStore.setState({ conversationId: null, hydrated: false });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    writePersistedAgentMode(true);
+    renderApps(<p>Catalog</p>);
+
+    expect(await screen.findByRole("heading", { name: "Push" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Dress Amani in the linen shirt"),
+    ).toBeInTheDocument();
+    expect(useAgentChatStore.getState().conversationId).toBe(SAVED_CHAT_ID);
+  });
+
+  it("does not overwrite an already hydrated conversation", () => {
+    writePersistedAgentChatId("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+    useAgentChatStore.setState({
+      conversationId: SAVED_CHAT_ID,
+      hydrated: true,
+    });
+
+    renderApps(<p>Catalog</p>);
+
+    expect(useAgentChatStore.getState().conversationId).toBe(SAVED_CHAT_ID);
+  });
+
+  it("does not render Push on landing, sign-in, or sign-up paths", () => {
+    for (const pathname of ["/", "/sign-in", "/sign-up"]) {
+      navigation.pathname = pathname;
+      const view = renderApps(<p>{pathname}</p>);
+      expect(
+        screen.queryByRole("button", { name: "Open Push" }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it("does not show Push on a studio page even when a look chat is open", async () => {
+    openSavedLookChat();
+    navigation.pathname = "/on-model";
+    renderApps(<p>On-model studio</p>);
+
+    expect(screen.getByText("On-model studio")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open Push" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Push" }),
+    ).not.toBeInTheDocument();
+    expect(useAgentChatStore.getState().conversationId).toBe(SAVED_CHAT_ID);
   });
 });
