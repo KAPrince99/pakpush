@@ -2,7 +2,7 @@
 
 Living record of how the On-Model seller agent, **Push**, actually works today.
 
-Last updated: 25 Dec 2026, after the caption-from-the-finished-look explanation.
+Last updated: 25 Dec 2026, after the caption-to-post-sheet path.
 
 Update this file as the agent is fixed. Keep it in plain language: what the seller sends, what the server does, what Claude receives, what Claude sends back, and what the chat shows. The examples stay close to the live chats we have already walked through.
 
@@ -32,9 +32,9 @@ This is the chat that the current work is built around.
 
 1. You send: `Dress Diego in the sea blue jeans and red nike jacket`
 2. The picture finishes. The chat shows Diego, Sea blue Jeans, Red Nike jacket, **On-model image generated**, and **You can look at it here**.
-3. You send: `create a caption so i can post it`
+3. You send: `Create a caption`
 
-The look turn is already working. The finished look is now attached on the next message. The current work is writing the caption from that finished look. The posting path, the short reply, and later chat memory stay later.
+The look turn is already working. The finished look is attached on the next message. Caption writing uses that finished look. A caption request prepares the post sheet. Later chat memory stays later.
 
 ---
 
@@ -204,7 +204,7 @@ If a finished look is already attached and you then ask for a different model or
 
 ## 7. What Claude receives on the caption turn
 
-You send: `create a caption so i can post it`
+You send: `Create a caption`
 
 The server loads earlier words first, then saves this new sentence, then loads the finished look, then starts Claude.
 
@@ -215,7 +215,7 @@ Claude receives:
 3. The saved chat words. For the Diego chat, those words still include:
    - You: `Dress Diego in the sea blue jeans and red nike jacket`
    - Push: `The on-model image is being created.`
-   - You: `create a caption so i can post it`
+   - You: `Create a caption`
 4. The finished-look section, because this chat now owns a completed look:
 
 ```text
@@ -255,23 +255,20 @@ The standing instructions also tell Claude to call `generate_caption` only after
 
 ## 8. Write the caption from the finished look
 
-This is the current work. Step 1 told Claude that Diego’s look is finished. Caption writing still has to use that same finished look.
+A caption request uses the finished look already attached to this chat. Asking for a caption already means the seller is ready to post.
 
 The caption is for a buyer. Someone scrolling Instagram needs to hear about the clothes they can buy. They do not need the model’s name, and they do not need the project name PakPush uses so you can find the job in Library.
 
-### What the live caption path still does today
+### What the live caption path does today
 
-Until this step is built, the caption tool receives only the job ID. It loads the finished picture, then asks the caption model to write one caption.
+The caption tool receives the job ID. It loads the finished look, then asks the caption model to write one caption.
 
-The caption model still receives:
+The caption model receives:
 
 - The finished image
-- Slot names such as `top, bottom`, from which garment photos were stored
-- The On-Model project title, which is still `Project Name`
+- Catalog garment names such as **Red Nike jacket** and **Sea blue Jeans**
 
-The caption model does not yet receive **Red Nike jacket** or **Sea blue Jeans**. Attaching the finished look tells Claude those names. It does not yet pass those names into the caption writer.
-
-That is why a caption can still describe different clothes, or end with `#ProjectName`.
+The caption model does not receive Diego or an internal project name.
 
 ### How this step is meant to work, end to end
 
@@ -290,7 +287,7 @@ Claude still sees that full record, including Diego. The caption writer is a dif
 
 **2. You ask for a caption**
 
-You send: `create a caption so i can post it`
+You send: `Create a caption`
 
 Claude uses the finished job ID. The server does not treat that ID as proof of ownership. It checks that the job belongs to you. A job from another seller is rejected.
 
@@ -353,19 +350,19 @@ The project name stays out of caption context for Library captions too. A projec
 
 ### What you get back
 
-Claude receives the caption text from the tool. A caption-only turn still keeps Claude’s written reply. Push does not yet replace that reply with a short **Caption written** line. The chat does show the **Caption written** update row when the caption tool succeeds.
+The successful `generate_caption` result is the source of truth: job ID, caption, and image URL. The server saves **Caption written**, even if Claude writes a longer reply. The chat shows **Caption written** and **open push sheet to prepare content**. The sheet stays closed until the seller clicks that link.
 
-If Claude writes a long reply, that reply is saved as the assistant message. A later message in the same chat still reads that saved reply, plus the same finished-look section.
-
-This step changes caption writing only. It does not open the Push sheet. It does not rewrite old chat text.
+The sheet then opens with that photo and caption. Opening it does not create a draft. Closing still uses save draft, discard, or keep editing.
 
 ---
 
-## 9. What happens if you ask for a post or a draft
+## 9. What happens if you ask for a caption, a post, or a draft
 
-If you ask for a post or a draft, Claude may list connected channels and prepare a draft. The draft waits for your approval. Push still never posts.
+A caption, post, or draft ask uses the finished look, writes one caption, and stops. Claude is told not to list channels or prepare a draft on that turn. If a caption succeeds, the server also refuses to treat that turn as the old draft workflow.
 
-If a send finishes with a saved draft, Push opens the Buffer sheet with that draft. The confirmed later flow is different: show **Caption written**, show **open push sheet to prepare content**, and open the sheet only when that link is clicked. That later flow is not built yet.
+Push still never posts. The seller clicks the sheet link, reviews the photo and caption, chooses channels, and decides whether to post.
+
+`prepare_post_draft` stays in the toolbox. This caption path does not use it.
 
 ---
 
@@ -401,23 +398,20 @@ The next live message in the same chat now receives the finished-look record, wh
 
 The finished-look tests and the prompt tests pass for this path.
 
-The current work is step 2: write the caption from that finished look. Until that lands, the live caption writer still sees the picture, `top, bottom`, and `Project Name`.
+Caption writing now uses that finished look. A caption request prepares the post sheet and waits for the seller to click the link.
 
 These parts stay later:
 
-- the posting path
-- the short caption reply
-- the Push sheet flow
 - rewriting old chat text
 - database columns
 
 The connected posting path is:
 
 1. The finished look stays attached to the chat. This is built.
-2. Caption writing uses that finished look. This is the current work.
-3. `create a caption so i can post it` follows the posting path.
-4. The chat reply after the caption stays simple: **Caption written**.
-5. The Push sheet receives the photo and the caption, and opens only when you click the link.
+2. Caption writing uses that finished look. This is built.
+3. `Create a caption` follows the posting path. This is built.
+4. The chat reply after the caption stays simple: **Caption written**. This is built.
+5. The Push sheet receives the photo and the caption, and opens only when you click the link. This is built.
 6. Later messages in the same chat remember the finished look and the caption.
 
 ---
@@ -432,6 +426,7 @@ Use these files when the behavior changes and this record needs an update.
 - Finished-look lookup: `services/agent/finished-look.service.ts`
 - Tools: `services/agent/seller-agent-tools.ts` and `services/agent/on-model-agent.service.ts`
 - Caption writing: `services/agent/on-model-agent.service.ts`, `services/captions/`, and `services/captions/resolve-caption-context.ts`
+- Caption sheet lookup: `services/agent/agent-caption-sheet.service.ts`
 - Chat waiting and look-only stop: `hooks/apps/use-agent-chat.ts`
 - Update rows and hidden wait sentence: `lib/agent/tool-cards.ts` and `features/apps/lib/agent-task-cards.ts`
 - Leftover continue route: `services/agent/continue-agent-chat.service.ts`

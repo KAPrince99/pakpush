@@ -179,6 +179,15 @@ export async function postAgentChatStream(
   }
 }
 
+export async function fetchAgentCaptionSheet(
+  conversationId: string,
+  toolId: string,
+) {
+  return fetchAgentChatData(
+    `/api/v1/agent/conversations/${conversationId}/caption-sheet?toolId=${encodeURIComponent(toolId)}`,
+  );
+}
+
 export async function postAgentContinueStream(
   conversationId: string,
   onEvent: (event: AgentChatStreamEvent) => void,

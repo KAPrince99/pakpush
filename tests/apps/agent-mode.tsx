@@ -27,16 +27,18 @@ vi.mock("@/hooks/on-model-generations/use-on-model-generation", () => ({
 vi.mock("@/features/buffer/components/buffer-post-sheet", () => ({
   BufferPostSheet: ({
     initialDraft,
+    initialCaption,
     imageUrls,
     onClose,
   }: {
     initialDraft?: { channels: Record<string, { caption: string }> } | null;
+    initialCaption?: string;
     imageUrls?: string[];
     onClose: () => void;
   }) => {
     const caption = initialDraft
       ? Object.values(initialDraft.channels)[0]?.caption
-      : "";
+      : (initialCaption ?? "");
 
     return (
       <div role="dialog" aria-label="Post to Buffer">
@@ -169,6 +171,8 @@ function mockAgentFetch(options?: {
   conversations?: { id: string; title: string; updatedAt: string }[];
   detail?: unknown;
   post?: unknown;
+  postDetail?: unknown;
+  postTools?: unknown[];
   statuses?: string[];
   continueDetail?: unknown;
   continuePost?: unknown;
@@ -263,6 +267,42 @@ function mockAgentFetch(options?: {
           { type: "done", data: continuePost },
         ]);
       }
+      const captionSheetMatch = url.match(
+        /^\/api\/v1\/agent\/conversations\/([^/]+)\/caption-sheet\?toolId=([^&]+)$/,
+      );
+      if (captionSheetMatch) {
+        const toolId = decodeURIComponent(captionSheetMatch[2] ?? "");
+        const messages =
+          detail &&
+          typeof detail === "object" &&
+          "messages" in detail &&
+          Array.isArray(detail.messages)
+            ? detail.messages
+            : [];
+        const tool = messages
+          .flatMap((message) =>
+            message &&
+            typeof message === "object" &&
+            "parts" in message &&
+            Array.isArray(message.parts)
+              ? message.parts
+              : [],
+          )
+          .find((part) => {
+            if (!part || typeof part !== "object") {
+              return false;
+            }
+            return (
+              "type" in part &&
+              part.type === "tool" &&
+              "id" in part &&
+              part.id === toolId &&
+              "name" in part &&
+              part.name === "generate_caption"
+            );
+          }) as { output?: unknown } | undefined;
+        return jsonResponse(tool?.output ?? null);
+      }
       if (url.startsWith("/api/v1/agent/conversations/")) {
         return jsonResponse(detail);
       }
@@ -272,7 +312,7 @@ function mockAgentFetch(options?: {
           title: string;
           reply: string;
         };
-        detail = {
+        detail = options?.postDetail ?? {
           ...(typeof detail === "object" && detail ? detail : defaultDetail()),
           id: data.conversationId,
           title: data.title,
@@ -307,12 +347,7 @@ function mockAgentFetch(options?: {
             },
           ],
         };
-        return ndjsonResponse([
-          {
-            type: "meta",
-            conversationId: data.conversationId,
-            title: data.title,
-          },
+        const postTools = options?.postTools ?? [
           {
             type: "tool",
             id: "dummy-find-catalog",
@@ -333,6 +368,14 @@ function mockAgentFetch(options?: {
               options: [],
             },
           },
+        ];
+        return ndjsonResponse([
+          {
+            type: "meta",
+            conversationId: data.conversationId,
+            title: data.title,
+          },
+          ...postTools,
           ...(options?.statuses ?? ["Looking for linen shirt"]).map(
             (text) => ({ type: "status", text }),
           ),
@@ -1445,9 +1488,21 @@ describe("Home agent mode", () => {
       expect.objectContaining({ method: "POST" }),
     );
     expect(
+      screen.getByText("You can look at it", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "here" })).toHaveAttribute(
+      "href",
+      `/library/on-model/${jobId}`,
+    );
+    expect(
       screen.queryByText("Draft is ready for your approval."),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Caption written")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "open push sheet to prepare content",
+      }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Post to Buffer" }),
     ).not.toBeInTheDocument();
@@ -1913,5 +1968,289 @@ describe("Home agent mode", () => {
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute("href", `/library/on-model/${firstJobId}`);
     expect(links[1]).toHaveAttribute("href", `/library/on-model/${secondJobId}`);
+  });
+
+  it("writes a caption without opening the sheet until the seller clicks the link", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const caption = "A red Nike jacket with sea blue jeans.";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Diego in the sea blue jeans",
+          updatedAt: "2026-12-25T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Diego in the sea blue jeans and red nike jacket",
+            createdAt: "2026-12-25T12:00:00.000Z",
+            parts: [],
+          },
+        ],
+      },
+      post: {
+        conversationId: SAVED_CHAT_ID,
+        title: "Dress Diego in the sea blue jeans",
+        reply: "Caption written",
+        draftId: null,
+        draft: null,
+      },
+      postDetail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Create a caption",
+            createdAt: "2026-12-25T12:00:02.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption,
+                  imageUrl: LIVE_LOOK,
+                },
+              },
+            ],
+          },
+        ],
+      },
+      postTools: [
+        {
+          type: "tool",
+          id: "generate-caption-1",
+          name: "generate_caption",
+          status: "ok",
+          output: {
+            jobId,
+            caption,
+            imageUrl: LIVE_LOOK,
+          },
+        },
+      ],
+      statuses: ["Writing caption", "Caption written"],
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    fireEvent.change(await screen.findByLabelText("Message"), {
+      target: { value: "Create a caption" },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send" })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect((await screen.findAllByText("Caption written")).length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.queryByText("On-model image generation started"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "open push sheet to prepare content" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(caption)).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "open push sheet to prepare content" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Post to Buffer" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(LIVE_LOOK)).toBeInTheDocument();
+    expect(screen.getByText(caption)).toBeInTheDocument();
+  });
+
+  it("still shows Caption written when Claude returns a long reply", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content:
+              "Here is a long caption apology about burgundy jackets and patchwork denim.",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: LIVE_LOOK,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect((await screen.findAllByText("Caption written")).length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.queryByText("burgundy jackets", { exact: false }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens an older caption link with its own photo and caption", async () => {
+    const firstJobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const secondJobId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const firstLook = "https://cdn.example.com/diego-look.jpg";
+    const secondLook = "https://cdn.example.com/ren-look.jpg";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId: secondJobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId: firstJobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: firstLook,
+                },
+              },
+            ],
+          },
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:06.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-2",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId: secondJobId,
+                  caption: "Camo pants with a red Nike jacket.",
+                  imageUrl: secondLook,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    const links = await screen.findAllByRole("button", {
+      name: "open push sheet to prepare content",
+    });
+    expect(links).toHaveLength(2);
+    fireEvent.click(links[0]!);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Post to Buffer" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(firstLook)).toBeInTheDocument();
+    expect(
+      screen.getByText("A red Nike jacket with sea blue jeans."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(secondLook)).not.toBeInTheDocument();
+  });
+
+  it("does not open the post sheet when revisiting a caption chat", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    mockAgentFetch({
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: LIVE_LOOK,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByRole("button", {
+        name: "open push sheet to prepare content",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
   });
 });

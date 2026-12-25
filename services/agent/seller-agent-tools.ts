@@ -255,7 +255,7 @@ export function createSellerAgentTools(
     betaZodTool({
       name: "generate_caption",
       description:
-        "Write one shared selling caption for a completed On-Model job with a public HTTPS image. The same caption is used on every selected channel. Call only when the seller asks for a caption or a post, and only after get_generation_status returns completed. Do not invent prices, materials, or discounts.",
+        "Write one selling caption for a completed On-Model job with a public HTTPS image. A caption request is a posting request. Call only when the seller asks for a caption, a post, or a draft, using this chat's finished job. After this tool succeeds, stop. Do not list channels and do not prepare a draft. Do not invent prices, materials, or discounts.",
       inputSchema: z.object({
         jobId: z.string().uuid().describe("Completed On-Model job id."),
       }),
@@ -263,14 +263,18 @@ export function createSellerAgentTools(
         runAgentToolWithActivity(
           "generate_caption",
           input,
-          () => generateCaptionForAgent(actor, input.jobId),
+          async () => {
+            const result = await generateCaptionForAgent(actor, input.jobId);
+            session.captionWrittenThisTurn = true;
+            return result;
+          },
           hooks,
         ),
     }),
     betaZodTool({
       name: "prepare_post_draft",
       description:
-        "Prepare a post draft for seller approval. Call only when the seller asks for a post or a draft. Stores the generated image, one shared caption on every selected channel, and timing. Returns status waiting_for_approval. This tool never posts to Buffer or any social network. The seller must approve in the push sheet.",
+        "Prepare a post draft for seller approval. Do not call this on a caption, post, or draft request. Those requests use generate_caption and stop. This tool never posts to Buffer or any social network.",
       inputSchema: z.object({
         jobId: z.string().uuid().describe("Completed On-Model job id."),
         channelIds: z
@@ -291,7 +295,14 @@ export function createSellerAgentTools(
         runAgentToolWithActivity(
           "prepare_post_draft",
           input,
-          () => preparePostDraftForAgent(actor, session, input),
+          () => {
+            if (session.captionWrittenThisTurn) {
+              throw new AppError(
+                "The caption is ready. The seller opens the push sheet from the chat.",
+              );
+            }
+            return preparePostDraftForAgent(actor, session, input);
+          },
           hooks,
         ),
     }),

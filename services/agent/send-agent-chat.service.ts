@@ -41,11 +41,22 @@ function jobStartedThisTurn(parts: AgentMessagePart[], startedJobId: string | nu
   );
 }
 
+function captionSucceededThisTurn(parts: AgentMessagePart[]) {
+  return toolPartsFromMessageParts(parts).some(
+    (part) => part.name === "generate_caption" && part.status === "ok",
+  );
+}
+
 function sendReplyForTurn(input: {
   reply: string;
   draftId: string | null;
   jobStarted: boolean;
+  captionSucceeded: boolean;
 }) {
+  if (input.captionSucceeded) {
+    return SELLER_AGENT_REPLIES.captionWritten;
+  }
+
   if (input.draftId) {
     return SELLER_AGENT_REPLIES.draftReady;
   }
@@ -148,11 +159,15 @@ export async function sendAgentChatForActor(
     emit?.(checking);
   }
 
+  const captionSucceeded = captionSucceededThisTurn(parts);
   const reply = sendReplyForTurn({
     reply: result.reply,
     draftId: result.draftId,
     jobStarted: jobStartedThisTurn(parts, startedJobId),
+    captionSucceeded,
   });
+  const draftId = captionSucceeded ? null : result.draftId;
+  const draft = captionSucceeded ? null : result.draft;
 
   await appendAgentConversationMessageForActor(actor, conversation.id, {
     role: "assistant",
@@ -160,11 +175,11 @@ export async function sendAgentChatForActor(
     parts: withAssistantTextPart(parts, reply),
   });
 
-  if (result.draftId) {
+  if (draftId) {
     await updateAgentConversationDraftForActor(
       actor,
       conversation.id,
-      result.draftId,
+      draftId,
     );
     emit?.({ type: "status", text: AGENT_ACTIVITY.completed });
   }
@@ -173,7 +188,7 @@ export async function sendAgentChatForActor(
     conversationId: conversation.id,
     title,
     reply,
-    draftId: result.draftId,
-    draft: result.draft,
+    draftId,
+    draft,
   };
 }

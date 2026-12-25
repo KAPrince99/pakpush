@@ -46,6 +46,7 @@ export async function runSellerAgentForActor(
     draft: null,
     conversationId: context?.conversationId ?? input.conversationId ?? null,
     activeJobId: context?.activeJobId ?? null,
+    captionWrittenThisTurn: false,
   };
   let jobStatus: "pending" | "processing" | "completed" | "failed" | null =
     null;

@@ -17,7 +17,13 @@ import {
 import type { AgentToolPart } from "@/schemas/agent/agent-chat.schema";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { useAgentChat } from "@/hooks/apps/use-agent-chat";
+import { fetchAgentCaptionSheet } from "@/hooks/apps/agent-chat-request";
 import { imageUrlsFromPrepareContentDraft } from "@/features/drafts/lib/draft-image-urls";
+import {
+  agentCaptionSheetFromToolOutput,
+  type AgentCaptionSheet,
+} from "@/lib/agent/caption-sheet";
+import { AppError } from "@/lib/errors";
 import { bufferKeys } from "@/lib/query/keys";
 import type { PrepareContentDraft } from "@/schemas/buffer/prepare-content-draft.schema";
 
@@ -57,6 +63,8 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [openDraft, setOpenDraft] = useState<PrepareContentDraft | null>(null);
   const [closedDraftId, setClosedDraftId] = useState<string | null>(null);
+  const [agentSheet, setAgentSheet] = useState<AgentCaptionSheet | null>(null);
+  const [sheetError, setSheetError] = useState<string | null>(null);
   const [dismissedFailureJobId, setDismissedFailureJobId] = useState<
     string | null
   >(null);
@@ -101,6 +109,8 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
     if (previous && previous !== conversationId) {
       setOpenDraft(null);
       setClosedDraftId(null);
+      setAgentSheet(null);
+      setSheetError(null);
     }
   }, [conversationId]);
 
@@ -112,6 +122,7 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
       }
 
       setDraft("");
+      setSheetError(null);
       const nextDraft = await sendMessage(trimmed);
       if (nextDraft) {
         setOpenDraft(nextDraft);
@@ -122,6 +133,32 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
       }
     },
     [loading, pending, queryClient, sendMessage],
+  );
+
+  const openPostSheet = useCallback(
+    async (toolId: string) => {
+      if (!conversationId) {
+        return;
+      }
+
+      setSheetError(null);
+      try {
+        const data = await fetchAgentCaptionSheet(conversationId, toolId);
+        const sheet = agentCaptionSheetFromToolOutput(data);
+        if (!sheet) {
+          throw new AppError("That caption is not ready for the post sheet.");
+        }
+        setOpenDraft(null);
+        setAgentSheet(sheet);
+      } catch (error) {
+        setSheetError(
+          error instanceof AppError
+            ? error.message
+            : "The post sheet could not be opened.",
+        );
+      }
+    },
+    [conversationId],
   );
 
   useEffect(() => {
@@ -213,6 +250,9 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
               ) : (
                 <li key={message.id} className="w-full">
                   <AgentTaskCardList
+                    onOpenPostSheet={(toolId) => {
+                      void openPostSheet(toolId);
+                    }}
                     cards={message.parts
                       .filter(
                         (part): part is AgentToolPart => part.type === "tool",
@@ -309,9 +349,19 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {sheetError ? <p className="text-sm text-red-600">{sheetError}</p> : null}
       </form>
 
-      {sheetDraft ? (
+      {agentSheet ? (
+        <BufferPostSheet
+          key={`${agentSheet.jobId}:${agentSheet.caption}`}
+          imageUrls={[agentSheet.imageUrl]}
+          initialCaption={agentSheet.caption}
+          onClose={() => {
+            setAgentSheet(null);
+          }}
+        />
+      ) : sheetDraft ? (
         <BufferPostSheet
           key={sheetDraft.id}
           imageUrls={imageUrlsFromPrepareContentDraft(sheetDraft)}

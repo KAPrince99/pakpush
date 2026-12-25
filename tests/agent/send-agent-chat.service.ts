@@ -416,4 +416,96 @@ describe("send agent chat service", () => {
 
     expect(result.reply).toBe("Draft is ready for your approval.");
   });
+
+  it("saves Caption written when generate_caption succeeds, even if Claude writes more", async () => {
+    const actor = createAgentActor("user-1");
+    runSellerAgentForActorMock.mockImplementation(
+      async (
+        _actor: unknown,
+        _input: unknown,
+        hooks?: {
+          onTool?: (part: {
+            type: "tool";
+            id: string;
+            name: "generate_caption" | "prepare_post_draft";
+            status: "ok";
+            output?: unknown;
+          }) => Promise<void>;
+        },
+      ) => {
+        await hooks?.onTool?.({
+          type: "tool",
+          id: "generate-caption",
+          name: "generate_caption",
+          status: "ok",
+          output: {
+            jobId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            caption: "A red Nike jacket with sea blue jeans.",
+            imageUrl: "https://cdn.example.com/live-look.jpg",
+          },
+        });
+        return {
+          reply:
+            "Here is a caption you can post. I also prepared a draft for Instagram.",
+          draftId: "11111111-1111-4111-8111-111111111111",
+          draft: null,
+        };
+      },
+    );
+
+    const result = await sendAgentChatForActor(actor, {
+      message: "Create a caption",
+    });
+
+    expect(result.reply).toBe("Caption written");
+    expect(result.draftId).toBeNull();
+    expect(result.draft).toBeNull();
+
+    const detail = await getAgentConversationForActor(
+      actor,
+      result.conversationId,
+    );
+    expect(detail.draftId).toBeNull();
+    expect(detail.messages[1]?.content).toBe("Caption written");
+  });
+
+  it("keeps the failure text when caption writing fails", async () => {
+    const actor = createAgentActor("user-1");
+    runSellerAgentForActorMock.mockImplementation(
+      async (
+        _actor: unknown,
+        _input: unknown,
+        hooks?: {
+          onTool?: (part: {
+            type: "tool";
+            id: string;
+            name: "generate_caption";
+            status: "error";
+            output?: unknown;
+          }) => Promise<void>;
+        },
+      ) => {
+        await hooks?.onTool?.({
+          type: "tool",
+          id: "generate-caption",
+          name: "generate_caption",
+          status: "error",
+          output: { error: "The finished look is not ready for a caption yet." },
+        });
+        return {
+          reply: "The finished look is not ready for a caption yet.",
+          draftId: null,
+          draft: null,
+        };
+      },
+    );
+
+    const result = await sendAgentChatForActor(actor, {
+      message: "Create a caption",
+    });
+
+    expect(result.reply).toBe(
+      "The finished look is not ready for a caption yet.",
+    );
+  });
 });

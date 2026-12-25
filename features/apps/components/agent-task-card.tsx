@@ -43,7 +43,13 @@ function AgentTaskCheck({ label }: { label: string }) {
   );
 }
 
-export function AgentTaskCard({ row }: { row: AgentUpdateRow }) {
+export function AgentTaskCard({
+  row,
+  onOpenPostSheet,
+}: {
+  row: AgentUpdateRow;
+  onOpenPostSheet?: (toolId: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const finished = row.status !== "running";
 
@@ -90,6 +96,17 @@ export function AgentTaskCard({ row }: { row: AgentUpdateRow }) {
           </Link>
         </p>
       ) : null}
+      {row.status === "ok" && row.captionToolId && onOpenPostSheet ? (
+        <p className="pb-1 text-base font-normal text-foreground">
+          <button
+            type="button"
+            className="text-link underline-offset-2 hover:text-link-hover hover:underline"
+            onClick={() => onOpenPostSheet(row.captionToolId!)}
+          >
+            open push sheet to prepare content
+          </button>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -97,9 +114,11 @@ export function AgentTaskCard({ row }: { row: AgentUpdateRow }) {
 export function AgentTaskCardList({
   cards,
   contextCards,
+  onOpenPostSheet,
 }: {
   cards: AgentToolPart[];
   contextCards?: AgentToolPart[];
+  onOpenPostSheet?: (toolId: string) => void;
 }) {
   const rows = agentUpdateRows(cards, contextCards ?? cards);
   if (rows.length === 0) {
@@ -109,7 +128,11 @@ export function AgentTaskCardList({
   return (
     <div className="mb-3 flex flex-col gap-1">
       {rows.map((row) => (
-        <AgentTaskCard key={row.id} row={row} />
+        <AgentTaskCard
+          key={row.id}
+          row={row}
+          onOpenPostSheet={onOpenPostSheet}
+        />
       ))}
     </div>
   );

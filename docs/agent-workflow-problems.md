@@ -2,7 +2,7 @@
 
 Living log of problems found while building the Pakpush seller agent, now called **Push**.
 
-Last updated: 25 Dec 2026, after the six-step posting path and the attach-finished-look plan.
+Last updated: 25 Dec 2026, after the caption-to-post-sheet path.
 
 Update this file as new problems appear. Keep each item factual: what happened, why it mattered, and whether it is still open. When work is planned next, record what is about to be solved and how.
 
@@ -25,61 +25,21 @@ Locked product rules that these problems sit against:
 
 ## Open
 
-### 1. Claude is not told that a finished look already exists
-
-**When:** 25 Dec 2026  
-**Request:** `Dress Diego in the sea blue jeans and red nike jacket`, then `create a caption so i can post it`
-
-The look turn worked. The chat showed Diego, Sea blue Jeans, Red Nike jacket, **On-model image generated**, and the Library link.
-
-On the caption turn, Claude received leftover chat text. The saved assistant line was still `The on-model image is being created.` The screen hides that line after the image is ready. Claude still reads it. History is role and content only. The saved update rows are not sent back.
-
-The prompt does tell Claude that this chat has a completed job ID. That is how the caption turn found the right job. Claude is still not told the finished look itself: Diego, Red Nike jacket, Sea blue Jeans, picture ready.
-
-After captioning, Claude said it had no record of starting Diego and asked to start the look again. The job was already completed on that same chat. Conversation history said the image was being created. Conversation state said the look had finished. State should win. That attach step is planned and not built.
-
-### 2. Caption wrote the wrong clothes and `#ProjectName`
-
-**When:** same Diego caption turn
-
-`generate_caption` ran on the completed Diego job. The caption described a burgundy jacket and patchwork denim, then ended with `#ProjectName #FashionForward`.
-
-The caption model sees the finished image. The garment hints are only slot names such as `top, bottom`, not the catalog names. The On-Model project title is literally `Project Name`, which is where `#ProjectName` comes from. Claude then treated the mismatched caption as proof the picture was a different look.
-
-### 3. A caption-for-posting request does not prepare the Push sheet
-
-**When:** same Diego chat
-
-The seller asked to create a caption so they could post it. Posting happens from the Push sheet. The current caption turn writes a caption and stops. Claude then compared leftover status text with the caption words, apologized, and asked to start Diego again.
-
-The confirmed flow is:
-
-- Use the finished picture from this chat
-- Write one caption for that picture, using the clothes that were used
-- Keep the chat reply simple: **Caption written**
-- Show a link: **open push sheet to prepare content**
-- Open the sheet only when that link is clicked
-- Fill the sheet with the generated photo and caption
-- Do not draft anything
-- Do not save a draft until the seller closes the sheet and chooses save, discard, or keep editing
-
-That flow is not built. The sheet still opens from a saved `prepare_post_draft`.
-
-### 4. Later messages in the same chat do not remember the finished look and caption
+### 1. Later messages in the same chat do not remember the finished look and caption
 
 **When:** same Diego chat, after the caption turn
 
 After the look and caption exist, the next message should still know: this look finished, this caption was written, this photo belongs to the sheet. The saved wait sentence and the long caption apology are still what later turns can read. Rebuilding Claude history from saved tool rows is step 6 of the posting path. It comes after the finished look, caption, posting request, short reply, and sheet are connected.
 
-### 5. Saved chats are missing below the desktop sidebar
+### 2. Saved chats are missing below the desktop sidebar
 
 The chat list lives in the left sidebar while Push is open. That sidebar is `hidden` below `lg`. The in-box Chats button was removed. On a narrower screen there is no chat list.
 
-### 6. The 10 live Agent-mode test cases are still unrun as a set
+### 3. The 10 live Agent-mode test cases are still unrun as a set
 
 The signed-in checklist in the Agent Live Test Cases plan covers catalog, missing items, wait, failed jobs, one shared caption, draft approval, never posting, and missing Buffer or catalog. Individual live looks have been tried. The full set has not been recorded as passed.
 
-### 7. Production still needs the Anthropic key in Vercel
+### 4. Production still needs the Anthropic key in Vercel
 
 Local Push can read `ANTHROPIC_API_KEY` from the app `.env`. A deployed app needs the same key in Vercel. That deploy step was asked about and is not recorded as done.
 
@@ -87,13 +47,11 @@ Local Push can read `ANTHROPIC_API_KEY` from the app `.env`. A deployed app need
 
 ## About to solve
 
-The Diego caption failure came from several disconnected parts. The look finished. Claude was given a job ID, not a finished-look record. The caption writer saw the picture, plus only `top, bottom` and the placeholder `Project Name`. After the caption, Claude compared leftover chat text with the caption words. The sheet stayed closed because no posting content was prepared.
-
-The connected path is six steps. Work starts with step 1. Later steps stay in this order after step 1 is proven.
+The caption-to-sheet path is built. Later messages in the same chat still need to remember the finished look and the written caption.
 
 ### 1. The finished look has to stay attached to the chat
 
-**Status:** about to solve. Suggestion A is chosen. The seller agreed, with ownership, identification, and prompt adjustments.
+**Status:** built.
 
 **What we are solving:** After a look finishes, the chat must still own that look. When the seller later asks for a caption, Claude should receive the finished job already saved on this chat: the ID, that it is completed, the model, the garments, and that the picture is ready.
 
@@ -137,23 +95,23 @@ This step does not change caption writing, the Push sheet, chat transcript rewri
 
 ### 2. Caption writing has to use that finished look
 
-**Status:** next after step 1. Not started.
+**Status:** built.
 
 **What we are solving:** The caption should be written from the finished picture, and it should know the clothes that were used.
 
 **How we are solving it:** Load the finished job by ID. Pass the matched catalog garment names into the caption instructions. Keep the image as the visual source. Omit the placeholder project name `Project Name` so captions stop ending with `#ProjectName`.
 
-### 3. “Create a caption so I can post” has to mean the posting path
+### 3. A caption request has to mean the posting path
 
-**Status:** later. Not started.
+**Status:** built.
 
-**What we are solving:** That request prepares content for posting from the Push sheet. It is not a caption that sits in the chat and then gets argued over.
+**What we are solving:** `Create a caption` prepares content for posting from the Push sheet. The seller does not have to say `so I can post it`.
 
 **How we are solving it:** Use the finished picture from this chat. Write one caption. Do not draft. Do not auto-open the sheet.
 
 ### 4. The chat reply after caption has to stay simple
 
-**Status:** later. Not started.
+**Status:** built.
 
 **What we are solving:** After the caption is written, the chat should show that the caption is ready. It should not compare leftover status text with the caption words, apologize, or ask to start the look again.
 
@@ -161,7 +119,7 @@ This step does not change caption writing, the Push sheet, chat transcript rewri
 
 ### 5. The Push sheet has to receive the photo and the caption
 
-**Status:** later. The open behavior is already confirmed. Not built.
+**Status:** built.
 
 **What we are solving:** Posting happens from the sheet. The sheet needs the finished picture and the caption.
 
@@ -175,11 +133,18 @@ This step does not change caption writing, the Push sheet, chat transcript rewri
 
 **How we are solving it:** Make later Claude history match current state. A finished look should not still be remembered as `The on-model image is being created.` Visible chat rows stay as they are now. This is the earlier memory cleanup, moved after the posting path.
 
-Items 5–7 in **Open** are outside this six-step path.
+Items 2–4 in **Open** are outside this six-step path.
 
 ---
 
 ## Fixed
+
+### Caption prepares the post sheet
+
+**When:** 25 Dec 2026  
+**Request:** `Create a caption`
+
+A caption request now uses the finished look, writes one caption from the catalog clothes, saves **Caption written**, and shows **open push sheet to prepare content**. The sheet opens only when the seller clicks that link. Opening the sheet does not create a draft. Push still never posts.
 
 ### Lab and first live loop
 

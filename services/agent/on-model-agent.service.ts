@@ -45,6 +45,7 @@ export type SellerAgentSession = {
   draft: PrepareContentDraft | null;
   conversationId: string | null;
   activeJobId: string | null;
+  captionWrittenThisTurn?: boolean;
 };
 
 function isStudioBackgroundPresetId(
@@ -307,6 +308,7 @@ export async function generateCaptionForAgent(actor: Actor, jobId: string) {
   return {
     jobId: view.id,
     caption: result.caption,
+    imageUrl: finishedLook.image.frontUrl,
     sharedAcrossChannels: true,
   };
 }

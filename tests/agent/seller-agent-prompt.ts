@@ -18,7 +18,7 @@ describe("seller agent prompt", () => {
     expect(prompt).toContain(`Reuse that job ID`);
     expect(prompt).toContain(JOB_ID);
     expect(prompt).toContain(
-      "Do not write a caption or prepare a draft unless the seller asks.",
+      "Do not write a caption, list posting channels, or prepare a draft unless the seller asks for a caption, a post, or a draft.",
     );
   });
 
@@ -44,7 +44,7 @@ describe("seller agent prompt", () => {
       "If the seller only asks for a look, stop after the image is started or ready.",
     );
     expect(prompt).toContain(
-      "Do not write a caption or prepare a draft unless the seller asks.",
+      "call generate_caption, and stop.",
     );
     expect(prompt).not.toContain(
       "If you are finishing that same look, write one shared caption and prepare the draft.",
@@ -70,6 +70,17 @@ describe("seller agent prompt", () => {
     expect(prompt).toContain(
       "If the seller requests a different look, follow the normal generation workflow.",
     );
+    expect(prompt).toContain(
+      "If the seller asks for a caption, a post, or a draft, call generate_caption with this job ID and stop.",
+    );
+    expect(prompt).toContain(
+      "When the seller asks for a caption, a post, or a draft, call generate_caption and stop.",
+    );
+    expect(prompt).toContain(
+      "Do not start another On-Model generation simply because the seller asks for a caption.",
+    );
+    expect(prompt).toContain("Do not call list_channels.");
+    expect(prompt).toContain("Do not call prepare_post_draft.");
   });
 
   it("writes Unknown for a garment that could not be identified", () => {

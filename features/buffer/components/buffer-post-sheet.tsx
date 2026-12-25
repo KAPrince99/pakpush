@@ -24,14 +24,16 @@ type BufferPostSheetProps = {
   imageUrls: string[];
   onClose: () => void;
   initialDraft?: PrepareContentDraft | null;
+  initialCaption?: string;
 };
 
 export const BufferPostSheet = memo(function BufferPostSheet({
   imageUrls,
   onClose,
   initialDraft = null,
+  initialCaption = "",
 }: BufferPostSheetProps) {
-  const sheet = useBufferPostSheet(imageUrls, initialDraft);
+  const sheet = useBufferPostSheet(imageUrls, initialDraft, initialCaption);
 
   const handleClose = useCallback(() => {
     const result = sheet.requestClose();

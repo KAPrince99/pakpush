@@ -323,6 +323,7 @@ describe("On-Model agent adapters", () => {
     await expect(generateCaptionForAgent(actor, LIVE_JOB_ID)).resolves.toEqual({
       jobId: LIVE_JOB_ID,
       caption: "A red Nike jacket with sea blue jeans.",
+      imageUrl: LIVE_IMAGE,
       sharedAcrossChannels: true,
     });
     expect(generateCaptionForActorMock).toHaveBeenCalledWith(
@@ -340,6 +341,7 @@ describe("On-Model agent adapters", () => {
     expect(captionInput.instructions).toContain("Sea blue Jeans");
     expect(captionInput.instructions).not.toContain("Diego");
     expect(captionInput.instructions).not.toContain("Unknown");
+    expect(createOnModelGenerationForActorMock).not.toHaveBeenCalled();
   });
 
   it("omits a missing garment name from caption instructions", async () => {

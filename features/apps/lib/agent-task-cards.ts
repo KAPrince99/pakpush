@@ -10,6 +10,7 @@ import {
 } from "@/lib/agent/tool-cards";
 import type { AgentToolPart } from "@/schemas/agent/agent-chat.schema";
 import type { AgentConversationMessage } from "@/schemas/agent/agent-conversation.schema";
+import { agentCaptionSheetFromToolOutput } from "@/lib/agent/caption-sheet";
 import { SELLER_AGENT_REPLIES } from "@/services/agent/seller-agent-replies";
 
 export type AgentUpdateRow = {
@@ -20,6 +21,7 @@ export type AgentUpdateRow = {
   summary: string | null;
   jobId?: string | null;
   href?: string | null;
+  captionToolId?: string | null;
 };
 
 function onModelLibraryHref(jobId: string) {
@@ -98,7 +100,12 @@ export function agentUpdateRows(
     }
 
     const label = agentUpdateLabel(card, context);
-    const summary = summarizeAgentToolCard(card);
+    const summary =
+      card.name === "generate_caption" ? null : summarizeAgentToolCard(card);
+    const captionSheet =
+      card.name === "generate_caption" && card.status === "ok"
+        ? agentCaptionSheetFromToolOutput(card.output)
+        : null;
 
     if (
       card.status === "ok" &&
@@ -132,6 +139,7 @@ export function agentUpdateRows(
         status: card.status,
         summary,
         ...generationLibraryLink(card, cards),
+        ...(captionSheet ? { captionToolId: card.id } : {}),
       },
     ];
   });
@@ -272,12 +280,19 @@ export function displayedAssistantReply(
   const hasDraftRow = tools.some(
     (part) => part.name === "prepare_post_draft" && part.status === "ok",
   );
+  const hasCaptionRow = tools.some(
+    (part) => part.name === "generate_caption" && part.status === "ok",
+  );
   const hasWaitRow = tools.some(
     (part) => part.name === "get_generation_status",
   );
 
   if (hasDraftRow) {
     return SELLER_AGENT_REPLIES.draftReady;
+  }
+
+  if (hasCaptionRow) {
+    return SELLER_AGENT_REPLIES.captionWritten;
   }
 
   if (hasWaitRow) {
