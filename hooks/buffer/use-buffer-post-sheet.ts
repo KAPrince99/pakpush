@@ -58,6 +58,7 @@ import {
 export function useBufferPostSheet(
   initialImageUrls: string[],
   initialDraft: PrepareContentDraft | null = null,
+  initialCaption = "",
 ) {
   const queryClient = useQueryClient();
   const [imageUrls, setImageUrls] = useState(initialImageUrls);
@@ -84,7 +85,7 @@ export function useBufferPostSheet(
   const form = useForm<QueueBufferPostInput>({
     resolver: zodResolver(queueBufferPostInputSchema),
     defaultValues: {
-      caption: "",
+      caption: initialDraft ? "" : initialCaption.trim(),
       channelId: "",
       imageUrls: initialImageUrls,
       mode: "now",
@@ -1023,14 +1024,26 @@ export function useBufferPostSheet(
 
   const initialDraftRef = useRef(initialDraft);
   initialDraftRef.current = initialDraft;
+  const initialCaptionRef = useRef(initialCaption);
+  initialCaptionRef.current = initialCaption;
 
   useLayoutEffect(() => {
     const draft = initialDraftRef.current;
-    if (!draft) {
+    if (draft) {
+      hydrateFromDraft(draft);
       return;
     }
-    hydrateFromDraft(draft);
-    // Mount-only: BufferPostSheet remounts when opening a different draft.
+
+    const caption = initialCaptionRef.current.trim();
+    if (!caption) {
+      return;
+    }
+
+    form.setValue("caption", caption);
+    setCaptionBaseline("");
+    hasUserDraft.current = true;
+    setIsDirty(true);
+    // Mount-only: BufferPostSheet remounts when opening a different draft or caption.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

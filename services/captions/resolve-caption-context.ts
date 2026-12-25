@@ -11,7 +11,6 @@ import { matchCaptionSourcesByImageUrls } from "@/services/captions/match-captio
 import { getCompletedFlatLayGenerationsByOutputUrls } from "@/services/flat-lay-generations";
 import { getCompletedImageReferenceGenerationsByOutputUrls } from "@/services/image-reference-generations";
 import { getCompletedOnModelGenerationsByOutputUrls } from "@/services/on-model-generations";
-import { getProjectById } from "@/services/projects";
 import type { FlatLayGeneration } from "@/types/flat-lay-generation";
 import type { ImageReferenceGeneration } from "@/types/image-reference-generation";
 import type { OnModelGeneration } from "@/types/on-model-generation";
@@ -62,6 +61,7 @@ export async function resolveCaptionContext(input: {
   platform?: string;
   instructions?: string;
   existingCaption?: string;
+  selectedProducts?: string;
 }): Promise<CaptionProductContext> {
   const imageUrls = [...new Set(input.imageUrls.map((url) => url.trim()))];
 
@@ -124,23 +124,13 @@ export async function resolveCaptionContext(input: {
     imageReferenceHints.generationNote,
   ]);
 
-  const selectedProducts = mergeSelectedProducts(
-    onModelHints.selectedProducts,
-    imageReferenceHints.selectedProducts,
-  );
-
-  let projectName: string | undefined;
-  const projectId =
-    flatLayRows.find((row) => row.project_id)?.project_id ??
-    onModelRows.find((row) => row.project_id)?.project_id ??
-    imageReferenceRows.find((row) => row.project_id)?.project_id;
-  if (projectId) {
-    const project = await getProjectById(projectId, input.userId);
-    const name = project?.name?.trim();
-    if (name) {
-      projectName = name;
-    }
-  }
+  const selectedProducts =
+    input.selectedProducts !== undefined
+      ? input.selectedProducts.trim() || undefined
+      : mergeSelectedProducts(
+          onModelHints.selectedProducts,
+          imageReferenceHints.selectedProducts,
+        );
 
   return {
     productImageUrls: imageUrls,
@@ -148,7 +138,6 @@ export async function resolveCaptionContext(input: {
     productKind: flatLayHints.productKind,
     productType: flatLayHints.productType,
     generationNote,
-    projectName,
     multiProductFacts: flatLayHints.multiProductFacts,
     selectedProducts,
     platform: input.platform,

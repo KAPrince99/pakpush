@@ -1,16 +1,29 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { MessageSquarePlus, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { AgentChatList } from "@/features/apps/components/agent-chat-list";
 import { AgentJobFailedDialog } from "@/features/apps/components/agent-job-failed-dialog";
 import { AgentReplyBubble } from "@/features/apps/components/agent-reply-bubble";
 import { AgentReplyMarkdown } from "@/features/apps/components/agent-reply-markdown";
+import { AgentTaskCardList } from "@/features/apps/components/agent-task-card";
+import {
+  displayedAssistantReply,
+  withGenerationStatusCard,
+} from "@/features/apps/lib/agent-task-cards";
+import type { AgentToolPart } from "@/schemas/agent/agent-chat.schema";
+import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { useAgentChat } from "@/hooks/apps/use-agent-chat";
+import { fetchAgentCaptionSheet } from "@/hooks/apps/agent-chat-request";
 import { imageUrlsFromPrepareContentDraft } from "@/features/drafts/lib/draft-image-urls";
+import {
+  agentCaptionSheetFromToolOutput,
+  type AgentCaptionSheet,
+} from "@/lib/agent/caption-sheet";
+import { AppError } from "@/lib/errors";
 import { bufferKeys } from "@/lib/query/keys";
 import type { PrepareContentDraft } from "@/schemas/buffer/prepare-content-draft.schema";
 
@@ -22,10 +35,18 @@ const BufferPostSheet = dynamic(
   { ssr: false },
 );
 
-export function AgentChatShell() {
+const PUSH_PROMPTS = [
+  "Dress this product on a model",
+  "Write a caption",
+  "Prepare a post draft",
+] as const;
+
+export function AgentChatShell({ onClose }: { onClose: () => void }) {
   const inputId = useId();
   const queryClient = useQueryClient();
+  const startNewChat = useAgentChatStore((state) => state.startNewChat);
   const {
+    conversationId,
     messages,
     pending,
     loading,
@@ -34,6 +55,7 @@ export function AgentChatShell() {
     jobFailed,
     jobFailureReason,
     jobId,
+    jobStatus,
     draft: conversationDraft,
     sendMessage,
   } = useAgentChat();
@@ -41,36 +63,103 @@ export function AgentChatShell() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [openDraft, setOpenDraft] = useState<PrepareContentDraft | null>(null);
   const [closedDraftId, setClosedDraftId] = useState<string | null>(null);
-  const [chatsOpen, setChatsOpen] = useState(false);
+  const [agentSheet, setAgentSheet] = useState<AgentCaptionSheet | null>(null);
+  const [sheetError, setSheetError] = useState<string | null>(null);
   const [dismissedFailureJobId, setDismissedFailureJobId] = useState<
     string | null
   >(null);
+  const loadedDraftIdByConversation = useRef(new Map<string, string | null>());
   const showFailurePopup =
     jobFailed && Boolean(jobFailureReason) && dismissedFailureJobId !== jobId;
+  const hasRunningUpdate = messages.some((message) =>
+    message.parts.some(
+      (part) => part.type === "tool" && part.status === "running",
+    ),
+  );
+  const showReplyingDots = pending && !hasRunningUpdate;
+
+  if (
+    conversationId &&
+    !loading &&
+    !loadedDraftIdByConversation.current.has(conversationId)
+  ) {
+    loadedDraftIdByConversation.current.set(
+      conversationId,
+      conversationDraft?.id ?? null,
+    );
+  }
+
+  const draftAlreadyOnLoad =
+    Boolean(conversationId) &&
+    loadedDraftIdByConversation.current.get(conversationId ?? "") ===
+      conversationDraft?.id;
   const sheetDraft =
     openDraft ??
     (conversationDraft &&
     activityText === "Completed" &&
-    closedDraftId !== conversationDraft.id
+    closedDraftId !== conversationDraft.id &&
+    !draftAlreadyOnLoad
       ? conversationDraft
       : null);
 
-  const send = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || pending || loading) {
-      return;
-    }
-
-    setDraft("");
-    const nextDraft = await sendMessage(text);
-    if (nextDraft) {
-      setOpenDraft(nextDraft);
+  const previousConversationId = useRef(conversationId);
+  useEffect(() => {
+    const previous = previousConversationId.current;
+    previousConversationId.current = conversationId;
+    if (previous && previous !== conversationId) {
+      setOpenDraft(null);
       setClosedDraftId(null);
-      await queryClient.invalidateQueries({
-        queryKey: bufferKeys.prepareContentDrafts(),
-      });
+      setAgentSheet(null);
+      setSheetError(null);
     }
-  }, [draft, loading, pending, queryClient, sendMessage]);
+  }, [conversationId]);
+
+  const submitText = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || pending || loading) {
+        return;
+      }
+
+      setDraft("");
+      setSheetError(null);
+      const nextDraft = await sendMessage(trimmed);
+      if (nextDraft) {
+        setOpenDraft(nextDraft);
+        setClosedDraftId(null);
+        await queryClient.invalidateQueries({
+          queryKey: bufferKeys.prepareContentDrafts(),
+        });
+      }
+    },
+    [loading, pending, queryClient, sendMessage],
+  );
+
+  const openPostSheet = useCallback(
+    async (toolId: string) => {
+      if (!conversationId) {
+        return;
+      }
+
+      setSheetError(null);
+      try {
+        const data = await fetchAgentCaptionSheet(conversationId, toolId);
+        const sheet = agentCaptionSheetFromToolOutput(data);
+        if (!sheet) {
+          throw new AppError("That caption is not ready for the post sheet.");
+        }
+        setOpenDraft(null);
+        setAgentSheet(sheet);
+      } catch (error) {
+        setSheetError(
+          error instanceof AppError
+            ? error.message
+            : "The post sheet could not be opened.",
+        );
+      }
+    },
+    [conversationId],
+  );
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -87,68 +176,147 @@ export function AgentChatShell() {
   }, [draft]);
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col px-4 py-4 sm:px-6 lg:px-8">
-      <div className="mb-3 flex items-center justify-between lg:hidden">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => setChatsOpen((open) => !open)}
-        >
-          Chats
-        </Button>
+    <div className="flex h-full min-h-0 w-full flex-col border border-border bg-[color-mix(in_srgb,var(--warning)_42%,var(--background))]">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <h1 className="text-base font-semibold tracking-tight text-foreground">
+          Push
+        </h1>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="hover:bg-background"
+            onClick={() => {
+              startNewChat();
+            }}
+          >
+            <MessageSquarePlus className="size-4" strokeWidth={1.75} />
+            New chat
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="hover:bg-background"
+            aria-label="Close Push"
+            onClick={onClose}
+          >
+            <X className="size-4" strokeWidth={1.75} />
+          </Button>
+        </div>
       </div>
 
-      {chatsOpen ? (
-        <div className="mb-4 border border-border p-3 lg:hidden">
-          <AgentChatList onNavigate={() => setChatsOpen(false)} />
-        </div>
-      ) : null}
-
-      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto">
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3">
         {loading && messages.length === 0 ? (
           <p className="py-8 text-sm text-muted">Loading chat…</p>
         ) : messages.length === 0 ? (
-          <div className="flex h-full min-h-[16rem] flex-col items-start justify-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Agent
-            </h1>
-            <p className="max-w-xl text-sm leading-6 text-muted">
+          <div className="flex h-full min-h-[12rem] flex-col items-start justify-center gap-3 py-4">
+            <p className="text-sm leading-6 text-muted">
               Ask for a look, caption, or draft. You still approve every post in
               the Buffer sheet.
             </p>
+            <div className="flex w-full flex-col gap-2">
+              {PUSH_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  className="border border-border bg-surface px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-background"
+                  onClick={() => {
+                    void submitText(prompt);
+                  }}
+                  disabled={pending || loading}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
-          <ul className="space-y-5 py-2" aria-live="polite">
-            {messages.map((message) =>
-              message.role === "user" ? (
+          <ul className="space-y-5 py-3" aria-live="polite">
+            {messages.map((message) => {
+              const reply =
+                message.role === "assistant"
+                  ? displayedAssistantReply(message, { jobStatus })
+                  : message.content;
+
+              return message.role === "user" ? (
                 <li
                   key={message.id}
-                  className="ml-auto w-fit max-w-[85%] border border-border bg-hover/50 px-3 py-2 text-base font-medium text-foreground"
+                  className="ml-auto w-fit max-w-[85%] border border-border bg-surface px-3 py-2 text-base font-medium text-foreground"
                 >
                   {message.content}
                 </li>
               ) : (
                 <li key={message.id} className="w-full">
-                  <AgentReplyMarkdown content={message.content} />
+                  <AgentTaskCardList
+                    onOpenPostSheet={(toolId) => {
+                      void openPostSheet(toolId);
+                    }}
+                    cards={message.parts
+                      .filter(
+                        (part): part is AgentToolPart => part.type === "tool",
+                      )
+                      .map((card) => {
+                        if (card.name !== "get_generation_status") {
+                          return card;
+                        }
+                        const cardJobId =
+                          card.output &&
+                          typeof card.output === "object" &&
+                          "jobId" in card.output &&
+                          typeof card.output.jobId === "string"
+                            ? card.output.jobId
+                            : card.input &&
+                                typeof card.input === "object" &&
+                                "jobId" in card.input &&
+                                typeof card.input.jobId === "string"
+                              ? card.input.jobId
+                              : null;
+                        if (cardJobId && jobId && cardJobId !== jobId) {
+                          return card;
+                        }
+                        return (
+                          withGenerationStatusCard([card], jobStatus)[0] ?? card
+                        );
+                      })}
+                  />
+                  {reply ? <AgentReplyMarkdown content={reply} /> : null}
                 </li>
-              ),
-            )}
+              );
+            })}
+            {jobStatus === "pending" || jobStatus === "processing"
+              ? (() => {
+                  const hasChecking = messages.some((message) =>
+                    message.parts.some(
+                      (part) =>
+                        part.type === "tool" &&
+                        part.name === "get_generation_status",
+                    ),
+                  );
+                  return hasChecking ? null : (
+                    <li className="w-full">
+                      <AgentTaskCardList
+                        cards={withGenerationStatusCard([], jobStatus)}
+                      />
+                    </li>
+                  );
+                })()
+              : null}
+            {showReplyingDots ? (
+              <li className="w-full">
+                <AgentReplyBubble />
+              </li>
+            ) : null}
           </ul>
         )}
-        {pending ? <AgentReplyBubble /> : null}
-        {activityText && messages.length > 0 ? (
-          <p className="py-2 text-sm text-muted" aria-live="polite">
-            {activityText}
-          </p>
-        ) : null}
       </div>
 
       <form
-        className="mt-4 flex flex-col gap-2 border-t border-border pt-4"
+        className="flex flex-col gap-2 border-t border-border px-3 py-3"
         onSubmit={(event) => {
           event.preventDefault();
-          void send();
+          void submitText(draft);
         }}
       >
         <label htmlFor={inputId} className="sr-only">
@@ -163,7 +331,7 @@ export function AgentChatShell() {
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                void send();
+                void submitText(draft);
               }
             }}
             placeholder="Dress Amani in the linen shirt"
@@ -181,9 +349,19 @@ export function AgentChatShell() {
           </Button>
         </div>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {sheetError ? <p className="text-sm text-red-600">{sheetError}</p> : null}
       </form>
 
-      {sheetDraft ? (
+      {agentSheet ? (
+        <BufferPostSheet
+          key={`${agentSheet.jobId}:${agentSheet.caption}`}
+          imageUrls={[agentSheet.imageUrl]}
+          initialCaption={agentSheet.caption}
+          onClose={() => {
+            setAgentSheet(null);
+          }}
+        />
+      ) : sheetDraft ? (
         <BufferPostSheet
           key={sheetDraft.id}
           imageUrls={imageUrlsFromPrepareContentDraft(sheetDraft)}

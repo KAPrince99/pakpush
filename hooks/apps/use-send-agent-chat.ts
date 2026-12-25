@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { postAgentChatStream } from "@/hooks/apps/agent-chat-request";
 import { agentChatKeys } from "@/lib/query/keys";
+import { upsertConversationToolPart } from "@/features/apps/lib/agent-task-cards";
 import type { AgentChatResponse } from "@/schemas/agent/agent-chat.schema";
 import type { AgentConversationDetail } from "@/schemas/agent/agent-conversation.schema";
 import type { AgentConversationSummary } from "@/schemas/agent/agent-conversation.schema";
@@ -45,6 +46,7 @@ function seedConversationDetail(
           role: "user",
           content: data.message,
           createdAt: new Date().toISOString(),
+          parts: [],
         },
       ],
     },
@@ -56,6 +58,7 @@ export function useSendAgentChat() {
 
   return useMutation({
     mutationFn: async (input: SendAgentChatInput) => {
+      const pendingAssistantId = crypto.randomUUID();
       return postAgentChatStream(input, (event) => {
         if (event.type === "meta") {
           useAgentChatStore.getState().setConversationId(event.conversationId);
@@ -78,7 +81,11 @@ export function useSendAgentChat() {
           return;
         }
 
-        if (event.type === "status" || event.type === "job") {
+        if (
+          event.type === "status" ||
+          event.type === "job" ||
+          event.type === "tool"
+        ) {
           const conversationId =
             useAgentChatStore.getState().conversationId ?? input.conversationId;
           if (!conversationId) {
@@ -97,6 +104,16 @@ export function useSendAgentChat() {
                   jobId: event.jobId,
                   jobStatus: "processing",
                   activityText: "Creating the on-model image",
+                };
+              }
+              if (event.type === "tool") {
+                return {
+                  ...current,
+                  messages: upsertConversationToolPart(
+                    current.messages,
+                    event,
+                    pendingAssistantId,
+                  ),
                 };
               }
               return { ...current, activityText: event.text };
@@ -129,6 +146,7 @@ export function useSendAgentChat() {
                 role: "user",
                 content: input.message,
                 createdAt: new Date().toISOString(),
+                parts: [],
               },
             ],
           },
@@ -161,7 +179,16 @@ export function useSendAgentChat() {
         (message) =>
           message.role === "user" && message.content === input.message,
       );
-      const hasAssistantMessage = priorMessages.some(
+      const pendingAssistant = [...priorMessages]
+        .reverse()
+        .find(
+          (message) =>
+            message.role === "assistant" && message.content.length === 0,
+        );
+      const savedMessages = priorMessages.filter(
+        (message) => message.id !== pendingAssistant?.id,
+      );
+      const hasAssistantMessage = savedMessages.some(
         (message) =>
           message.role === "assistant" && message.content === data.reply,
       );
@@ -178,7 +205,7 @@ export function useSendAgentChat() {
           activityText: existing?.activityText ?? null,
           draft: data.draft,
           messages: [
-            ...priorMessages,
+            ...savedMessages,
             ...(hasUserMessage
               ? []
               : [
@@ -187,16 +214,18 @@ export function useSendAgentChat() {
                     role: "user" as const,
                     content: input.message,
                     createdAt: now,
+                    parts: [],
                   },
                 ]),
             ...(hasAssistantMessage
               ? []
               : [
                   {
-                    id: crypto.randomUUID(),
+                    id: pendingAssistant?.id ?? crypto.randomUUID(),
                     role: "assistant" as const,
                     content: data.reply,
                     createdAt: now,
+                    parts: pendingAssistant?.parts ?? [],
                   },
                 ]),
           ],

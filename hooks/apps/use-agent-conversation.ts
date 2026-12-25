@@ -15,13 +15,35 @@ export function useAgentConversation(conversationId: string | null) {
     structuralSharing: (previous, incoming) => {
       const previousDetail = previous as AgentConversationDetail | undefined;
       const nextDetail = incoming as AgentConversationDetail;
-      if (previousDetail?.activityText && nextDetail.activityText == null) {
+      const pendingAssistant = previousDetail?.messages.find(
+        (message) =>
+          message.role === "assistant" &&
+          message.content.length === 0 &&
+          message.parts.length > 0,
+      );
+      const previousSavedAssistants =
+        previousDetail?.messages.filter(
+          (message) => message.role === "assistant" && message.content.length > 0,
+        ).length ?? 0;
+      const nextAssistants = nextDetail.messages.filter(
+        (message) => message.role === "assistant",
+      ).length;
+      const merged =
+        pendingAssistant &&
+        nextAssistants <= previousSavedAssistants &&
+        !nextDetail.messages.some((message) => message.id === pendingAssistant.id)
+          ? {
+              ...nextDetail,
+              messages: [...nextDetail.messages, pendingAssistant],
+            }
+          : nextDetail;
+      if (previousDetail?.activityText && merged.activityText == null) {
         return {
-          ...nextDetail,
+          ...merged,
           activityText: previousDetail.activityText,
         };
       }
-      return nextDetail;
+      return merged;
     },
     queryFn: async () =>
       agentConversationDetailSchema.parse(

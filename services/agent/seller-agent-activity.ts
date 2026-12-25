@@ -1,10 +1,6 @@
+import { agentUpdateLabel, isAgentFindToolName } from "@/lib/agent/tool-cards";
+
 export const AGENT_ACTIVITY = {
-  lookingForCatalog: "Looking for images in the catalog",
-  foundCatalog: "Found the catalog images",
-  lookingForModel: "Looking for the model",
-  foundModel: "Found the model",
-  lookingForBackground: "Looking for a background",
-  foundBackground: "Found the background",
   creatingOnModel: "Creating the on-model image",
   onModelCreated: "On-model image created",
   lookingForChannels: "Looking for connected channels",
@@ -15,24 +11,32 @@ export const AGENT_ACTIVITY = {
   completed: "Completed",
 } as const;
 
-function generationStatusFromToolResult(resultJson: string) {
+function dataFromToolResult(resultJson: string): unknown {
   try {
-    const parsed = JSON.parse(resultJson) as {
-      ok?: boolean;
-      data?: { status?: string };
-    };
-    return parsed.ok ? parsed.data?.status : undefined;
+    const parsed = JSON.parse(resultJson) as { ok?: boolean; data?: unknown };
+    return parsed.ok ? parsed.data : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function activityLinesOnToolStart(toolName: string): string[] {
+function generationStatusFromToolResult(resultJson: string) {
+  const data = dataFromToolResult(resultJson) as
+    | { status?: string }
+    | null
+    | undefined;
+  return data?.status;
+}
+
+export function activityLinesOnToolStart(
+  toolName: string,
+  input?: unknown,
+): string[] {
+  if (isAgentFindToolName(toolName)) {
+    return [agentUpdateLabel({ name: toolName, status: "running", input })];
+  }
+
   switch (toolName) {
-    case "list_catalog_items":
-      return [AGENT_ACTIVITY.lookingForCatalog];
-    case "list_models_and_backgrounds":
-      return [AGENT_ACTIVITY.lookingForModel];
     case "list_channels":
       return [AGENT_ACTIVITY.lookingForChannels];
     case "start_on_model_generation":
@@ -51,15 +55,17 @@ export function activityLinesOnToolEnd(
   toolName: string,
   resultJson: string,
 ): string[] {
+  if (isAgentFindToolName(toolName)) {
+    return [
+      agentUpdateLabel({
+        name: toolName,
+        status: "ok",
+        output: dataFromToolResult(resultJson),
+      }),
+    ];
+  }
+
   switch (toolName) {
-    case "list_catalog_items":
-      return [AGENT_ACTIVITY.foundCatalog];
-    case "list_models_and_backgrounds":
-      return [
-        AGENT_ACTIVITY.foundModel,
-        AGENT_ACTIVITY.lookingForBackground,
-        AGENT_ACTIVITY.foundBackground,
-      ];
     case "list_channels":
       return [AGENT_ACTIVITY.foundChannels];
     case "start_on_model_generation":

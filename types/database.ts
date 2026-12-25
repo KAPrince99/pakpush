@@ -869,6 +869,7 @@ export type Database = {
           user_id: string;
           role: "user" | "assistant";
           content: string;
+          parts: Json;
           created_at: string;
         };
         Insert: {
@@ -877,6 +878,7 @@ export type Database = {
           user_id: string;
           role: "user" | "assistant";
           content: string;
+          parts?: Json;
           created_at?: string;
         };
         Update: {
@@ -885,6 +887,7 @@ export type Database = {
           user_id?: string;
           role?: "user" | "assistant";
           content?: string;
+          parts?: Json;
           created_at?: string;
         };
         Relationships: [

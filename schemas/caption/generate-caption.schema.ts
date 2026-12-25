@@ -11,6 +11,7 @@ export const generateCaptionInputSchema = z.object({
   platform: z.string().trim().min(1).max(64).optional(),
   instructions: z.string().trim().max(500).optional(),
   existingCaption: z.string().max(BUFFER_CAPTION_MAX_LENGTH).optional(),
+  selectedProducts: z.string().trim().max(200).optional(),
 });
 
 export type GenerateCaptionInput = z.infer<typeof generateCaptionInputSchema>;

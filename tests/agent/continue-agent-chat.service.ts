@@ -143,6 +143,10 @@ vi.mock("@/services/agent/run-seller-agent.service", () => ({
   runSellerAgentForActor: runSellerAgentForActorMock,
 }));
 
+vi.mock("@/lib/agent/push-dummy-mode", () => ({
+  isAgentPushDummyEnabled: () => false,
+}));
+
 import { AppError } from "@/lib/errors";
 import { createAgentActor } from "@/services/actors/create-agent-actor";
 import { createUiActor } from "@/services/actors/create-ui-actor";
@@ -275,6 +279,7 @@ describe("continue agent chat service", () => {
     expect(result).toEqual(
       expect.objectContaining({
         conversationId: conversation.id,
+        reply: "Draft is ready for your approval.",
         draftId: draft.id,
         draft,
       }),
@@ -291,20 +296,87 @@ describe("continue agent chat service", () => {
       role: "user",
       content: "Dress Amani in the linen shirt",
     });
+    await appendAgentConversationMessageForActor(actor, conversation.id, {
+      role: "assistant",
+      content: "The on-model image is being created.",
+      parts: [
+        {
+          type: "tool",
+          id: "start-on-model",
+          name: "start_on_model_generation",
+          status: "ok",
+          output: { jobId: JOB_ID, status: "processing" },
+        },
+        {
+          type: "tool",
+          id: "checking-image-status",
+          name: "get_generation_status",
+          status: "running",
+          output: { jobId: JOB_ID, status: "processing" },
+        },
+      ],
+    });
     await updateAgentConversationJobForActor(actor, conversation.id, JOB_ID);
     runSellerAgentForActorMock.mockImplementation(
       async (
         _actor: unknown,
         input: { message: string },
-        hooks?: { onActivity?: (text: string) => Promise<void> },
+        hooks?: {
+          onActivity?: (text: string) => Promise<void>;
+          onTool?: (part: {
+            type: "tool";
+            id: string;
+            name: "generate_caption" | "prepare_post_draft";
+            status: "running" | "ok";
+          }) => Promise<void>;
+        },
       ) => {
         expect(input.message).toContain(JOB_ID);
         expect(input.message).toContain("write one shared caption");
+        expect(input).toEqual(
+          expect.objectContaining({
+            history: [
+              {
+                role: "user",
+                content: "Dress Amani in the linen shirt",
+              },
+              {
+                role: "assistant",
+                content: `The look has finished. Job ID: ${JOB_ID}.`,
+              },
+            ],
+          }),
+        );
+        await hooks?.onTool?.({
+          type: "tool",
+          id: "generate-caption",
+          name: "generate_caption",
+          status: "running",
+        });
         await hooks?.onActivity?.("Writing caption");
+        await hooks?.onTool?.({
+          type: "tool",
+          id: "generate-caption",
+          name: "generate_caption",
+          status: "ok",
+        });
         await hooks?.onActivity?.("Caption written");
+        await hooks?.onTool?.({
+          type: "tool",
+          id: "prepare-draft",
+          name: "prepare_post_draft",
+          status: "running",
+        });
         await hooks?.onActivity?.("Preparing the draft");
+        await hooks?.onTool?.({
+          type: "tool",
+          id: "prepare-draft",
+          name: "prepare_post_draft",
+          status: "ok",
+        });
         return {
-          reply: "Draft is ready for your approval.",
+          reply:
+            "Your post draft is ready. Caption: Brighten your day with this charming maroon floral shirt! Channels: Instagram and Twitter. Timing: now.",
           draftId: draft.id,
           draft,
         };
@@ -323,6 +395,7 @@ describe("continue agent chat service", () => {
     );
 
     expect(result.draftId).toBe(draft.id);
+    expect(result.reply).toBe("Draft is ready for your approval.");
     expect(events).toEqual([
       "On-model image created",
       "Writing caption",
@@ -337,10 +410,28 @@ describe("continue agent chat service", () => {
     expect(detail.messages.map((message) => message.role)).toEqual([
       "user",
       "assistant",
+      "assistant",
     ]);
     expect(detail.messages.map((message) => message.content)).toEqual([
       "Dress Amani in the linen shirt",
+      "The on-model image is being created.",
       "Draft is ready for your approval.",
+    ]);
+    expect(detail.messages[2]?.parts).toEqual([
+      expect.objectContaining({
+        type: "tool",
+        name: "generate_caption",
+        status: "ok",
+      }),
+      expect.objectContaining({
+        type: "tool",
+        name: "prepare_post_draft",
+        status: "ok",
+      }),
+      expect.objectContaining({
+        type: "text",
+        text: "Draft is ready for your approval.",
+      }),
     ]);
   });
 });

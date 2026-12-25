@@ -6,16 +6,29 @@ import type {
   AgentChatStreamEvent,
 } from "@/schemas/agent/agent-chat.schema";
 import type { Actor } from "@/services/actors";
+import type {
+  AgentMessagePart,
+  AgentToolPart,
+} from "@/schemas/agent/agent-chat.schema";
 import {
   appendAgentConversationMessageForActor,
+  completeCheckingImageStatusForActor,
   getAgentConversationForActor,
-  listAgentConversationHistoryForActor,
   updateAgentConversationActivityForActor,
   updateAgentConversationDraftForActor,
   updateAgentConversationJobForActor,
 } from "@/services/agent/agent-conversation.service";
+import {
+  checkingImageStatusPart,
+  upsertAgentToolPart,
+  withAssistantTextPart,
+} from "@/services/agent/agent-tool-parts";
+import { isAgentPushDummyEnabled } from "@/lib/agent/push-dummy-mode";
+import { buildClaudeHistoryForActor } from "@/services/agent/claude-history.service";
+import { runDummySellerAgentContinue } from "@/services/agent/dummy-seller-agent.service";
 import { runSellerAgentForActor } from "@/services/agent/run-seller-agent.service";
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
+import { SELLER_AGENT_REPLIES } from "@/services/agent/seller-agent-replies";
 
 function continueMessage(jobId: string) {
   return `The on-model image is ready. The job ID is ${jobId}. Check that job, write one shared caption, and prepare the draft. Do not start another On-Model job.`;
@@ -48,7 +61,7 @@ export async function continueAgentChatForActor(
     return {
       conversationId: conversation.id,
       title: conversation.title,
-      reply: "The draft is ready for your approval.",
+      reply: SELLER_AGENT_REPLIES.draftReady,
       draftId: conversation.draft.id,
       draft: conversation.draft,
     };
@@ -69,6 +82,16 @@ export async function continueAgentChatForActor(
     throw AppError.validation("The on-model image is still being created.");
   }
 
+  await completeCheckingImageStatusForActor(actor, conversation.id, {
+    jobId: conversation.jobId,
+    status: "completed",
+  });
+  const checkingDone = checkingImageStatusPart("ok", {
+    jobId: conversation.jobId,
+    status: "completed",
+  });
+  emit?.(checkingDone);
+
   await updateAgentConversationActivityForActor(
     actor,
     conversation.id,
@@ -76,40 +99,53 @@ export async function continueAgentChatForActor(
   );
   emit?.({ type: "status", text: AGENT_ACTIVITY.onModelCreated });
 
-  const history = await listAgentConversationHistoryForActor(
-    actor,
-    conversation.id,
-  );
+  const history = await buildClaudeHistoryForActor(actor, conversation.id);
 
-  const result = await runSellerAgentForActor(
-    actor,
-    {
-      message: continueMessage(conversation.jobId),
-      history,
+  let parts: AgentMessagePart[] = [];
+  const hooks = {
+    onActivity: async (text: string) => {
+      await updateAgentConversationActivityForActor(
+        actor,
+        conversation.id,
+        text,
+      );
+      emit?.({ type: "status", text });
     },
-    {
-      onActivity: async (text) => {
-        await updateAgentConversationActivityForActor(
-          actor,
-          conversation.id,
-          text,
-        );
-        emit?.({ type: "status", text });
-      },
-      onJob: async (jobId) => {
-        await updateAgentConversationJobForActor(actor, conversation.id, jobId);
-        emit?.({ type: "job", jobId });
-      },
+    onJob: async (jobId: string) => {
+      await updateAgentConversationJobForActor(actor, conversation.id, jobId);
+      emit?.({ type: "job", jobId });
     },
-    {
-      conversationId: conversation.id,
-      activeJobId: conversation.jobId,
+    onTool: async (part: AgentToolPart) => {
+      if (part.name !== "get_generation_status") {
+        parts = upsertAgentToolPart(parts, part);
+      }
+      emit?.(part);
     },
-  );
+  };
+
+  const result = isAgentPushDummyEnabled()
+    ? await runDummySellerAgentContinue(actor, hooks)
+    : await runSellerAgentForActor(
+        actor,
+        {
+          message: continueMessage(conversation.jobId),
+          history,
+        },
+        hooks,
+        {
+          conversationId: conversation.id,
+          activeJobId: conversation.jobId,
+        },
+      );
+
+  const reply = result.draftId
+    ? SELLER_AGENT_REPLIES.draftReady
+    : result.reply;
 
   await appendAgentConversationMessageForActor(actor, conversation.id, {
     role: "assistant",
-    content: result.reply,
+    content: reply,
+    parts: withAssistantTextPart(parts, reply),
   });
 
   if (result.draftId) {
@@ -124,7 +160,7 @@ export async function continueAgentChatForActor(
   return {
     conversationId: conversation.id,
     title: conversation.title,
-    reply: result.reply,
+    reply,
     draftId: result.draftId,
     draft: result.draft,
   };

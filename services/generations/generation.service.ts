@@ -5,7 +5,7 @@ import { GENERATION_LIST_DEFAULT_LIMIT } from "@/features/generations/constants"
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import { resolvePresetModel } from "@/services/user-models";
@@ -692,28 +692,28 @@ export async function deleteGeneration(
   const storagePaths: string[] = [];
 
   if (existing.output_url) {
-    const outputPath = getGenerationStoragePath(existing.output_url);
+    const outputPath = generationOwnedStoragePath(existing.output_url);
     if (outputPath) {
       storagePaths.push(outputPath);
     }
   }
 
   if (existing.model_source === "upload") {
-    const modelPath = getGenerationStoragePath(existing.model_image_url);
+    const modelPath = generationOwnedStoragePath(existing.model_image_url);
     if (modelPath) {
       storagePaths.push(modelPath);
     }
   }
 
   if (existing.clothing_image_url) {
-    const clothingPath = getGenerationStoragePath(existing.clothing_image_url);
+    const clothingPath = generationOwnedStoragePath(existing.clothing_image_url);
     if (clothingPath) {
       storagePaths.push(clothingPath);
     }
   }
 
   if (existing.product_image_url) {
-    const productPath = getGenerationStoragePath(existing.product_image_url);
+    const productPath = generationOwnedStoragePath(existing.product_image_url);
     if (productPath) {
       storagePaths.push(productPath);
     }

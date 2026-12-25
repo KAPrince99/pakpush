@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { upsertConversationToolPart } from "@/features/apps/lib/agent-task-cards";
 import { postAgentContinueStream } from "@/hooks/apps/agent-chat-request";
 import { agentChatKeys } from "@/lib/query/keys";
 import type { AgentChatResponse } from "@/schemas/agent/agent-chat.schema";
@@ -14,8 +15,13 @@ export function useContinueAgentChat() {
       await queryClient.cancelQueries({
         queryKey: agentChatKeys.detail(conversationId),
       });
+      const pendingAssistantId = crypto.randomUUID();
       return postAgentContinueStream(conversationId, (event) => {
-        if (event.type !== "status" && event.type !== "job") {
+        if (
+          event.type !== "status" &&
+          event.type !== "job" &&
+          event.type !== "tool"
+        ) {
           return;
         }
 
@@ -33,6 +39,16 @@ export function useContinueAgentChat() {
                 activityText: "Creating the on-model image",
               };
             }
+            if (event.type === "tool") {
+              return {
+                ...current,
+                messages: upsertConversationToolPart(
+                  current.messages,
+                  event,
+                  pendingAssistantId,
+                ),
+              };
+            }
             return { ...current, activityText: event.text };
           },
         );
@@ -43,7 +59,16 @@ export function useContinueAgentChat() {
         agentChatKeys.detail(data.conversationId),
       );
       const priorMessages = existing?.messages ?? [];
-      const hasAssistantMessage = priorMessages.some(
+      const pendingAssistant = [...priorMessages]
+        .reverse()
+        .find(
+          (message) =>
+            message.role === "assistant" && message.content.length === 0,
+        );
+      const savedMessages = priorMessages.filter(
+        (message) => message.id !== pendingAssistant?.id,
+      );
+      const hasAssistantMessage = savedMessages.some(
         (message) =>
           message.role === "assistant" && message.content === data.reply,
       );
@@ -62,15 +87,16 @@ export function useContinueAgentChat() {
             : (existing?.activityText ?? null),
           draft: data.draft,
           messages: [
-            ...priorMessages,
+            ...savedMessages,
             ...(hasAssistantMessage
               ? []
               : [
                   {
-                    id: crypto.randomUUID(),
+                    id: pendingAssistant?.id ?? crypto.randomUUID(),
                     role: "assistant" as const,
                     content: data.reply,
                     createdAt: new Date().toISOString(),
+                    parts: pendingAssistant?.parts ?? [],
                   },
                 ]),
           ],

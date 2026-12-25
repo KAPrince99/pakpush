@@ -31,16 +31,17 @@ Every request, response, tool call, and tool result is printed.
 
 ## Tools
 
-1. `list_catalog_items`
-2. `list_models_and_backgrounds`
-3. `list_channels`
-4. `start_on_model_generation`
-5. `get_generation_status`
-6. `generate_caption` — one caption for all channels
-7. `prepare_post_draft` — waiting for approval, no Buffer call
+1. `find_catalog_items`
+2. `find_model`
+3. `find_background`
+4. `list_channels`
+5. `start_on_model_generation`
+6. `get_generation_status`
+7. `generate_caption` — one caption for all channels
+8. `prepare_post_draft` — waiting for approval, no Buffer call
 
 ## Lab flags
 
 - `AGENT_LAB_MOCK_CLAUDE=1` — scripted Claude stand-in, no API call
-- `AGENT_LAB_FAIL_TOOL=list_catalog_items` — force a tool error
+- `AGENT_LAB_FAIL_TOOL=find_catalog_items` — force a tool error
 - `AGENT_LAB_FAIL_JOB=1` — make the mock job fail

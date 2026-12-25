@@ -9,7 +9,6 @@ import { writePersistedAgentMode } from "@/features/apps/agent-mode-persist";
 import { AgentChatStoreHydrator } from "@/features/apps/components/agent-chat-store-hydrator";
 import { AgentModeProvider } from "@/features/apps/components/agent-mode-provider";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
-import { AgentModeSwitch } from "@/features/apps/components/agent-mode-switch";
 import { AppsPage } from "@/features/apps/components/apps-page";
 
 const generationState = vi.hoisted(() => ({
@@ -28,16 +27,18 @@ vi.mock("@/hooks/on-model-generations/use-on-model-generation", () => ({
 vi.mock("@/features/buffer/components/buffer-post-sheet", () => ({
   BufferPostSheet: ({
     initialDraft,
+    initialCaption,
     imageUrls,
     onClose,
   }: {
     initialDraft?: { channels: Record<string, { caption: string }> } | null;
+    initialCaption?: string;
     imageUrls?: string[];
     onClose: () => void;
   }) => {
     const caption = initialDraft
       ? Object.values(initialDraft.channels)[0]?.caption
-      : "";
+      : (initialCaption ?? "");
 
     return (
       <div role="dialog" aria-label="Post to Buffer">
@@ -152,12 +153,14 @@ function defaultDetail(
         role: "user",
         content: "Dress Amani in the linen shirt",
         createdAt: "2026-12-23T12:00:00.000Z",
+        parts: [],
       },
       {
         id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
         role: "assistant",
         content: "I can dress Amani in that shirt.",
         createdAt: "2026-12-23T12:00:01.000Z",
+        parts: [],
       },
     ],
     draft: draft ?? null,
@@ -168,13 +171,15 @@ function mockAgentFetch(options?: {
   conversations?: { id: string; title: string; updatedAt: string }[];
   detail?: unknown;
   post?: unknown;
+  postDetail?: unknown;
+  postTools?: unknown[];
   statuses?: string[];
   continueDetail?: unknown;
   continuePost?: unknown;
   continueStatuses?: string[];
   hangContinue?: boolean;
 }) {
-  const conversations = options?.conversations ?? [];
+  let conversations = [...(options?.conversations ?? [])];
   const post = options?.post ?? defaultPost();
   let detail = options?.detail ?? defaultDetail();
   vi.stubGlobal(
@@ -183,6 +188,16 @@ function mockAgentFetch(options?: {
       const url = String(input);
       if (url === "/api/v1/agent/conversations") {
         return jsonResponse(conversations);
+      }
+      const deleteMatch = url.match(
+        /^\/api\/v1\/agent\/conversations\/([^/]+)$/,
+      );
+      if (deleteMatch && init?.method === "DELETE") {
+        const deletedId = deleteMatch[1];
+        conversations = conversations.filter(
+          (conversation) => conversation.id !== deletedId,
+        );
+        return jsonResponse({ id: deletedId });
       }
       if (
         url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue` &&
@@ -210,6 +225,36 @@ function mockAgentFetch(options?: {
             conversationId: data.conversationId,
             title: data.title,
           },
+          {
+            type: "tool",
+            id: "checking-image-status",
+            name: "get_generation_status",
+            status: "ok",
+          },
+          {
+            type: "tool",
+            id: "dummy-generate-caption",
+            name: "generate_caption",
+            status: "running",
+          },
+          {
+            type: "tool",
+            id: "dummy-generate-caption",
+            name: "generate_caption",
+            status: "ok",
+          },
+          {
+            type: "tool",
+            id: "dummy-prepare-draft",
+            name: "prepare_post_draft",
+            status: "running",
+          },
+          {
+            type: "tool",
+            id: "dummy-prepare-draft",
+            name: "prepare_post_draft",
+            status: "ok",
+          },
           ...(
             options?.continueStatuses ?? [
               "On-model image created",
@@ -222,6 +267,42 @@ function mockAgentFetch(options?: {
           { type: "done", data: continuePost },
         ]);
       }
+      const captionSheetMatch = url.match(
+        /^\/api\/v1\/agent\/conversations\/([^/]+)\/caption-sheet\?toolId=([^&]+)$/,
+      );
+      if (captionSheetMatch) {
+        const toolId = decodeURIComponent(captionSheetMatch[2] ?? "");
+        const messages =
+          detail &&
+          typeof detail === "object" &&
+          "messages" in detail &&
+          Array.isArray(detail.messages)
+            ? detail.messages
+            : [];
+        const tool = messages
+          .flatMap((message) =>
+            message &&
+            typeof message === "object" &&
+            "parts" in message &&
+            Array.isArray(message.parts)
+              ? message.parts
+              : [],
+          )
+          .find((part) => {
+            if (!part || typeof part !== "object") {
+              return false;
+            }
+            return (
+              "type" in part &&
+              part.type === "tool" &&
+              "id" in part &&
+              part.id === toolId &&
+              "name" in part &&
+              part.name === "generate_caption"
+            );
+          }) as { output?: unknown } | undefined;
+        return jsonResponse(tool?.output ?? null);
+      }
       if (url.startsWith("/api/v1/agent/conversations/")) {
         return jsonResponse(detail);
       }
@@ -229,14 +310,73 @@ function mockAgentFetch(options?: {
         const data = post as {
           conversationId: string;
           title: string;
+          reply: string;
         };
+        detail = options?.postDetail ?? {
+          ...(typeof detail === "object" && detail ? detail : defaultDetail()),
+          id: data.conversationId,
+          title: data.title,
+          messages: [
+            {
+              id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              role: "user",
+              content: "Dress Amani in the linen shirt",
+              createdAt: "2026-12-23T12:00:00.000Z",
+              parts: [],
+            },
+            {
+              id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+              role: "assistant",
+              content: data.reply,
+              createdAt: "2026-12-23T12:00:01.000Z",
+              parts: [
+                {
+                  type: "tool",
+                  id: "dummy-find-catalog",
+                  name: "find_catalog_items",
+                  status: "ok",
+                  input: { name: "linen shirt" },
+                  output: {
+                    outcome: "found",
+                    query: "linen shirt",
+                    match: { id: "cat_linen_shirt", name: "Linen shirt" },
+                    options: [],
+                  },
+                },
+              ],
+            },
+          ],
+        };
+        const postTools = options?.postTools ?? [
+          {
+            type: "tool",
+            id: "dummy-find-catalog",
+            name: "find_catalog_items",
+            status: "running",
+            input: { name: "linen shirt" },
+          },
+          {
+            type: "tool",
+            id: "dummy-find-catalog",
+            name: "find_catalog_items",
+            status: "ok",
+            input: { name: "linen shirt" },
+            output: {
+              outcome: "found",
+              query: "linen shirt",
+              match: { id: "cat_linen_shirt", name: "Linen shirt" },
+              options: [],
+            },
+          },
+        ];
         return ndjsonResponse([
           {
             type: "meta",
             conversationId: data.conversationId,
             title: data.title,
           },
-          ...(options?.statuses ?? ["Looking for images in the catalog"]).map(
+          ...postTools,
+          ...(options?.statuses ?? ["Looking for linen shirt"]).map(
             (text) => ({ type: "status", text }),
           ),
           { type: "done", data: post },
@@ -295,14 +435,16 @@ describe("Home agent mode", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows Agent mode next to Home tabs", () => {
+  it("shows tool tabs on Home without an Agent mode switch", () => {
     render(<ShellToolTabs />);
 
     expect(screen.getByRole("tablist", { name: "Tool types" })).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Agent mode" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("switch", { name: "Agent mode" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("hides Agent mode on Library", () => {
+  it("keeps tool tabs on Library without an Agent mode switch", () => {
     navigation.pathname = "/library";
     render(<ShellToolTabs />);
 
@@ -312,11 +454,23 @@ describe("Home agent mode", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("turns agent mode on in the Home URL and keeps the tool filter", () => {
-    navigation.searchParams = new URLSearchParams("tool=on-model");
-    render(<AgentModeSwitch />);
+  it("shows the Push launcher on the Home dashboard", () => {
+    renderApps(<AppsPage />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Agent mode" }));
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Create Flat lay products, sell instantly",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Push" })).toBeInTheDocument();
+  });
+
+  it("turns Push on in the Home URL and keeps the tool filter", () => {
+    navigation.searchParams = new URLSearchParams("tool=on-model");
+    renderApps(<AppsPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Push" }));
 
     expect(navigation.replace).toHaveBeenCalledWith(
       "/apps?tool=on-model&mode=agent",
@@ -325,35 +479,44 @@ describe("Home agent mode", () => {
     expect(document.cookie).toContain("pakpush-agent-mode=1");
   });
 
-  it("keeps chat open on Home after leaving and coming back without the query", async () => {
+  it("keeps Push open on Home after leaving and coming back without the query", async () => {
     writePersistedAgentMode(true);
     navigation.searchParams = new URLSearchParams();
     renderApps(<AppsPage />);
 
-    expect(await screen.findByRole("heading", { name: "Agent" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Push" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", {
+      screen.getByRole("heading", {
         level: 2,
         name: "Create Flat lay products, sell instantly",
       }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
   });
 
-  it("replaces tools cards with the chat shell", async () => {
+  it("opens the compact Push box and keeps the tools cards", async () => {
     navigation.searchParams = new URLSearchParams("mode=agent");
     renderApps(<AppsPage />);
 
-    expect(await screen.findByRole("heading", { name: "Agent" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Push" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", {
+      screen.getByRole("heading", {
         level: 2,
         name: "Create Flat lay products, sell instantly",
       }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Dress this product on a model" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open Push" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Close Push" }),
+    ).toBeInTheDocument();
   });
 
-  it("replaces Explore Tools with New chat in agent mode", async () => {
+  it("replaces Explore Tools with chats while Push is open", async () => {
     navigation.searchParams = new URLSearchParams("mode=agent");
     renderApps(
       <>
@@ -362,8 +525,24 @@ describe("Home agent mode", () => {
       </>,
     );
 
-    expect(await screen.findByRole("button", { name: "New chat" })).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole("button", { name: "New chat" })).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText("Chats")).toBeInTheDocument();
     expect(screen.queryByText("Explore Tools")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chats" })).not.toBeInTheDocument();
+  });
+
+  it("shows Explore Tools in the sidebar while Push is closed", () => {
+    renderApps(
+      <>
+        <AppSidebar />
+        <AppsPage />
+      </>,
+    );
+
+    expect(screen.getByText("Explore Tools")).toBeInTheDocument();
+    expect(screen.queryByText("Chats")).not.toBeInTheDocument();
   });
 
   it("sends a chat message to the agent route", async () => {
@@ -398,14 +577,85 @@ describe("Home agent mode", () => {
     expect(
       await screen.findByRole("button", { name: "Dress Amani in the linen shirt" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Linen shirt selected")).toBeInTheDocument();
     expect(
-      screen.getByText("Looking for images in the catalog"),
+      screen.getByLabelText("Linen shirt selected done"),
     ).toBeInTheDocument();
   });
 
-  it("shows live status under the chat while tools run", async () => {
+  it("shows three bouncing dots while Push is still starting a reply", async () => {
+    let finish: (() => void) | undefined;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/v1/agent/conversations") {
+          return jsonResponse([]);
+        }
+        if (url === "/api/v1/agent" && init?.method === "POST") {
+          await finished;
+          return ndjsonResponse([
+            {
+              type: "done",
+              data: defaultPost(),
+            },
+          ]);
+        }
+        if (url.startsWith("/api/v1/agent/conversations/")) {
+          return jsonResponse({
+            ...defaultDetail(),
+            messages: [
+              {
+                id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+                role: "user",
+                content: "Dress Amani in the linen shirt",
+                createdAt: "2026-12-23T12:00:00.000Z",
+                parts: [],
+              },
+            ],
+          });
+        }
+        return {
+          ok: false,
+          json: async () => ({ error: { message: "missing" } }),
+        };
+      }),
+    );
+
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    fireEvent.change(await screen.findByLabelText("Message"), {
+      target: { value: "Dress Amani in the linen shirt" },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send" })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dots = await screen.findByRole("status", { name: "Agent is replying" });
+    expect(dots.className).not.toMatch(/border/);
+    expect(dots.querySelectorAll(".agent-reply-dot")).toHaveLength(3);
+
+    finish?.();
+
+    expect(
+      await screen.findByText("I can dress Amani in that shirt."),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("status", { name: "Agent is replying" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows task cards with the box loader, then a blue check", async () => {
     const encoder = new TextEncoder();
-    let activityText = "Looking for images in the catalog";
+    let activityText = "Looking for linen shirt";
     let finish: (() => void) | undefined;
     const finished = new Promise<void>((resolve) => {
       finish = resolve;
@@ -451,22 +701,37 @@ describe("Home agent mode", () => {
                             conversationId: SAVED_CHAT_ID,
                             title: "Dress Amani in the linen shirt",
                           })}\n${JSON.stringify({
-                            type: "status",
-                            text: "Looking for images in the catalog",
+                            type: "tool",
+                            id: "dummy-find-catalog",
+                            name: "find_catalog_items",
+                            status: "running",
+                            input: { name: "linen shirt" },
                           })}\n`,
                         ),
                       };
                     }
                     if (step === 1) {
                       await finished;
-                      activityText = "Found the catalog images";
+                      activityText = "Linen shirt selected";
                       step = 2;
                       return {
                         done: false,
                         value: encoder.encode(
                           `${JSON.stringify({
-                            type: "status",
-                            text: "Found the catalog images",
+                            type: "tool",
+                            id: "dummy-find-catalog",
+                            name: "find_catalog_items",
+                            status: "ok",
+                            input: { name: "linen shirt" },
+                            output: {
+                              outcome: "found",
+                              query: "linen shirt",
+                              match: {
+                                id: "cat_linen_shirt",
+                                name: "Linen shirt",
+                              },
+                              options: [],
+                            },
                           })}\n${JSON.stringify({
                             type: "done",
                             data: defaultPost(),
@@ -502,29 +767,38 @@ describe("Home agent mode", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
+    const runningLabel = await screen.findByText("Looking for linen shirt");
+    expect(runningLabel).toHaveClass("studio-generation-status-text");
+    expect(runningLabel).toHaveClass("text-base");
+    expect(runningLabel).toHaveClass("font-normal");
+    expect(runningLabel.closest("div")?.className ?? "").not.toMatch(/border/);
+    expect(runningLabel.closest("button")?.className ?? "").toMatch(/w-fit/);
     expect(
-      await screen.findByText("Looking for images in the catalog"),
+      screen.getByRole("status", { name: "Looking for linen shirt" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("status", { name: "Agent is replying" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText("Running")).not.toBeInTheDocument();
 
     finish?.();
 
+    const finishedLabel = await screen.findByText("Linen shirt selected");
+    expect(finishedLabel).not.toHaveClass("studio-generation-status-text");
+    expect(finishedLabel).toHaveClass("text-base");
+    expect(finishedLabel).toHaveClass("font-normal");
+    expect(finishedLabel).toHaveClass("text-foreground");
     expect(
-      await screen.findByText("Found the catalog images"),
+      await screen.findByLabelText("Linen shirt selected done"),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("I can dress Amani in that shirt."),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(
-        screen.queryByRole("status", { name: "Agent is replying" }),
+        screen.queryByRole("status", { name: "Looking for linen shirt" }),
       ).not.toBeInTheDocument();
     });
   });
 
-  it("restores the saved status line when a chat is reopened", async () => {
+  it("restores finished task cards when a chat is reopened", async () => {
     mockAgentFetch({
       conversations: [
         {
@@ -533,7 +807,50 @@ describe("Home agent mode", () => {
           updatedAt: "2026-12-23T12:00:01.000Z",
         },
       ],
-      detail: defaultDetail("Found the catalog images"),
+      detail: {
+        ...defaultDetail("Found the catalog images"),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "I can dress Amani in that shirt.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "dummy-list-catalog",
+                name: "list_catalog_items",
+                status: "ok",
+                output: {
+                  items: [{ id: "cat_linen_shirt", name: "Linen shirt" }],
+                },
+              },
+              {
+                type: "tool",
+                id: "dummy-list-models",
+                name: "list_models_and_backgrounds",
+                status: "ok",
+                output: {
+                  models: [{ id: "amani", name: "Amani" }],
+                  backgrounds: [{ id: "ivory", label: "Ivory" }],
+                },
+              },
+              {
+                type: "tool",
+                id: "dummy-start-on-model",
+                name: "start_on_model_generation",
+                status: "ok",
+                input: {
+                  modelId: "amani",
+                  backgroundId: "ivory",
+                  topItemId: "cat_linen_shirt",
+                },
+              },
+            ],
+          },
+        ],
+      },
     });
     writePersistedAgentChatId(SAVED_CHAT_ID);
     navigation.searchParams = new URLSearchParams("mode=agent");
@@ -545,11 +862,273 @@ describe("Home agent mode", () => {
     );
 
     expect(
-      await screen.findByText("Found the catalog images"),
+      await screen.findByText("Linen shirt selected"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Amani selected")).toBeInTheDocument();
+    expect(screen.getByText("Ivory selected")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Linen shirt selected done"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Amani selected done")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ivory selected done")).toBeInTheDocument();
+  });
+
+  it("does not treat the first live list item as selected before a look starts", async () => {
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress a model",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Found the catalog images"),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "I found the catalog and models.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "live-list-catalog",
+                name: "list_catalog_items",
+                status: "ok",
+                output: {
+                  items: [
+                    { id: "item-1", name: "Red shirt" },
+                    { id: "item-2", name: "Blue trousers" },
+                  ],
+                },
+              },
+              {
+                type: "tool",
+                id: "live-list-models",
+                name: "list_models_and_backgrounds",
+                status: "ok",
+                output: {
+                  models: [
+                    { id: "amani", name: "Amani" },
+                    { id: "sade", name: "Sade" },
+                  ],
+                  backgrounds: [
+                    { id: "white", label: "White" },
+                    { id: "ivory", label: "Ivory" },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(await screen.findByText("Looked through catalog")).toBeInTheDocument();
+    expect(
+      screen.getByText("Looked through models and backgrounds"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Catalog ready")).not.toBeInTheDocument();
+    expect(screen.queryByText("Model selected")).not.toBeInTheDocument();
+    expect(screen.queryByText("Background selected")).not.toBeInTheDocument();
+    expect(screen.queryByText("Amani selected")).not.toBeInTheDocument();
+    expect(screen.queryByText("White selected")).not.toBeInTheDocument();
+    expect(screen.queryByText("Red shirt, Blue trousers")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Looked through catalog done"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("I found the catalog and models.")).toBeInTheDocument();
+  });
+
+  it("keeps a longer catalog question in the chat", async () => {
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress this product on a model",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Found the catalog images"),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress this product on a model",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content:
+              "Which item should I dress the model in? Tops: Red Flower Shirt, Puffy green Jacket.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "live-list-catalog",
+                name: "list_catalog_items",
+                status: "ok",
+                output: {
+                  items: [
+                    { id: "item-1", name: "Red Flower Shirt" },
+                    { id: "item-2", name: "Puffy green Jacket" },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(await screen.findByText("Looked through catalog")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Which item should I dress the model in? Tops: Red Flower Shirt, Puffy green Jacket.",
+      ),
     ).toBeInTheDocument();
   });
 
-  it("opens a saved chat from the sidebar", async () => {
+  it("shows Looking for Amani then Amani selected on a named look", async () => {
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Amani selected"),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "find-linen",
+                name: "find_catalog_items",
+                status: "ok",
+                input: { name: "linen shirt" },
+                output: {
+                  outcome: "found",
+                  query: "linen shirt",
+                  match: { id: "cat_linen_shirt", name: "Linen shirt" },
+                  options: [],
+                },
+              },
+              {
+                type: "tool",
+                id: "find-amani",
+                name: "find_model",
+                status: "ok",
+                input: { name: "Amani" },
+                output: {
+                  outcome: "found",
+                  query: "Amani",
+                  match: { id: "amani", name: "Amani" },
+                  options: [],
+                },
+              },
+              {
+                type: "tool",
+                id: "start-look",
+                name: "start_on_model_generation",
+                status: "ok",
+                input: {
+                  modelId: "amani",
+                  topItemId: "cat_linen_shirt",
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(await screen.findByText("Linen shirt selected")).toBeInTheDocument();
+    expect(screen.getByText("Amani selected")).toBeInTheDocument();
+    expect(screen.queryByText("Ivory selected")).not.toBeInTheDocument();
+    expect(screen.queryByText("Background selected")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Amani selected done")).toBeInTheDocument();
+  });
+
+  it("asks for clothes after Dress Amani without a background row", async () => {
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Amani selected"),
+        title: "Dress Amani",
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Amani",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "What clothes do you want Amani to wear?",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "find-amani",
+                name: "find_model",
+                status: "ok",
+                input: { name: "Amani" },
+                output: {
+                  outcome: "found",
+                  query: "Amani",
+                  match: { id: "amani", name: "Amani" },
+                  options: [],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(await screen.findByText("Amani selected")).toBeInTheDocument();
+    expect(
+      screen.getByText("What clothes do you want Amani to wear?"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Catalog ready")).not.toBeInTheDocument();
+    expect(screen.queryByText("Background selected")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ivory selected")).not.toBeInTheDocument();
+  });
+
+  it("opens a saved chat from the Push box", async () => {
     mockAgentFetch({
       conversations: [
         {
@@ -599,15 +1178,70 @@ describe("Home agent mode", () => {
       await screen.findByText("I can dress Amani in that shirt."),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "New chat" })[0]!);
 
-    expect(await screen.findByRole("heading", { name: "Agent" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Push" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Dress this product on a model" }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("I can dress Amani in that shirt."),
     ).not.toBeInTheDocument();
   });
 
-  it("keeps Creating the on-model image while the job is running", async () => {
+  it("deletes a saved chat from the Push chat list", async () => {
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(
+      <>
+        <AppSidebar />
+        <AppsPage />
+      </>,
+    );
+
+    expect(
+      await screen.findByText("I can dress Amani in that shirt."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Delete Dress Amani in the linen shirt",
+      }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Delete chat?" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", {
+          name: "Dress Amani in the linen shirt",
+        }),
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText("I can dress Amani in that shirt."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Dress this product on a model" }),
+    ).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/v1/agent/conversations/${SAVED_CHAT_ID}`,
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("keeps On-model image generation started while the job is running", async () => {
     const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     generationState.data = { status: "processing", error: null };
     mockAgentFetch({
@@ -618,18 +1252,49 @@ describe("Home agent mode", () => {
           updatedAt: "2026-12-23T12:00:01.000Z",
         },
       ],
-      detail: defaultDetail("Creating the on-model image", {
-        jobId,
-        jobStatus: "processing",
-      }),
+      detail: {
+        ...defaultDetail("Creating the on-model image", {
+          jobId,
+          jobStatus: "processing",
+        }),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content:
+              "Your on-model image is being created. It's still processing, and the chat will keep checking on it.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "running",
+              },
+            ],
+          },
+        ],
+      },
     });
     writePersistedAgentChatId(SAVED_CHAT_ID);
     navigation.searchParams = new URLSearchParams("mode=agent");
     renderApps(<AppsPage />);
 
     expect(
-      await screen.findByText("Creating the on-model image"),
+      await screen.findByText("On-model image generation started"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", {
+        name: "On-model image generation started",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("The on-model image is being created."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("It's still processing", { exact: false }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows On-model image created when the job finishes", async () => {
@@ -643,65 +1308,26 @@ describe("Home agent mode", () => {
           updatedAt: "2026-12-23T12:00:01.000Z",
         },
       ],
-      detail: defaultDetail("On-model image created", {
-        jobId,
-        jobStatus: "completed",
-      }),
-    });
-    writePersistedAgentChatId(SAVED_CHAT_ID);
-    navigation.searchParams = new URLSearchParams("mode=agent");
-    renderApps(<AppsPage />);
-
-    expect(
-      await screen.findByText("On-model image created"),
-    ).toBeInTheDocument();
-    await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith(
-        `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
-        expect.objectContaining({ method: "POST" }),
-      );
-    });
-  });
-
-  it("writes a caption and opens the Buffer sheet after the image is created", async () => {
-    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-    const draft = sampleDraft();
-    generationState.data = { status: "completed", error: null };
-    mockAgentFetch({
-      conversations: [
-        {
-          id: SAVED_CHAT_ID,
-          title: "Dress Amani in the linen shirt",
-          updatedAt: "2026-12-23T12:00:01.000Z",
-        },
-      ],
-      detail: defaultDetail("On-model image created", {
-        jobId,
-        jobStatus: "completed",
-      }),
-      continuePost: {
-        conversationId: SAVED_CHAT_ID,
-        title: "Dress Amani in the linen shirt",
-        reply: "Draft is ready for your approval.",
-        draftId: draft.id,
-        draft,
-      },
-      continueDetail: {
-        ...defaultDetail(
-          "Completed",
-          {
-            jobId,
-            jobStatus: "completed",
-          },
-          draft,
-        ),
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
         messages: [
-          ...defaultDetail().messages,
+          ...defaultDetail().messages.slice(0, 1),
           {
-            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
             role: "assistant",
-            content: "Draft is ready for your approval.",
-            createdAt: "2026-12-23T12:00:02.000Z",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "running",
+              },
+            ],
           },
         ],
       },
@@ -711,20 +1337,176 @@ describe("Home agent mode", () => {
     renderApps(<AppsPage />);
 
     expect(
+      await screen.findByLabelText("On-model image generated done"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The on-model image is being created."),
+    ).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith(
+      `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(
+      screen.queryByText("Draft is ready for your approval."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides a historical wait paragraph after the image is generated", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the Red Flower Shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail(
+          "Completed",
+          {
+            jobId,
+            jobStatus: "completed",
+          },
+          sampleDraft(),
+        ),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content:
+              "Your on-model image is being created. It's still processing, and the chat will keep checking on it.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "ok",
+              },
+            ],
+          },
+          {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            role: "assistant",
+            content:
+              "Caption: Brighten your day with this charming maroon floral shirt! Channels: Instagram and Twitter. Timing: now.",
+            createdAt: "2026-12-23T12:00:02.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption",
+                name: "generate_caption",
+                status: "ok",
+              },
+              {
+                type: "tool",
+                id: "prepare-draft",
+                name: "prepare_post_draft",
+                status: "ok",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByLabelText("On-model image generated done"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("It's still processing", { exact: false }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Brighten your day with this charming maroon floral shirt!", {
+        exact: false,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
       await screen.findByText("Draft is ready for your approval."),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Completed")).toBeInTheDocument();
+    expect(screen.getByText("Caption written")).toBeInTheDocument();
+    expect(screen.getByText("Draft ready")).toBeInTheDocument();
     expect(
-      await screen.findByRole("dialog", { name: "Post to Buffer" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(LIVE_LOOK)).toBeInTheDocument();
-    expect(screen.getByText("Linen look")).toBeInTheDocument();
-    expect(
-      screen.queryByText(
-        "The on-model image is ready. The job ID is",
-        { exact: false },
-      ),
+      screen.queryByText("Channels: Instagram and Twitter", { exact: false }),
     ).not.toBeInTheDocument();
+  });
+
+  it("stops after a finished look and does not caption or open the Buffer sheet", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "ok",
+                output: { jobId, status: "completed" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByLabelText("On-model image generated done"),
+    ).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith(
+      `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(
+      screen.getByText("You can look at it", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "here" })).toHaveAttribute(
+      "href",
+      `/library/on-model/${jobId}`,
+    );
+    expect(
+      screen.queryByText("Draft is ready for your approval."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Caption written")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "open push sheet to prepare content",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Dress Amani in the linen shirt")).toBeInTheDocument();
   });
 
   it("opens a Failed popup with the job reason", async () => {
@@ -787,12 +1569,43 @@ describe("Home agent mode", () => {
     renderApps(<AppsPage />);
 
     expect(
-      await screen.findByText("Creating the on-model image"),
+      await screen.findByText("On-model image generation started"),
     ).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalledWith(
       `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
       expect.objectContaining({ method: "POST" }),
     );
+  });
+
+  it("does not reopen the Buffer sheet when visiting a chat that already finished a draft", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: defaultDetail(
+        "Completed",
+        {
+          jobId,
+          jobStatus: "completed",
+        },
+        sampleDraft(),
+      ),
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("I can dress Amani in that shirt."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the Buffer sheet when the agent saves a draft", async () => {
@@ -822,18 +1635,62 @@ describe("Home agent mode", () => {
     expect(screen.getByText("Linen look")).toBeInTheDocument();
   });
 
-  it("turns agent mode off and clears the persisted switch", () => {
+  it("does not reopen the Buffer sheet after it is closed and the same chat is visited again", async () => {
+    mockAgentFetch({
+      post: {
+        conversationId: SAVED_CHAT_ID,
+        title: "Prepare the post",
+        reply: "Draft is ready for your approval.",
+        draftId: DRAFT_ID,
+        draft: sampleDraft(),
+      },
+      detail: defaultDetail("Completed", undefined, sampleDraft()),
+    });
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    const firstVisit = renderApps(<AppsPage />);
+
+    fireEvent.change(await screen.findByLabelText("Message"), {
+      target: { value: "Prepare the post" },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send" })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Post to Buffer" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+
+    firstVisit.unmount();
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("Draft is ready for your approval."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("closes Push and clears the persisted switch", async () => {
     writePersistedAgentMode(true);
     navigation.searchParams = new URLSearchParams("mode=agent");
-    render(<AgentModeSwitch />);
+    renderApps(<AppsPage />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Agent mode" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Close Push" }),
+    );
 
     expect(navigation.replace).toHaveBeenCalledWith("/apps", { scroll: false });
     expect(document.cookie).not.toContain("pakpush-agent-mode=1");
   });
 
-  it("restores tools cards when agent mode is off", () => {
+  it("restores tools cards when Push is closed", () => {
     renderApps(<AppsPage />);
 
     expect(
@@ -842,6 +1699,558 @@ describe("Home agent mode", () => {
         name: "Create Flat lay products, sell instantly",
       }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Agent" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Push" })).not.toBeInTheDocument();
+  });
+
+  it("links a finished look to that image’s Library page", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail(
+          "Completed",
+          {
+            jobId,
+            jobStatus: "completed",
+          },
+          sampleDraft(),
+        ),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "start-on-model",
+                name: "start_on_model_generation",
+                status: "ok",
+                output: { jobId, status: "processing" },
+              },
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "ok",
+                output: { jobId, status: "completed" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByLabelText("On-model image generated done"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("You can look at it", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "here" })).toHaveAttribute(
+      "href",
+      `/library/on-model/${jobId}`,
+    );
+  });
+
+  it("does not link a look that is still generating", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "processing", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Creating the on-model image", {
+          jobId,
+          jobStatus: "processing",
+        }),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "running",
+                output: { jobId, status: "processing" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("On-model image generation started"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "here" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("You can look at it", { exact: false }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not link a failed look", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = {
+      status: "failed",
+      error: "The model photo could not be used.",
+    };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail(null, {
+          jobId,
+          jobStatus: "failed",
+          jobError: "The model photo could not be used.",
+        }),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image could not be created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "error",
+                output: {
+                  jobId,
+                  status: "failed",
+                  error: "The model photo could not be used.",
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByRole("dialog", { name: "On-model image failed" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("On-model image failed").length).toBeGreaterThan(
+      1,
+    );
+    expect(screen.queryByText("Failed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Image failed")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "here" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("You can look at it", { exact: false }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("links each finished look to its own Library image", async () => {
+    const firstJobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const secondJobId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress this product on a model",
+          updatedAt: "2026-12-23T12:00:03.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail(
+          "Completed",
+          {
+            jobId: secondJobId,
+            jobStatus: "completed",
+          },
+          sampleDraft(),
+        ),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Amani in the Red Flower Shirt on the Ivory background",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "first-start",
+                name: "start_on_model_generation",
+                status: "ok",
+                output: { jobId: firstJobId, status: "processing" },
+              },
+              {
+                type: "tool",
+                id: "first-status",
+                name: "get_generation_status",
+                status: "ok",
+                output: { jobId: firstJobId, status: "completed" },
+              },
+            ],
+          },
+          {
+            id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+            role: "user",
+            content:
+              "Dress Ren in the camo pants and the red Nike jacket in the yellow hallway background",
+            createdAt: "2026-12-23T12:00:02.000Z",
+            parts: [],
+          },
+          {
+            id: "99999999-9999-4999-8999-999999999999",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "second-start",
+                name: "start_on_model_generation",
+                status: "ok",
+                output: { jobId: secondJobId, status: "processing" },
+              },
+              {
+                type: "tool",
+                id: "second-status",
+                name: "get_generation_status",
+                status: "ok",
+                output: { jobId: secondJobId, status: "completed" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    const links = await screen.findAllByRole("link", { name: "here" });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute("href", `/library/on-model/${firstJobId}`);
+    expect(links[1]).toHaveAttribute("href", `/library/on-model/${secondJobId}`);
+  });
+
+  it("writes a caption without opening the sheet until the seller clicks the link", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const caption = "A red Nike jacket with sea blue jeans.";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Diego in the sea blue jeans",
+          updatedAt: "2026-12-25T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Diego in the sea blue jeans and red nike jacket",
+            createdAt: "2026-12-25T12:00:00.000Z",
+            parts: [],
+          },
+        ],
+      },
+      post: {
+        conversationId: SAVED_CHAT_ID,
+        title: "Dress Diego in the sea blue jeans",
+        reply: "Caption written",
+        draftId: null,
+        draft: null,
+      },
+      postDetail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Create a caption",
+            createdAt: "2026-12-25T12:00:02.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption,
+                  imageUrl: LIVE_LOOK,
+                },
+              },
+            ],
+          },
+        ],
+      },
+      postTools: [
+        {
+          type: "tool",
+          id: "generate-caption-1",
+          name: "generate_caption",
+          status: "ok",
+          output: {
+            jobId,
+            caption,
+            imageUrl: LIVE_LOOK,
+          },
+        },
+      ],
+      statuses: ["Writing caption", "Caption written"],
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    fireEvent.change(await screen.findByLabelText("Message"), {
+      target: { value: "Create a caption" },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send" })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect((await screen.findAllByText("Caption written")).length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.queryByText("On-model image generation started"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "open push sheet to prepare content" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(caption)).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "open push sheet to prepare content" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Post to Buffer" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(LIVE_LOOK)).toBeInTheDocument();
+    expect(screen.getByText(caption)).toBeInTheDocument();
+  });
+
+  it("still shows Caption written when Claude returns a long reply", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content:
+              "Here is a long caption apology about burgundy jackets and patchwork denim.",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: LIVE_LOOK,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect((await screen.findAllByText("Caption written")).length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.queryByText("burgundy jackets", { exact: false }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens an older caption link with its own photo and caption", async () => {
+    const firstJobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const secondJobId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const firstLook = "https://cdn.example.com/diego-look.jpg";
+    const secondLook = "https://cdn.example.com/ren-look.jpg";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId: secondJobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId: firstJobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: firstLook,
+                },
+              },
+            ],
+          },
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:06.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-2",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId: secondJobId,
+                  caption: "Camo pants with a red Nike jacket.",
+                  imageUrl: secondLook,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    const links = await screen.findAllByRole("button", {
+      name: "open push sheet to prepare content",
+    });
+    expect(links).toHaveLength(2);
+    fireEvent.click(links[0]!);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Post to Buffer" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(firstLook)).toBeInTheDocument();
+    expect(
+      screen.getByText("A red Nike jacket with sea blue jeans."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(secondLook)).not.toBeInTheDocument();
+  });
+
+  it("does not open the post sheet when revisiting a caption chat", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    mockAgentFetch({
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Caption written",
+            createdAt: "2026-12-25T12:00:03.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "generate-caption-1",
+                name: "generate_caption",
+                status: "ok",
+                output: {
+                  jobId,
+                  caption: "A red Nike jacket with sea blue jeans.",
+                  imageUrl: LIVE_LOOK,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByRole("button", {
+        name: "open push sheet to prepare content",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
   });
 });

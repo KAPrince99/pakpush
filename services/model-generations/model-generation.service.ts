@@ -3,7 +3,7 @@ import "server-only";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { AppError, logServerError } from "@/lib/errors";
 import {
-  getGenerationStoragePath,
+  generationOwnedStoragePath,
   removeGenerationObjects,
 } from "@/services/storage";
 import type { CreateModelGenerationInput } from "@/schemas/model-generation/model-generation.schema";
@@ -232,14 +232,14 @@ export async function deleteModelGeneration(
   const storagePaths: string[] = [];
 
   if (existing.output_url) {
-    const outputPath = getGenerationStoragePath(existing.output_url);
+    const outputPath = generationOwnedStoragePath(existing.output_url);
     if (outputPath) {
       storagePaths.push(outputPath);
     }
   }
 
   for (const url of resolveModelGenerationSourceUrls(existing)) {
-    const sourcePath = getGenerationStoragePath(url);
+    const sourcePath = generationOwnedStoragePath(url);
     if (sourcePath) {
       storagePaths.push(sourcePath);
     }

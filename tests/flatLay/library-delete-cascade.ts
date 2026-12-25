@@ -18,6 +18,10 @@ vi.mock("@/services/storage", () => ({
     url.includes("cdn.example.com")
       ? url.replace("https://cdn.example.com/", "generations/")
       : null,
+  generationOwnedStoragePath: (url: string) =>
+    url.includes("cdn.example.com")
+      ? url.replace("https://cdn.example.com/", "generations/")
+      : null,
   removeGenerationObjects: removeObjectsMock,
 }));
 

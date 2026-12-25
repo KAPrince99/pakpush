@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { BufferConnectedNotice } from "@/features/buffer/components/buffer-connected-notice";
 import { BufferDuplicateImageDialog } from "@/features/buffer/components/buffer-duplicate-image-dialog";
 import { BufferFieldError } from "@/features/buffer/components/buffer-field-error";
@@ -23,14 +24,16 @@ type BufferPostSheetProps = {
   imageUrls: string[];
   onClose: () => void;
   initialDraft?: PrepareContentDraft | null;
+  initialCaption?: string;
 };
 
 export const BufferPostSheet = memo(function BufferPostSheet({
   imageUrls,
   onClose,
   initialDraft = null,
+  initialCaption = "",
 }: BufferPostSheetProps) {
-  const sheet = useBufferPostSheet(imageUrls, initialDraft);
+  const sheet = useBufferPostSheet(imageUrls, initialDraft, initialCaption);
 
   const handleClose = useCallback(() => {
     const result = sheet.requestClose();
@@ -43,13 +46,30 @@ export const BufferPostSheet = memo(function BufferPostSheet({
     sheet.cancelDirtyClose();
     onClose();
   }, [onClose, sheet]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const tourHidden =
+    sheet.viewingDrafts ||
+    sheet.viewingPreview ||
+    sheet.pickingImage ||
+    sheet.pickingTime ||
+    Boolean(sheet.pendingImageUrls) ||
+    sheet.confirmingClose ||
+    Boolean(sheet.addedMessage) ||
+    Boolean(sheet.draftSavedMessage);
+
+  let content: ReactNode = null;
 
   if (sheet.postedMessage) {
-    return <BufferConnectedNotice message={sheet.postedMessage} onDone={onClose} />;
-  }
-
-  if (sheet.publishOutcomes && sheet.publishOutcomes.length > 0) {
-    return (
+    content = (
+      <BufferConnectedNotice message={sheet.postedMessage} onDone={onClose} />
+    );
+  } else if (sheet.publishOutcomes && sheet.publishOutcomes.length > 0) {
+    content = (
       <BufferPublishMixedNotice
         mode={sheet.publishOutcomeMode}
         channels={sheet.publishOutcomes}
@@ -63,123 +83,120 @@ export const BufferPostSheet = memo(function BufferPostSheet({
         onClose={sheet.dismissPublishOutcomes}
       />
     );
-  }
-
-  if (sheet.postError) {
-    return (
-      <BufferReturnNotice message={sheet.postError} onClose={sheet.dismissPostError} />
+  } else if (sheet.postError) {
+    content = (
+      <BufferReturnNotice
+        message={sheet.postError}
+        onClose={sheet.dismissPostError}
+      />
+    );
+  } else {
+    content = (
+      <>
+        <BufferPostFrame
+          customiseActive={sheet.editSeparately}
+          previewActive={sheet.viewingPreview}
+        >
+          {!sheet.viewingDrafts && !sheet.viewingPreview ? (
+            <div
+              id="buffer-post-editor-images"
+              className="flex h-[42vh] min-h-0 flex-col gap-1.5 overflow-hidden sm:h-full"
+            >
+              <BufferPostPreview
+                imageUrls={sheet.imageUrls}
+                onRemoveImage={sheet.removeImageAt}
+                onAddImage={sheet.openAddImagePicker}
+                canAddImage={sheet.canAddImage}
+              />
+              <BufferFieldError message={sheet.imageError} />
+            </div>
+          ) : null}
+          {sheet.viewingPreview ? (
+            <BufferChannelPhonePreview
+              items={sheet.previewItems}
+              onBack={sheet.closePreview}
+            />
+          ) : (
+            <form
+              className={cn(
+                "flex min-h-0 flex-col gap-5",
+                sheet.pickingImage || sheet.viewingDrafts
+                  ? "overflow-hidden"
+                  : "overflow-y-auto",
+                sheet.viewingDrafts ? "sm:col-span-2" : null,
+              )}
+              onSubmit={sheet.onSubmit}
+              noValidate
+            >
+              {sheet.viewingDrafts ? (
+                <BufferPostDraftsList
+                  drafts={sheet.drafts}
+                  pending={sheet.draftsPending}
+                  failed={sheet.draftsFailed}
+                  onBack={sheet.closeDrafts}
+                  onOpen={sheet.hydrateFromDraft}
+                  onDelete={sheet.deleteDraftFromList}
+                  deletingId={sheet.deletingDraftId}
+                />
+              ) : sheet.pickingImage ? (
+                <BufferPostImagePicker
+                  empty={sheet.imageUrls.length === 0}
+                  remainingSlots={sheet.remainingImageSlots}
+                  onCancel={sheet.cancelImagePicker}
+                  onConfirm={sheet.addImages}
+                />
+              ) : sheet.pickingTime ? (
+                <BufferPostSchedule
+                  scheduledAt={sheet.scheduledAt}
+                  onCancel={sheet.cancelSchedule}
+                  onDone={sheet.confirmSchedule}
+                />
+              ) : (
+                <BufferPostDetails sheet={sheet} onClose={handleClose} />
+              )}
+            </form>
+          )}
+        </BufferPostFrame>
+        <BufferPostTour spotlightHidden={tourHidden} />
+        {sheet.addedMessage ? (
+          <BufferConnectedNotice
+            message={sheet.addedMessage}
+            onDone={sheet.dismissAddedMessage}
+          />
+        ) : null}
+        {sheet.draftSavedMessage ? (
+          <BufferConnectedNotice
+            key={sheet.draftSavedMessage}
+            message={sheet.draftSavedMessage}
+            tone="app"
+            onDone={sheet.dismissDraftSavedMessage}
+          />
+        ) : null}
+        {sheet.pendingImageUrls ? (
+          <BufferDuplicateImageDialog
+            imageUrls={sheet.duplicateImageUrls}
+            onCancel={sheet.cancelDuplicateImage}
+            onConfirm={sheet.confirmDuplicateImage}
+          />
+        ) : null}
+        {sheet.confirmingClose ? (
+          <BufferPostDirtyCloseDialog
+            saving={sheet.draftSaving}
+            canSave={sheet.canSaveDraft}
+            onCancel={sheet.cancelDirtyClose}
+            onDiscard={handleDiscardClose}
+            onSave={() => {
+              void sheet.saveDraftAndClose(onClose);
+            }}
+          />
+        ) : null}
+      </>
     );
   }
 
-  const tourHidden =
-    sheet.viewingDrafts ||
-    sheet.viewingPreview ||
-    sheet.pickingImage ||
-    sheet.pickingTime ||
-    Boolean(sheet.pendingImageUrls) ||
-    sheet.confirmingClose ||
-    Boolean(sheet.addedMessage) ||
-    Boolean(sheet.draftSavedMessage);
+  if (!mounted) {
+    return null;
+  }
 
-  return (
-    <>
-      <BufferPostFrame
-        customiseActive={sheet.editSeparately}
-        previewActive={sheet.viewingPreview}
-      >
-        {!sheet.viewingDrafts && !sheet.viewingPreview ? (
-          <div
-            id="buffer-post-editor-images"
-            className="flex h-[42vh] min-h-0 flex-col gap-1.5 overflow-hidden sm:h-full"
-          >
-            <BufferPostPreview
-              imageUrls={sheet.imageUrls}
-              onRemoveImage={sheet.removeImageAt}
-              onAddImage={sheet.openAddImagePicker}
-              canAddImage={sheet.canAddImage}
-            />
-            <BufferFieldError message={sheet.imageError} />
-          </div>
-        ) : null}
-        {sheet.viewingPreview ? (
-          <BufferChannelPhonePreview
-            items={sheet.previewItems}
-            onBack={sheet.closePreview}
-          />
-        ) : (
-          <form
-            className={cn(
-              "flex min-h-0 flex-col gap-5",
-              sheet.pickingImage || sheet.viewingDrafts
-                ? "overflow-hidden"
-                : "overflow-y-auto",
-              sheet.viewingDrafts ? "sm:col-span-2" : null,
-            )}
-            onSubmit={sheet.onSubmit}
-            noValidate
-          >
-            {sheet.viewingDrafts ? (
-              <BufferPostDraftsList
-                drafts={sheet.drafts}
-                pending={sheet.draftsPending}
-                failed={sheet.draftsFailed}
-                onBack={sheet.closeDrafts}
-                onOpen={sheet.hydrateFromDraft}
-                onDelete={sheet.deleteDraftFromList}
-                deletingId={sheet.deletingDraftId}
-              />
-            ) : sheet.pickingImage ? (
-              <BufferPostImagePicker
-                empty={sheet.imageUrls.length === 0}
-                remainingSlots={sheet.remainingImageSlots}
-                onCancel={sheet.cancelImagePicker}
-                onConfirm={sheet.addImages}
-              />
-            ) : sheet.pickingTime ? (
-              <BufferPostSchedule
-                scheduledAt={sheet.scheduledAt}
-                onCancel={sheet.cancelSchedule}
-                onDone={sheet.confirmSchedule}
-              />
-            ) : (
-              <BufferPostDetails sheet={sheet} onClose={handleClose} />
-            )}
-          </form>
-        )}
-      </BufferPostFrame>
-      <BufferPostTour spotlightHidden={tourHidden} />
-      {sheet.addedMessage ? (
-        <BufferConnectedNotice
-          message={sheet.addedMessage}
-          onDone={sheet.dismissAddedMessage}
-        />
-      ) : null}
-      {sheet.draftSavedMessage ? (
-        <BufferConnectedNotice
-          key={sheet.draftSavedMessage}
-          message={sheet.draftSavedMessage}
-          tone="app"
-          onDone={sheet.dismissDraftSavedMessage}
-        />
-      ) : null}
-      {sheet.pendingImageUrls ? (
-        <BufferDuplicateImageDialog
-          imageUrls={sheet.duplicateImageUrls}
-          onCancel={sheet.cancelDuplicateImage}
-          onConfirm={sheet.confirmDuplicateImage}
-        />
-      ) : null}
-      {sheet.confirmingClose ? (
-        <BufferPostDirtyCloseDialog
-          saving={sheet.draftSaving}
-          canSave={sheet.canSaveDraft}
-          onCancel={sheet.cancelDirtyClose}
-          onDiscard={handleDiscardClose}
-          onSave={() => {
-            void sheet.saveDraftAndClose(onClose);
-          }}
-        />
-      ) : null}
-    </>
-  );
+  return createPortal(content, document.body);
 });

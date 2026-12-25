@@ -97,6 +97,19 @@ function matchModel(text: string) {
   return MODELS.find((model) => text.includes(model.name.toLowerCase()));
 }
 
+function namedBackground(text: string) {
+  if (text.includes("yellow lamp")) {
+    return "yellow lamp";
+  }
+  if (text.includes("ivory")) {
+    return "ivory";
+  }
+  if (text.includes("white")) {
+    return "white";
+  }
+  return null;
+}
+
 function matchChannels(text: string) {
   const matched = CHANNELS.filter(
     (channel) =>
@@ -145,48 +158,57 @@ function textReply(text: string): MockClaudeResponse {
   return reply([{ type: "text", text }], "end_turn");
 }
 
+function foundMatch(turn: ToolTurn | undefined) {
+  const data = asRecord(turn?.result.data);
+  const match = asRecord(data.match);
+  return data.outcome === "found" && typeof match.id === "string" ? match : null;
+}
+
+function catalogFindTurns(turns: ToolTurn[]) {
+  return turns.filter((turn) => turn.name === "find_catalog_items");
+}
+
 export function createMockClaudeMessage(messages: MessageParam[]): MockClaudeResponse {
   const text = userText(messages).toLowerCase();
   const turns = collectToolTurns(messages);
-  const catalogTurn = lastResult(turns, "list_catalog_items");
-  const modelsTurn = lastResult(turns, "list_models_and_backgrounds");
+  const catalogTurns = catalogFindTurns(turns);
+  const modelTurn = lastResult(turns, "find_model");
+  const backgroundTurn = lastResult(turns, "find_background");
   const channelsTurn = lastResult(turns, "list_channels");
   const startTurn = lastResult(turns, "start_on_model_generation");
   const statusTurn = lastResult(turns, "get_generation_status");
   const captionTurn = lastResult(turns, "generate_caption");
   const draftTurn = lastResult(turns, "prepare_post_draft");
+  const failedFind = [...catalogTurns, modelTurn, backgroundTurn].find(
+    (turn) => turn && !turn.result.ok,
+  );
 
-  if (catalogTurn && !catalogTurn.result.ok) {
+  if (failedFind) {
     return textReply(
-      `I could not read the catalog: ${catalogTurn.result.error ?? "unknown error"}. I will not invent items.`,
+      `I could not look that up: ${failedFind.result.error ?? "unknown error"}. I will not invent items.`,
     );
   }
 
   if (wantsCatalogOnly(text)) {
-    if (!catalogTurn) {
-      return reply([toolUse("list_catalog_items")], "tool_use");
+    if (catalogTurns.length === 0) {
+      return reply([toolUse("find_catalog_items")], "tool_use");
     }
-    const items = (asRecord(catalogTurn.result.data).items as Array<{ name: string; type: string }>) ?? [];
-    const names = items.map((item) => `${item.name} (${item.type})`).join(", ");
+    const options =
+      (asRecord(catalogTurns[0]?.result.data).options as Array<{
+        name: string;
+        type: string;
+      }>) ?? [];
+    const names = options.map((item) => `${item.name} (${item.type})`).join(", ");
     return textReply(`You have: ${names}.`);
   }
 
-  if (!catalogTurn || !modelsTurn) {
-    const calls = [];
-    if (!catalogTurn) calls.push(toolUse("list_catalog_items"));
-    if (!modelsTurn) calls.push(toolUse("list_models_and_backgrounds"));
-    if (wantsDraft(text) && !channelsTurn) calls.push(toolUse("list_channels"));
-    return reply(calls, "tool_use");
-  }
-
   if (text.includes("red sequin cape")) {
-    return textReply(
-      "The red sequin cape is not in your catalog. I can use the linen shirt, black trousers, or denim jacket.",
-    );
+    return textReply("The red sequin cape is not in your catalog.");
   }
 
   const garments = matchCatalogItems(text);
   const model = matchModel(text);
+  const backgroundName = namedBackground(text);
   const wantsGeneration = includesAny(text, [
     "dress",
     "put",
@@ -198,31 +220,71 @@ export function createMockClaudeMessage(messages: MessageParam[]): MockClaudeRes
   ]);
 
   if (wantsGeneration && garments.length === 0) {
+    if (model && !modelTurn) {
+      return reply([toolUse("find_model", { name: model.name })], "tool_use");
+    }
     return textReply(
-      "Which catalog item should I use? I can see the linen shirt, black trousers, and denim jacket.",
+      model
+        ? `What clothes do you want ${model.name} to wear?`
+        : "What clothes do you want the model to wear?",
     );
   }
 
   if (wantsGeneration && !model) {
-    return textReply("Which model should I use? Amani, Sade, Ayo, Diego, Ren, or Iris.");
+    return textReply("Which model should I use?");
+  }
+
+  const neededCatalogFinds = garments.filter(
+    (item) =>
+      !catalogTurns.some(
+        (turn) =>
+          String(turn.input.name ?? "").toLowerCase() === item.name.toLowerCase(),
+      ),
+  );
+  if (neededCatalogFinds.length > 0 || (model && !modelTurn) || (backgroundName && !backgroundTurn)) {
+    const calls = [];
+    for (const item of neededCatalogFinds) {
+      calls.push(toolUse("find_catalog_items", { name: item.name }));
+    }
+    if (model && !modelTurn) {
+      calls.push(toolUse("find_model", { name: model.name }));
+    }
+    if (backgroundName && !backgroundTurn) {
+      calls.push(toolUse("find_background", { name: backgroundName }));
+    }
+    if (wantsDraft(text) && !channelsTurn) {
+      calls.push(toolUse("list_channels"));
+    }
+    return reply(calls, "tool_use");
+  }
+
+  const foundGarments = catalogTurns
+    .map((turn) => foundMatch(turn))
+    .filter((match): match is Record<string, unknown> => Boolean(match));
+  const foundModel = foundMatch(modelTurn);
+  const foundBackground = foundMatch(backgroundTurn);
+
+  if (wantsGeneration && foundGarments.length === 0) {
+    return textReply("What clothes do you want the model to wear?");
+  }
+
+  if (wantsGeneration && !foundModel) {
+    return textReply("Which model should I use?");
   }
 
   if (wantsGeneration && !startTurn) {
-    const top = garments.find((item) => item.type === "top" || item.type === "product");
-    const bottom = garments.find((item) => item.type === "bottom");
-    const backgroundId = text.includes("yellow lamp")
-      ? "yellow-lamp"
-      : text.includes("white")
-        ? "white"
-        : "ivory";
+    const top = foundGarments.find(
+      (item) => item.type === "top" || item.type === "product",
+    );
+    const bottom = foundGarments.find((item) => item.type === "bottom");
 
     return reply(
       [
         toolUse("start_on_model_generation", {
-          modelId: model?.id,
+          modelId: foundModel?.id,
           ...(top ? { topItemId: top.id } : {}),
           ...(bottom ? { bottomItemId: bottom.id } : {}),
-          backgroundId,
+          ...(foundBackground ? { backgroundId: foundBackground.id } : {}),
         }),
       ],
       "tool_use",
@@ -295,5 +357,5 @@ export function createMockClaudeMessage(messages: MessageParam[]): MockClaudeRes
     return textReply(`The On-Model image is ready: ${outputUrl}`);
   }
 
-  return textReply("Tell me which catalog clothes to use, which model, and whether you want a caption.");
+  return textReply("Tell me which catalog clothes to use and which model.");
 }
