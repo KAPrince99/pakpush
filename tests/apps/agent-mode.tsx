@@ -1238,6 +1238,11 @@ describe("Home agent mode", () => {
     expect(
       await screen.findByRole("dialog", { name: "Delete chat?" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Dress Amani in the linen shirt will be removed. Drafts, posts, Library images, and catalog products stay.",
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {

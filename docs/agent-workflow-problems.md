@@ -2,7 +2,7 @@
 
 Living log of problems found while building the Pakpush seller agent, now called **Push**.
 
-Last updated: 25 Dec 2026, after Push sheet reopen.
+Last updated: 25 Dec 2026, after chat delete keeps generated work.
 
 Update this file as new problems appear. Keep each item factual: what happened, why it mattered, and whether it is still open. When work is planned next, record what is about to be solved and how.
 
@@ -148,6 +148,13 @@ The saved conversation stays the historical record. Claude history is rebuilt fr
 The caption link used to open a fresh sheet from the original photo and caption. After Save, Close still asked **Save this draft?**. A second Save created another draft. After Post, reopen acted as if nothing had been posted.
 
 The caption now remembers its saved draft. Reopen restores that draft and stays clean until a later edit. Save updates the same draft. After a successful post, reopen shows **Last post** and **Post again**, and Close with no edits just closes.
+
+### Chat delete keeps generated work
+
+**When:** 25 Dec 2026  
+**Request:** delete a Push chat
+
+Deleting a chat removes that conversation and its messages. Drafts, posts, Library images, and catalog products stay. The delete path does not call draft, post, Library, catalog, or storage cleanup.
 
 ### Caption prepares the post sheet
 
@@ -345,7 +352,7 @@ While diagnosing the second-look labels, a debug edit left a duplicate `}, [` in
 
 #### Chats could not be deleted
 
-Saved chats had no delete control. Delete now removes the conversation and its messages. Generated images stay in Library.
+Saved chats had no delete control. Delete now removes the conversation and its messages. Drafts, posts, Library images, and catalog products stay.
 
 #### The first sidebar pass left Explore Tools in place
 

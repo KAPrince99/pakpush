@@ -2,7 +2,7 @@
 
 Living record of how the On-Model seller agent, **Push**, actually works today.
 
-Last updated: 25 Dec 2026, after Push sheet reopen.
+Last updated: 25 Dec 2026, after chat delete keeps generated work.
 
 Update this file as the agent is fixed. Keep it in plain language: what the seller sends, what the server does, what Claude receives, what Claude sends back, and what the chat shows. The examples stay close to the live chats we have already walked through.
 
@@ -425,6 +425,15 @@ The connected posting path is:
 5. The Push sheet receives the photo and the caption, and opens only when you click the link. This is built.
 6. Later messages in the same chat remember the finished look and the caption. This is built.
 7. Reopening a caption sheet restores the saved draft or the already-posted state. This is built.
+8. Deleting a chat removes that chat and its messages only. Drafts, posts, Library images, and catalog products stay.
+
+---
+
+## Deleting a chat
+
+You can delete a saved chat from the Push sidebar. Delete removes that conversation and its messages. It does not delete a draft saved from that chat, a post made from that look, the generated image in Library, or a catalog product. A look that is still generating keeps running, and the finished image still lands in Library.
+
+After the chat is gone, the **open push sheet to prepare content** link for that conversation is gone with it. The draft is still on the Drafts page. The look is still in Library. The post is still in Media Posts.
 
 ---
 
@@ -433,6 +442,7 @@ The connected posting path is:
 Use these files when the behavior changes and this record needs an update.
 
 - Chat send and save: `services/agent/send-agent-chat.service.ts`
+- Chat delete: `services/agent/agent-conversation.service.ts`
 - Claude history rebuild: `services/agent/claude-history.service.ts`
 - Claude loop: `services/agent/run-seller-agent.service.ts`
 - Standing instructions and finished-look prompt: `services/agent/seller-agent-prompt.ts`

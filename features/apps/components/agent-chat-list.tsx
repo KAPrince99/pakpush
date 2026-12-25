@@ -131,8 +131,8 @@ export function AgentChatList() {
               Delete this chat?
             </h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              {pendingDelete.title} will be removed. Generated images stay in
-              Library.
+              {pendingDelete.title} will be removed. Drafts, posts, Library
+              images, and catalog products stay.
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <Button

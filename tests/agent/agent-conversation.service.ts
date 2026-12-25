@@ -5,11 +5,15 @@ vi.mock("server-only", () => ({}));
 const tables = vi.hoisted(() => {
   const conversations: Record<string, unknown>[] = [];
   const messages: Record<string, unknown>[] = [];
+  const accessedTables: string[] = [];
+  const storageRemove = vi.fn();
   let nextId = 1;
 
   function reset() {
     conversations.length = 0;
     messages.length = 0;
+    accessedTables.length = 0;
+    storageRemove.mockReset();
     nextId = 1;
   }
 
@@ -22,7 +26,12 @@ const tables = vi.hoisted(() => {
 
   function createAdminSupabaseClient() {
     return {
-      from(table: "agent_conversations" | "agent_messages") {
+      from(table: string) {
+        accessedTables.push(table);
+        if (table !== "agent_conversations" && table !== "agent_messages") {
+          throw new Error(`Chat storage must not touch ${table}.`);
+        }
+
         const filters: { column: string; value: unknown }[] = [];
         let orderColumn: string | null = null;
         let ascending = true;
@@ -133,11 +142,50 @@ const tables = vi.hoisted(() => {
 
         return builder;
       },
+      storage: {
+        from() {
+          return {
+            remove: storageRemove,
+          };
+        },
+      },
     };
   }
 
-  return { conversations, messages, reset, createAdminSupabaseClient };
+  return {
+    conversations,
+    messages,
+    accessedTables,
+    storageRemove,
+    reset,
+    createAdminSupabaseClient,
+  };
 });
+
+const deletePrepareContentDraftForActorMock = vi.hoisted(() => vi.fn());
+const deleteOnModelGenerationForActorMock = vi.hoisted(() => vi.fn());
+const deleteCatalogItemForActorMock = vi.hoisted(() => vi.fn());
+const removeSucceededBufferPublishForActorMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/services/buffer/prepare-content-draft.service", () => ({
+  deletePrepareContentDraft: deletePrepareContentDraftForActorMock,
+  readPrepareContentDraftForActor: vi.fn(),
+}));
+
+vi.mock(
+  "@/services/on-model-generations/on-model-generation-write.service",
+  () => ({
+    deleteOnModelGeneration: deleteOnModelGenerationForActorMock,
+  }),
+);
+
+vi.mock("@/services/catalog/catalog-item.service", () => ({
+  deleteCatalogItem: deleteCatalogItemForActorMock,
+}));
+
+vi.mock("@/services/buffer/buffer-publish.service", () => ({
+  removeSucceededBufferPublish: removeSucceededBufferPublishForActorMock,
+}));
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminSupabaseClient: tables.createAdminSupabaseClient,
@@ -466,5 +514,49 @@ describe("agent conversation service", () => {
     await expect(
       getAgentConversationForActor(owner, conversation.id),
     ).rejects.toBeInstanceOf(AppError);
+  });
+
+  it("deletes only the chat and its messages", async () => {
+    const owner = createUiActor("user-1");
+    const conversation = await createAgentConversationForActor(
+      owner,
+      "Linen look",
+    );
+    await appendAgentConversationMessageForActor(owner, conversation.id, {
+      role: "user",
+      content: "Dress Amani in linen",
+    });
+
+    const row = tables.conversations.find(
+      (entry) => entry.id === conversation.id,
+    );
+    expect(row).toBeTruthy();
+    if (row) {
+      row.active_job_id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+      row.draft_id = "11111111-1111-4111-8111-111111111111";
+    }
+
+    tables.accessedTables.length = 0;
+    deletePrepareContentDraftForActorMock.mockReset();
+    deleteOnModelGenerationForActorMock.mockReset();
+    deleteCatalogItemForActorMock.mockReset();
+    removeSucceededBufferPublishForActorMock.mockReset();
+
+    await expect(
+      deleteAgentConversationForActor(owner, conversation.id),
+    ).resolves.toEqual({ id: conversation.id });
+
+    expect(tables.conversations).toEqual([]);
+    expect(tables.messages).toEqual([]);
+    expect(tables.accessedTables).toEqual([
+      "agent_conversations",
+      "agent_conversations",
+    ]);
+    expect(tables.storageRemove).not.toHaveBeenCalled();
+    expect(deletePrepareContentDraftForActorMock).not.toHaveBeenCalled();
+    expect(deleteOnModelGenerationForActorMock).not.toHaveBeenCalled();
+    expect(deleteCatalogItemForActorMock).not.toHaveBeenCalled();
+    expect(removeSucceededBufferPublishForActorMock).not.toHaveBeenCalled();
+    expect(getOnModelGenerationForActorMock).not.toHaveBeenCalled();
   });
 });
