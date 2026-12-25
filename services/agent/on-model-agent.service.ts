@@ -46,6 +46,7 @@ export type SellerAgentSession = {
   conversationId: string | null;
   activeJobId: string | null;
   captionWrittenThisTurn?: boolean;
+  sellerCaptionRequest?: string | null;
 };
 
 function isStudioBackgroundPresetId(
@@ -285,7 +286,25 @@ async function requirePublicCompletedOnModelOutput(actor: Actor, jobId: string) 
   return view;
 }
 
-export async function generateCaptionForAgent(actor: Actor, jobId: string) {
+function captionInstructionsForSeller(
+  base: string,
+  sellerRequest: string | null | undefined,
+) {
+  const request = sellerRequest?.trim() ?? "";
+  if (!request) {
+    return base;
+  }
+
+  const extra = `Seller request: ${request}`;
+  const combined = `${base}\n\n${extra}`;
+  return combined.length <= 500 ? combined : combined.slice(0, 500);
+}
+
+export async function generateCaptionForAgent(
+  actor: Actor,
+  jobId: string,
+  sellerRequest?: string | null,
+) {
   const view = await requirePublicCompletedOnModelOutput(actor, jobId);
   const finishedLook = await getFinishedLookForJob(actor, jobId);
   if (!finishedLook) {
@@ -299,7 +318,10 @@ export async function generateCaptionForAgent(actor: Actor, jobId: string) {
     actor,
     {
       imageUrls: [finishedLook.image.frontUrl],
-      instructions: finishedLookCaptionInstructions(finishedLook),
+      instructions: captionInstructionsForSeller(
+        finishedLookCaptionInstructions(finishedLook),
+        sellerRequest,
+      ),
       selectedProducts: garmentNames.join(", "),
     },
     randomUUID(),

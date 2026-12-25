@@ -29,9 +29,14 @@ import { runDummySellerAgentContinue } from "@/services/agent/dummy-seller-agent
 import { runSellerAgentForActor } from "@/services/agent/run-seller-agent.service";
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
 import { SELLER_AGENT_REPLIES } from "@/services/agent/seller-agent-replies";
+import { lastUserMessage } from "@/lib/agent/caption-request";
+import { toolPartsFromMessageParts } from "@/services/agent/agent-tool-parts";
 
-function continueMessage(jobId: string) {
-  return `The on-model image is ready. The job ID is ${jobId}. Check that job, write one shared caption, and prepare the draft. Do not start another On-Model job.`;
+function continueMessage(jobId: string, sellerMessage: string | null) {
+  const asked = sellerMessage
+    ? ` The seller already asked: ${sellerMessage}`
+    : "";
+  return `The on-model image is ready. The job ID is ${jobId}.${asked} Check that job, write the caption they asked for, and stop. Do not start another On-Model job. Do not list channels. Do not prepare a draft.`;
 }
 
 export async function continueAgentChatForActor(
@@ -100,6 +105,7 @@ export async function continueAgentChatForActor(
   emit?.({ type: "status", text: AGENT_ACTIVITY.onModelCreated });
 
   const history = await buildClaudeHistoryForActor(actor, conversation.id);
+  const sellerMessage = lastUserMessage(conversation.messages);
 
   let parts: AgentMessagePart[] = [];
   const hooks = {
@@ -128,7 +134,7 @@ export async function continueAgentChatForActor(
     : await runSellerAgentForActor(
         actor,
         {
-          message: continueMessage(conversation.jobId),
+          message: continueMessage(conversation.jobId, sellerMessage),
           history,
         },
         hooks,
@@ -138,9 +144,17 @@ export async function continueAgentChatForActor(
         },
       );
 
-  const reply = result.draftId
-    ? SELLER_AGENT_REPLIES.draftReady
-    : result.reply;
+  const captionSucceeded = toolPartsFromMessageParts(parts).some(
+    (part) => part.name === "generate_caption" && part.status === "ok",
+  );
+  const keepCaptionOnly = captionSucceeded && !isAgentPushDummyEnabled();
+  const reply = keepCaptionOnly
+    ? SELLER_AGENT_REPLIES.captionWritten
+    : result.draftId
+      ? SELLER_AGENT_REPLIES.draftReady
+      : result.reply;
+  const draftId = keepCaptionOnly ? null : result.draftId;
+  const draft = keepCaptionOnly ? null : result.draft;
 
   await appendAgentConversationMessageForActor(actor, conversation.id, {
     role: "assistant",
@@ -148,11 +162,11 @@ export async function continueAgentChatForActor(
     parts: withAssistantTextPart(parts, reply),
   });
 
-  if (result.draftId) {
+  if (draftId) {
     await updateAgentConversationDraftForActor(
       actor,
       conversation.id,
-      result.draftId,
+      draftId,
     );
     emit?.({ type: "status", text: AGENT_ACTIVITY.completed });
   }
@@ -161,7 +175,7 @@ export async function continueAgentChatForActor(
     conversationId: conversation.id,
     title: conversation.title,
     reply,
-    draftId: result.draftId,
-    draft: result.draft,
+    draftId,
+    draft,
   };
 }

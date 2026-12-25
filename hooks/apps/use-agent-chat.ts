@@ -1,12 +1,18 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { isGenerationActive } from "@/features/generations/utils";
+import {
+  conversationHasCaption,
+  lastUserMessage,
+  sellerAskedForCaption,
+} from "@/lib/agent/caption-request";
 import { agentChatKeys } from "@/lib/query/keys";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { useShellAgentMode } from "@/hooks/apps/use-shell-agent-mode";
 import { useAgentConversation } from "@/hooks/apps/use-agent-conversation";
+import { useContinueAgentChat } from "@/hooks/apps/use-continue-agent-chat";
 import { useSendAgentChat } from "@/hooks/apps/use-send-agent-chat";
 import { useOnModelGeneration } from "@/hooks/on-model-generations/use-on-model-generation";
 import { AppError } from "@/lib/errors";
@@ -26,6 +32,8 @@ export function useAgentChat() {
   const conversationId = useAgentChatStore((state) => state.conversationId);
   const setConversationId = useAgentChatStore((state) => state.setConversationId);
   const sendMutation = useSendAgentChat();
+  const continueMutation = useContinueAgentChat();
+  const continuedJobId = useRef<string | null>(null);
   const conversationQuery = useAgentConversation(
     agentMode ? conversationId : null,
   );
@@ -39,11 +47,36 @@ export function useAgentChat() {
     }
     const status = generationQuery.data?.status;
     if (status === "completed" || status === "failed") {
+      const messages = conversationQuery.data?.messages ?? [];
+      const sellerMessage = lastUserMessage(messages);
+      const shouldContinueCaption =
+        status === "completed" &&
+        Boolean(jobId) &&
+        Boolean(sellerMessage) &&
+        sellerAskedForCaption(sellerMessage ?? "") &&
+        !conversationHasCaption(messages) &&
+        !sendMutation.isPending &&
+        !continueMutation.isPending &&
+        continuedJobId.current !== jobId;
       void queryClient.invalidateQueries({
         queryKey: agentChatKeys.detail(conversationId),
       });
+      if (shouldContinueCaption && jobId) {
+        continuedJobId.current = jobId;
+        void continueMutation.mutateAsync(conversationId).catch(() => {
+          continuedJobId.current = null;
+        });
+      }
     }
-  }, [conversationId, generationQuery.data?.status, queryClient]);
+  }, [
+    continueMutation,
+    conversationId,
+    conversationQuery.data?.messages,
+    generationQuery.data?.status,
+    jobId,
+    queryClient,
+    sendMutation.isPending,
+  ]);
   const jobError =
     generationQuery.data?.error ?? conversationQuery.data?.jobError ?? null;
 
@@ -103,7 +136,7 @@ export function useAgentChat() {
       : null) ?? sendError;
 
   const jobFailed = jobStatus === "failed";
-  const pending = sendMutation.isPending;
+  const pending = sendMutation.isPending || continueMutation.isPending;
   const activityText = jobFailed
     ? null
     : jobStatus && isGenerationActive(jobStatus)

@@ -332,7 +332,8 @@ describe("continue agent chat service", () => {
         },
       ) => {
         expect(input.message).toContain(JOB_ID);
-        expect(input.message).toContain("write one shared caption");
+        expect(input.message).toContain("write the caption they asked for");
+        expect(input.message).toContain("Do not prepare a draft");
         expect(input).toEqual(
           expect.objectContaining({
             history: [
@@ -394,19 +395,18 @@ describe("continue agent chat service", () => {
       },
     );
 
-    expect(result.draftId).toBe(draft.id);
-    expect(result.reply).toBe("Draft is ready for your approval.");
+    expect(result.draftId).toBeNull();
+    expect(result.reply).toBe("Caption written");
     expect(events).toEqual([
       "On-model image created",
       "Writing caption",
       "Caption written",
       "Preparing the draft",
-      "Completed",
     ]);
 
     const detail = await getAgentConversationForActor(actor, conversation.id);
-    expect(detail.draftId).toBe(draft.id);
-    expect(detail.activityText).toBe("Completed");
+    expect(detail.draftId).toBeNull();
+    expect(detail.messages.at(-1)?.content).toBe("Caption written");
     expect(detail.messages.map((message) => message.role)).toEqual([
       "user",
       "assistant",
@@ -415,7 +415,7 @@ describe("continue agent chat service", () => {
     expect(detail.messages.map((message) => message.content)).toEqual([
       "Dress Amani in the linen shirt",
       "The on-model image is being created.",
-      "Draft is ready for your approval.",
+      "Caption written",
     ]);
     expect(detail.messages[2]?.parts).toEqual([
       expect.objectContaining({
@@ -430,7 +430,7 @@ describe("continue agent chat service", () => {
       }),
       expect.objectContaining({
         type: "text",
-        text: "Draft is ready for your approval.",
+        text: "Caption written",
       }),
     ]);
   });

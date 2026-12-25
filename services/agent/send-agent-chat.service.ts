@@ -157,10 +157,11 @@ export async function sendAgentChatForActor(
   }
 
   const captionSucceeded = captionSucceededThisTurn(parts);
+  const jobStarted = jobStartedThisTurn(parts, startedJobId);
   const reply = sendReplyForTurn({
     reply: result.reply,
     draftId: result.draftId,
-    jobStarted: jobStartedThisTurn(parts, startedJobId),
+    jobStarted,
     captionSucceeded,
   });
   const draftId = captionSucceeded ? null : result.draftId;

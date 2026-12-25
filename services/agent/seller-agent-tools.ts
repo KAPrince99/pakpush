@@ -264,7 +264,11 @@ export function createSellerAgentTools(
           "generate_caption",
           input,
           async () => {
-            const result = await generateCaptionForAgent(actor, input.jobId);
+            const result = await generateCaptionForAgent(
+              actor,
+              input.jobId,
+              session.sellerCaptionRequest,
+            );
             session.captionWrittenThisTurn = true;
             return result;
           },
