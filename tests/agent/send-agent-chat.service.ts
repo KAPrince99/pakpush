@@ -132,10 +132,12 @@ vi.mock("@/services/buffer", () => ({
   readPrepareContentDraftForActor: vi.fn(),
 }));
 
+const getOnModelGenerationForActorMock = vi.hoisted(() => vi.fn());
+
 vi.mock(
   "@/services/on-model-generations/on-model-generation-read.service",
   () => ({
-    getOnModelGenerationForActor: vi.fn(),
+    getOnModelGenerationForActor: getOnModelGenerationForActorMock,
   }),
 );
 
@@ -152,7 +154,12 @@ vi.mock("@/lib/agent/push-dummy-mode", () => ({
 }));
 
 import { createAgentActor } from "@/services/actors/create-agent-actor";
-import { getAgentConversationForActor } from "@/services/agent/agent-conversation.service";
+import {
+  appendAgentConversationMessageForActor,
+  createAgentConversationForActor,
+  getAgentConversationForActor,
+  updateAgentConversationJobForActor,
+} from "@/services/agent/agent-conversation.service";
 import { sendAgentChatForActor } from "@/services/agent/send-agent-chat.service";
 
 describe("send agent chat service", () => {
@@ -162,6 +169,7 @@ describe("send agent chat service", () => {
     runDummySellerAgentSendMock.mockReset();
     isAgentPushDummyEnabledMock.mockReset();
     isAgentPushDummyEnabledMock.mockReturnValue(false);
+    getOnModelGenerationForActorMock.mockReset();
   });
 
   it("uses Claude when the dummy flag is off", async () => {
@@ -506,6 +514,92 @@ describe("send agent chat service", () => {
 
     expect(result.reply).toBe(
       "The finished look is not ready for a caption yet.",
+    );
+  });
+
+  it("passes rebuilt Claude history on a later send", async () => {
+    const actor = createAgentActor("user-1");
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const conversation = await createAgentConversationForActor(
+      actor,
+      "Diego look",
+    );
+    getOnModelGenerationForActorMock.mockResolvedValue({
+      id: jobId,
+      status: "completed",
+      output_url: "https://cdn.example.com/diego-look.jpg",
+      output_back_url: null,
+      error: null,
+      error_code: null,
+      stage: "saving",
+      output_choice: "front",
+      model_source: "preset",
+      model_ref: "diego",
+      model_image_url: "/models/Diego.png",
+      top_front_url: null,
+      top_back_url: null,
+      bottom_front_url: null,
+      bottom_back_url: null,
+      project_id: "project-1",
+    });
+    await appendAgentConversationMessageForActor(actor, conversation.id, {
+      role: "user",
+      content: "Dress Diego in the sea blue jeans and red nike jacket",
+    });
+    await appendAgentConversationMessageForActor(actor, conversation.id, {
+      role: "assistant",
+      content: "The on-model image is being created.",
+      parts: [
+        {
+          type: "tool",
+          id: "start-on-model",
+          name: "start_on_model_generation",
+          status: "ok",
+          output: { jobId, status: "processing" },
+        },
+        {
+          type: "tool",
+          id: "checking-image-status",
+          name: "get_generation_status",
+          status: "ok",
+          output: { jobId, status: "completed" },
+        },
+      ],
+    });
+    await updateAgentConversationJobForActor(actor, conversation.id, jobId);
+    runSellerAgentForActorMock.mockResolvedValue({
+      reply: "Caption written",
+      draftId: null,
+      draft: null,
+    });
+
+    await sendAgentChatForActor(actor, {
+      conversationId: conversation.id,
+      message: "Create a caption",
+    });
+
+    expect(runSellerAgentForActorMock).toHaveBeenCalledWith(
+      actor,
+      expect.objectContaining({
+        message: "Create a caption",
+        history: [
+          {
+            role: "user",
+            content: "Dress Diego in the sea blue jeans and red nike jacket",
+          },
+          {
+            role: "assistant",
+            content: `The look has finished. Job ID: ${jobId}.`,
+          },
+        ],
+      }),
+      expect.anything(),
+      expect.anything(),
+    );
+
+    const detail = await getAgentConversationForActor(actor, conversation.id);
+    expect(detail.messages[1]?.content).toBe(
+      "The on-model image is being created.",
     );
   });
 });

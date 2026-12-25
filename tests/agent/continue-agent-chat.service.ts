@@ -296,6 +296,26 @@ describe("continue agent chat service", () => {
       role: "user",
       content: "Dress Amani in the linen shirt",
     });
+    await appendAgentConversationMessageForActor(actor, conversation.id, {
+      role: "assistant",
+      content: "The on-model image is being created.",
+      parts: [
+        {
+          type: "tool",
+          id: "start-on-model",
+          name: "start_on_model_generation",
+          status: "ok",
+          output: { jobId: JOB_ID, status: "processing" },
+        },
+        {
+          type: "tool",
+          id: "checking-image-status",
+          name: "get_generation_status",
+          status: "running",
+          output: { jobId: JOB_ID, status: "processing" },
+        },
+      ],
+    });
     await updateAgentConversationJobForActor(actor, conversation.id, JOB_ID);
     runSellerAgentForActorMock.mockImplementation(
       async (
@@ -313,6 +333,20 @@ describe("continue agent chat service", () => {
       ) => {
         expect(input.message).toContain(JOB_ID);
         expect(input.message).toContain("write one shared caption");
+        expect(input).toEqual(
+          expect.objectContaining({
+            history: [
+              {
+                role: "user",
+                content: "Dress Amani in the linen shirt",
+              },
+              {
+                role: "assistant",
+                content: `The look has finished. Job ID: ${JOB_ID}.`,
+              },
+            ],
+          }),
+        );
         await hooks?.onTool?.({
           type: "tool",
           id: "generate-caption",
@@ -376,12 +410,14 @@ describe("continue agent chat service", () => {
     expect(detail.messages.map((message) => message.role)).toEqual([
       "user",
       "assistant",
+      "assistant",
     ]);
     expect(detail.messages.map((message) => message.content)).toEqual([
       "Dress Amani in the linen shirt",
+      "The on-model image is being created.",
       "Draft is ready for your approval.",
     ]);
-    expect(detail.messages[1]?.parts).toEqual([
+    expect(detail.messages[2]?.parts).toEqual([
       expect.objectContaining({
         type: "tool",
         name: "generate_caption",

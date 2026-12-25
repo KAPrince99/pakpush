@@ -2,7 +2,7 @@
 
 Living record of how the On-Model seller agent, **Push**, actually works today.
 
-Last updated: 25 Dec 2026, after the caption-to-post-sheet path.
+Last updated: 25 Dec 2026, after later-chat memory.
 
 Update this file as the agent is fixed. Keep it in plain language: what the seller sends, what the server does, what Claude receives, what Claude sends back, and what the chat shows. The examples stay close to the live chats we have already walked through.
 
@@ -34,7 +34,7 @@ This is the chat that the current work is built around.
 2. The picture finishes. The chat shows Diego, Sea blue Jeans, Red Nike jacket, **On-model image generated**, and **You can look at it here**.
 3. You send: `Create a caption`
 
-The look turn is already working. The finished look is attached on the next message. Caption writing uses that finished look. A caption request prepares the post sheet. Later chat memory stays later.
+The look turn is already working. The finished look is attached on the next message. Caption writing uses that finished look. A caption request prepares the post sheet. Later messages rebuild Claude history from each turn's own look and caption.
 
 ---
 
@@ -47,7 +47,7 @@ The chat shows your words. If this is a new chat, the chat title becomes those s
 The server does this in order:
 
 1. Opens this chat, or creates it.
-2. Loads the earlier saved words in this chat. For a new chat, there are none yet. Those earlier words are the last 40 messages, as who spoke and what was written. Update rows are left out.
+2. Loads the earlier saved messages in this chat, then rebuilds the history Claude receives. For a new chat, there are none yet. The rebuilt history is the last 40 messages. Each look and caption turn is reconstructed from that turn's own tool rows. The seller-facing chat still shows the saved words.
 3. Saves your new sentence.
 4. Hands Claude the earlier words, plus your new sentence as a separate new message.
 
@@ -132,7 +132,7 @@ While it is still running, the chat keeps **Creating the on-model image**, and t
 
 When the job completes, the wait row becomes **On-model image generated**, and: **You can look at it here.** `here` opens that picture in Library, at `/library/on-model/{jobId}`. The waiting sentence drops away on screen, because the picture is ready.
 
-The database still keeps the old saved reply: `The on-model image is being created.` The chat screen hides that sentence after the picture is ready. Claude can still read that old sentence later, because Claude is sent saved chat words.
+The database still keeps the old saved reply: `The on-model image is being created.` The chat screen hides that sentence after the picture is ready. On a later message, Claude receives a rebuilt line such as `The look has finished. Job ID: ...` for that look turn.
 
 When the picture lands, Push does **not** send Claude another turn. The chat stops at the finished look. Caption, channels, and the Buffer sheet wait until you ask.
 
@@ -206,15 +206,15 @@ If a finished look is already attached and you then ask for a different model or
 
 You send: `Create a caption`
 
-The server loads earlier words first, then saves this new sentence, then loads the finished look, then starts Claude.
+The server rebuilds earlier Claude history first, then saves this new sentence, then loads the finished look, then starts Claude.
 
 Claude receives:
 
-1. The same standing instructions.
+1. The same standing instructions, including Conversation State.
 2. The same toolbox.
-3. The saved chat words. For the Diego chat, those words still include:
+3. The rebuilt chat history. For the Diego chat, after the look has finished, those words include:
    - You: `Dress Diego in the sea blue jeans and red nike jacket`
-   - Push: `The on-model image is being created.`
+   - Push: `The look has finished. Job ID: ...`
    - You: `Create a caption`
 4. The finished-look section, because this chat now owns a completed look:
 
@@ -242,10 +242,10 @@ The instructions on that section tell Claude:
 
 There are two different kinds of information:
 
-- **History** is what was said. The saved assistant line can still be `The on-model image is being created.`
-- **State** is what exists now. The Diego look is finished, and the finished-look section says so.
+- **Saved conversation** is the historical record the seller sees. The saved assistant line can still be `The on-model image is being created.`
+- **Claude history** is a reconstructed view of what actually happened. After the look finishes, that look turn tells Claude the look has finished and includes that turn's job ID.
 
-State is now sent with the history. Claude already knows the look exists before it chooses tools. It can use this job ID.
+The finished-look section still describes the current completed job. Claude already knows the look exists before it chooses tools. It can use this job ID.
 
 Claude still does not get the update rows themselves. The rows such as **Diego selected** stay on the chat for you. Claude is given the finished-look record instead.
 
@@ -366,15 +366,22 @@ Push still never posts. The seller clicks the sheet link, reviews the photo and 
 
 ---
 
-## 10. What a later message is supposed to know
+## 10. What a later message knows
 
-After the look and caption exist, the next message should still know:
+After the look and caption exist, the next message knows:
 
 - this look finished
 - this caption was written
 - this photo belongs to the sheet
+- each caption still belongs to its own generation job
 
-Today, later Claude history is still the saved chat words. The screen can hide the wait sentence. Claude still reads it. The finished-look section is sent again on that later message, if the look is still the completed job on this chat. The written caption is not rebuilt into a clean memory record yet. Rebuilding later history from current state is a later step.
+The saved conversation stays the historical record. Claude history is rebuilt from each earlier turn's own tool rows and that turn's job status. `active_job_id` still describes the current look. It is not used to rebuild older turns.
+
+A completed look turn tells Claude the look has finished and includes that turn's job ID. A successful caption turn includes **Caption written**, the caption text from that `generate_caption` result, the associated job, and that the photo is available in the post sheet.
+
+If the seller later generates another look, an older caption still belongs to its original job. If the seller asks to make that caption shorter, Claude revises the caption. That request does not start another image generation.
+
+The visible chat rows stay as they are. The database keeps the original saved text.
 
 ---
 
@@ -402,7 +409,7 @@ Caption writing now uses that finished look. A caption request prepares the post
 
 These parts stay later:
 
-- rewriting old chat text
+- rewriting old chat text in the database
 - database columns
 
 The connected posting path is:
@@ -412,7 +419,7 @@ The connected posting path is:
 3. `Create a caption` follows the posting path. This is built.
 4. The chat reply after the caption stays simple: **Caption written**. This is built.
 5. The Push sheet receives the photo and the caption, and opens only when you click the link. This is built.
-6. Later messages in the same chat remember the finished look and the caption.
+6. Later messages in the same chat remember the finished look and the caption. This is built.
 
 ---
 
@@ -421,6 +428,7 @@ The connected posting path is:
 Use these files when the behavior changes and this record needs an update.
 
 - Chat send and save: `services/agent/send-agent-chat.service.ts`
+- Claude history rebuild: `services/agent/claude-history.service.ts`
 - Claude loop: `services/agent/run-seller-agent.service.ts`
 - Standing instructions and finished-look prompt: `services/agent/seller-agent-prompt.ts`
 - Finished-look lookup: `services/agent/finished-look.service.ts`

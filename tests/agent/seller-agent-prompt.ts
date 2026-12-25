@@ -104,4 +104,23 @@ describe("seller agent prompt", () => {
     expect(prompt).not.toContain("## Current Conversation's Finished Look");
     expect(prompt).not.toContain("null");
   });
+
+  it("tells later messages to keep each look and caption on its own job", () => {
+    const prompt = sellerAgentSystemPrompt(null);
+
+    expect(prompt).toContain("## Conversation State");
+    expect(prompt).toContain("Treat completed looks as completed.");
+    expect(prompt).toContain(
+      "Use the existing caption when discussing or modifying that caption.",
+    );
+    expect(prompt).toContain(
+      "If the seller asks to change a caption, such as making it shorter, produce a revised caption. Do not start another image generation.",
+    );
+    expect(prompt).toContain(
+      "Never associate an older caption with a newer look.",
+    );
+    expect(prompt).toContain(
+      "The post sheet opens only when the seller clicks its link.",
+    );
+  });
 });

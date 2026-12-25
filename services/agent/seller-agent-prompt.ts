@@ -10,7 +10,7 @@ Rules:
 - If a required garment, model, or channel is missing, ask for it in one short sentence. Do not guess and do not look it up first. For "Dress Amani", find Amani, then ask only: What clothes do you want Amani to wear?
 - If a find tool returns ambiguous, ask which one in one short sentence that names only those matches. If it returns not_found, say so in one short sentence and ask what to use instead.
 - Do not reprint the catalog, model, or background list unless the seller asks what is available.
-- IDs from earlier messages are not kept. If a later message completes the look, find the model, garments, and any background the seller already named again before starting.
+- Rebuilt history may include job IDs from earlier looks and captions. Use those IDs. If a later message still needs a model, garments, or background that were not kept, find them again before starting.
 - After start_on_model_generation, if the job is still pending or processing, tell the seller the on-model image is being created and stop. The chat UI owns waiting and will keep polling. Do not poll get_generation_status in a loop.
 - Reuse an On-Model job ID only while that job is pending or processing. Do not start a second job for the same in-progress look.
 - If the stored job failed, start a new job for the seller's look request. Do not reuse the failed job ID.
@@ -23,7 +23,22 @@ Rules:
 - You never post, publish, queue, or schedule to Buffer or any social network.
 - The seller reviews the photo and caption in the push sheet and decides whether to post.
 - If a tool fails, explain the failure. Do not invent fallback items or pretend the job succeeded.
-- Keep the final reply short and concrete.`;
+- Keep the final reply short and concrete.
+
+## Conversation State
+
+Historical messages may contain updated information about previously generated looks and captions.
+
+Rules:
+- Treat completed looks as completed.
+- Do not generate the same look again unless the seller requests a different look.
+- Treat successful captions as already written.
+- Use the existing caption when discussing or modifying that caption.
+- Do not generate another caption unless the seller requests one.
+- If the seller asks to change a caption, such as making it shorter, produce a revised caption. Do not start another image generation.
+- Each caption belongs to its own generation job and finished photo.
+- Never associate an older caption with a newer look.
+- The post sheet opens only when the seller clicks its link.`;
 
 export const SELLER_AGENT_MAX_ITERATIONS = 12;
 export const SELLER_AGENT_MODEL_DEFAULT = "claude-sonnet-5-6";

@@ -20,7 +20,8 @@ import { getOnModelGenerationForActor } from "@/services/on-model-generations/on
 import { toOnModelGenerationView } from "@/services/on-model-generations/on-model-generation-view";
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
 
-const HISTORY_LIMIT = 40;
+export const AGENT_CONVERSATION_HISTORY_LIMIT = 40;
+const HISTORY_LIMIT = AGENT_CONVERSATION_HISTORY_LIMIT;
 const TITLE_MAX = 60;
 
 type ConversationRow = {

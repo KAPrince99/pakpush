@@ -14,7 +14,6 @@ import {
   appendAgentConversationMessageForActor,
   completeCheckingImageStatusForActor,
   getAgentConversationForActor,
-  listAgentConversationHistoryForActor,
   updateAgentConversationActivityForActor,
   updateAgentConversationDraftForActor,
   updateAgentConversationJobForActor,
@@ -25,6 +24,7 @@ import {
   withAssistantTextPart,
 } from "@/services/agent/agent-tool-parts";
 import { isAgentPushDummyEnabled } from "@/lib/agent/push-dummy-mode";
+import { buildClaudeHistoryForActor } from "@/services/agent/claude-history.service";
 import { runDummySellerAgentContinue } from "@/services/agent/dummy-seller-agent.service";
 import { runSellerAgentForActor } from "@/services/agent/run-seller-agent.service";
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
@@ -99,10 +99,7 @@ export async function continueAgentChatForActor(
   );
   emit?.({ type: "status", text: AGENT_ACTIVITY.onModelCreated });
 
-  const history = await listAgentConversationHistoryForActor(
-    actor,
-    conversation.id,
-  );
+  const history = await buildClaudeHistoryForActor(actor, conversation.id);
 
   let parts: AgentMessagePart[] = [];
   const hooks = {

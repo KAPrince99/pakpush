@@ -2,7 +2,7 @@
 
 Living log of problems found while building the Pakpush seller agent, now called **Push**.
 
-Last updated: 25 Dec 2026, after the caption-to-post-sheet path.
+Last updated: 25 Dec 2026, after later-chat memory.
 
 Update this file as new problems appear. Keep each item factual: what happened, why it mattered, and whether it is still open. When work is planned next, record what is about to be solved and how.
 
@@ -25,21 +25,15 @@ Locked product rules that these problems sit against:
 
 ## Open
 
-### 1. Later messages in the same chat do not remember the finished look and caption
-
-**When:** same Diego chat, after the caption turn
-
-After the look and caption exist, the next message should still know: this look finished, this caption was written, this photo belongs to the sheet. The saved wait sentence and the long caption apology are still what later turns can read. Rebuilding Claude history from saved tool rows is step 6 of the posting path. It comes after the finished look, caption, posting request, short reply, and sheet are connected.
-
-### 2. Saved chats are missing below the desktop sidebar
+### 1. Saved chats are missing below the desktop sidebar
 
 The chat list lives in the left sidebar while Push is open. That sidebar is `hidden` below `lg`. The in-box Chats button was removed. On a narrower screen there is no chat list.
 
-### 3. The 10 live Agent-mode test cases are still unrun as a set
+### 2. The 10 live Agent-mode test cases are still unrun as a set
 
 The signed-in checklist in the Agent Live Test Cases plan covers catalog, missing items, wait, failed jobs, one shared caption, draft approval, never posting, and missing Buffer or catalog. Individual live looks have been tried. The full set has not been recorded as passed.
 
-### 4. Production still needs the Anthropic key in Vercel
+### 3. Production still needs the Anthropic key in Vercel
 
 Local Push can read `ANTHROPIC_API_KEY` from the app `.env`. A deployed app needs the same key in Vercel. That deploy step was asked about and is not recorded as done.
 
@@ -47,7 +41,7 @@ Local Push can read `ANTHROPIC_API_KEY` from the app `.env`. A deployed app need
 
 ## About to solve
 
-The caption-to-sheet path is built. Later messages in the same chat still need to remember the finished look and the written caption.
+The caption-to-sheet path is built. Later messages in the same chat now remember each look and caption from that turn's own tool rows.
 
 ### 1. The finished look has to stay attached to the chat
 
@@ -127,17 +121,24 @@ This step does not change caption writing, the Push sheet, chat transcript rewri
 
 ### 6. Later messages in the same chat have to remember this
 
-**Status:** later. Comes after the path above is connected.
+**Status:** built.
 
 **What we are solving:** After the look and caption exist, the next message should still know the finished look, the written caption, and that the photo belongs to the sheet.
 
-**How we are solving it:** Make later Claude history match current state. A finished look should not still be remembered as `The on-model image is being created.` Visible chat rows stay as they are now. This is the earlier memory cleanup, moved after the posting path.
+**How we are solving it:** Rebuild Claude history from each turn's own tool rows and that turn's job status. A finished look is not still remembered as `The on-model image is being created.` A successful caption turn includes the caption text, its job ID, and that the photo belongs to the sheet. Visible chat rows stay as they are now.
 
-Items 2–4 in **Open** are outside this six-step path.
+Items 1–3 in **Open** are outside this six-step path.
 
 ---
 
 ## Fixed
+
+### Later messages remember look and caption
+
+**When:** 25 Dec 2026  
+**Request:** a later message in the same chat
+
+The saved conversation stays the historical record. Claude history is rebuilt from each turn's own look and caption results. A later message can still tell Caption A from Look B after a newer look is generated. The visible chat and stored database text stay unchanged.
 
 ### Caption prepares the post sheet
 
@@ -299,7 +300,7 @@ Live and dummy now share `SELLER_AGENT_REPLIES`. Send saves the wait line when a
 
 #### Stale wait text stayed after the image was generated
 
-The row said **On-model image generated**, and the chat still kept the processing paragraph. `displayedAssistantReply` now hides wait text when the job is completed or failed, and shows the short wait line only while the job is running. The saved assistant content is still the wait sentence. That leftover text is what Claude reads on the next turn. See Open item 1.
+The row said **On-model image generated**, and the chat still kept the processing paragraph. `displayedAssistantReply` now hides wait text when the job is completed or failed, and shows the short wait line only while the job is running. The saved assistant content is still the wait sentence. Claude now receives a rebuilt finished-look line on the next turn.
 
 #### A second look in the same chat showed the first look’s labels
 

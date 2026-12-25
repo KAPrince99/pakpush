@@ -18,7 +18,6 @@ import type { Actor } from "@/services/actors";
 import {
   appendAgentConversationMessageForActor,
   getOrCreateAgentConversationForActor,
-  listAgentConversationHistoryForActor,
   titleFromAgentMessage,
   updateAgentConversationActivityForActor,
   updateAgentConversationDraftForActor,
@@ -26,6 +25,7 @@ import {
   updateAgentConversationTitleForActor,
 } from "@/services/agent/agent-conversation.service";
 import { isAgentPushDummyEnabled } from "@/lib/agent/push-dummy-mode";
+import { buildClaudeHistoryForActor } from "@/services/agent/claude-history.service";
 import { runDummySellerAgentSend } from "@/services/agent/dummy-seller-agent.service";
 import { runSellerAgentForActor } from "@/services/agent/run-seller-agent.service";
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
@@ -82,10 +82,7 @@ export async function sendAgentChatForActor(
     input.conversationId,
     input.message,
   );
-  const history = await listAgentConversationHistoryForActor(
-    actor,
-    conversation.id,
-  );
+  const history = await buildClaudeHistoryForActor(actor, conversation.id);
 
   await appendAgentConversationMessageForActor(actor, conversation.id, {
     role: "user",
