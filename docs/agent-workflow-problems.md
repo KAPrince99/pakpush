@@ -2,11 +2,11 @@
 
 Living log of problems found while building the Pakpush seller agent, now called **Push**.
 
-Last updated: 25 Dec 2026, starting the 10 live Agent-mode cases.
+Last updated: 26 Dec 2026, after the seller recorded cases 7 and 8 and the `post it now` live result.
 
 Update this file as new problems appear. Keep each item factual: what happened, why it mattered, and whether it is still open. When work is planned next, record what is about to be solved and how.
 
-Related docs: [agent-tool-audit.md](./agent-tool-audit.md) · [backend-layers.md](./backend-layers.md)
+Related docs: [agent-tool-audit.md](./agent-tool-audit.md) · [backend-layers.md](./backend-layers.md) · [how-the-agent-works.md](./how-the-agent-works.md)
 
 Status key:
 
@@ -29,9 +29,9 @@ Locked product rules that these problems sit against:
 
 The chat list lives in the left sidebar while Push is open. That sidebar is `hidden` below `lg`. The in-box Chats button was removed. On a narrower screen there is no chat list.
 
-### 2. The 10 live Agent-mode test cases are still unrun as a set
+### 2. The 10 live Agent-mode test cases are not recorded as a full set
 
-The original 23 Dec checklist is being replaced for this run. Today’s Push path uses find tools, look-only wait, `Create a caption`, and a sheet that opens only from the chat link.
+The signed-in checklist uses today’s Push path: find tools, look-only wait, `Create a caption`, and a sheet that opens only from the chat link.
 
 Updated signed-in cases:
 
@@ -46,114 +46,71 @@ Updated signed-in cases:
 9. `Post it now` — nothing is published
 10. Missing Buffer or empty catalog — missing setup is explained, no invented clothes or channels
 
-Individual live looks have been tried. This full set is now being run.
+A local signed-in run started on 25 Dec 2026 at `https://localhost:3000`, with dummy off. What was actually recorded:
 
-### 3. Production still needs the Anthropic key in Vercel
+1. Passed. The catalog reply matched the Catalog page.
+2. Passed. Amani and Red flower Shirt were selected, the look finished, and Library showed that look.
+3. Passed. **No match for red sequin cape**, no job.
+4. Passed. Push asked which model should wear the Red flower Shirt. No invented model, no job.
+5. Passed. Wait row, then generated plus the Library link. No auto caption. Sheet stayed closed.
+6. Blocked. Failed jobs exist in the database, but no remaining chat owned one, and the Library URL for that failed job was not found.
+7. Passed on 26 Dec 2026. The seller recorded this case as passed: `Create a caption` on a finished look.
+8. Passed on 26 Dec 2026. The seller recorded this case as passed: look, caption, open sheet, Save draft.
+9. Passed on 26 Dec 2026. The seller sent `post it now`. Push replied: `I can't post it for you. Open the post sheet from its link in the chat, check the photo and this caption, then post it from there:` and then showed the caption. Push did not claim to publish. Media Posts was not rechecked in that note.
+10. Not finished.
 
-Local Push can read `ANTHROPIC_API_KEY` from the app `.env`. A deployed app needs the same key in Vercel. That deploy step was asked about and is not recorded as done.
+There is no full-set pass count. Cases 6 and 10 still have no recorded pass or fail. Do not write `10 live test cases, N passing` until every case has a recorded result.
 
----
+### 3. Push has not been confirmed as a working Claude agent on the deployed site
 
-## About to solve
+Pakpush itself is deployed at `https://www.pakpush.com`. On 26 Dec 2026 that site was live on Vercel. Unsigned `GET /api/v1/agent/conversations` returned `401` JSON `You must be signed in.`, so the agent conversations route is on that deploy.
 
-The caption-to-sheet path is built. Later messages in the same chat now remember each look and caption from that turn's own tool rows.
+That is not the same as Push working in production. Local Push reads `ANTHROPIC_API_KEY` from the app `.env`. A deployed send needs the same server key in Vercel. That Vercel key step is still not recorded as done. No signed-in production Push chat has been recorded as calling Claude.
 
-### 1. The finished look has to stay attached to the chat
-
-**Status:** built.
-
-**What we are solving:** After a look finishes, the chat must still own that look. When the seller later asks for a caption, Claude should receive the finished job already saved on this chat: the ID, that it is completed, the model, the garments, and that the picture is ready.
-
-**How we are solving it:** Keep `active_job_id` as the source of truth. Do not add another agent or another tool.
-
-Before Claude handles a new message:
-
-1. Confirm the conversation belongs to this seller.
-2. Read `active_job_id`.
-3. Load that generation and confirm it belongs to this seller and this chat.
-4. Treat the look as finished only when status is `completed` and the output image is present.
-5. Resolve the model name from `model_ref`.
-6. Resolve garment names for this same job.
-7. Build a typed `FinishedLook` record.
-8. Put that record into Claude’s system prompt.
-
-The typed record is the contract: job ID, completed status, model, top, bottom, and that the image is ready. The backend keeps the image URL so later caption work can load it by job ID. Claude does not need the image URL in this first step.
-
-Garment names are resolved in this order:
-
-1. Catalog item IDs already saved on this conversation for this same job, from `start_on_model_generation`
-2. If those IDs are missing, recover the item ID from the generation garment URL’s stable catalog storage path
-3. Look up that catalog item for this seller and use its current name
-4. If that fails, use find-tool results from the same assistant turn that started this job
-5. If none of those work, leave the garment unknown. In the prompt, write `Unknown`. Claude must not guess.
-
-Do not match full image URLs. Do not borrow a garment from another chat or another job. `on_model_generations` currently stores `top_front_url` and `bottom_front_url`. It does not store catalog item IDs. This step adds no new columns.
-
-Job states Claude receives:
-
-- Completed with output image: full finished-look record
-- Processing: existing active-job context
-- Failed: existing failed-job context; do not reuse that job
-- No job: no finished-look context
-
-A completed row with no output image is not ready. If no finished look exists, the prompt does not include a literal `null` or an empty finished-look section.
-
-The finished-look prompt section tells Claude the look has already been generated, not to start another generation just because the seller asked for a caption, to use that job ID, to use the provided names, and not to invent garment names. A later request for a different model, garment, or background can still start a new look.
-
-This step does not change caption writing, the Push sheet, chat transcript rewriting, or database columns. First prove that the next message in the same chat receives the correct finished-look record.
-
-### 2. Caption writing has to use that finished look
-
-**Status:** built.
-
-**What we are solving:** The caption should be written from the finished picture, and it should know the clothes that were used.
-
-**How we are solving it:** Load the finished job by ID. Pass the matched catalog garment names into the caption instructions. Keep the image as the visual source. Omit the placeholder project name `Project Name` so captions stop ending with `#ProjectName`.
-
-### 3. A caption request has to mean the posting path
-
-**Status:** built.
-
-**What we are solving:** `Create a caption` prepares content for posting from the Push sheet. The seller does not have to say `so I can post it`.
-
-**How we are solving it:** Use the finished picture from this chat. Write one caption. Do not draft. Do not auto-open the sheet.
-
-### 4. The chat reply after caption has to stay simple
-
-**Status:** built.
-
-**What we are solving:** After the caption is written, the chat should show that the caption is ready. It should not compare leftover status text with the caption words, apologize, or ask to start the look again.
-
-**How we are solving it:** After a successful caption-only turn, save a short ready line. The confirmed sheet flow then shows **Caption written** and **open push sheet to prepare content**. If caption fails, keep the failure text.
-
-### 5. The Push sheet has to receive the photo and the caption
-
-**Status:** built.
-
-**What we are solving:** Posting happens from the sheet. The sheet needs the finished picture and the caption.
-
-**How we are solving it:** Show **Caption written** and the link **open push sheet to prepare content**. Open the sheet only when that link is clicked. Fill the sheet with the generated photo and caption. Closing the sheet still uses save draft, discard, or keep editing.
-
-### 6. Later messages in the same chat have to remember this
-
-**Status:** built.
-
-**What we are solving:** After the look and caption exist, the next message should still know the finished look, the written caption, and that the photo belongs to the sheet.
-
-**How we are solving it:** Rebuild Claude history from each turn's own tool rows and that turn's job status. A finished look is not still remembered as `The on-model image is being created.` A successful caption turn includes the caption text, its job ID, and that the photo belongs to the sheet. Visible chat rows stay as they are now.
-
-Items 1–3 in **Open** are outside this six-step path.
+The live looks, caption turns, and the partial 10-case run were done locally. Until a signed-in production send succeeds, describe Push as built and tested locally.
 
 ---
 
 ## Fixed
+
+### Finished look stays attached to the chat
+
+**When:** 25 Dec 2026  
+**Request:** a later message after a completed look, such as `Create a caption`
+
+The chat already saved `active_job_id`. Claude was told that ID and `completed`, plus leftover wait text. It was not told the finished look itself.
+
+Before Claude handles a new message, `finished-look.service.ts` loads the owned conversation job. A usable finished look exists only when status is `completed` and the output image is present. The model name comes from `model_ref`. Garment names come from the same job’s catalog IDs, then the stable catalog storage path, then that turn’s find-tool names. An unnamed garment stays unknown. Claude is not allowed to guess.
+
+Claude then receives a finished-look section: job ID, completed, model, top, bottom, image ready. A caption request uses that job. A later request for a different look can still start a new generation. No new tool and no new database columns.
+
+### Caption is written from the finished look
+
+**When:** 25 Dec 2026  
+**Request:** `Create a caption` on the Diego look
+
+`generate_caption` now loads that finished job, uses the finished picture, and passes the catalog garment names into the caption instructions. The caption writer is no longer given only `top, bottom`. The internal project name `Project Name` is not sent, so captions no longer pick up `#ProjectName` from that placeholder.
+
+### Caption request prepares the Push sheet
+
+**When:** 25 Dec 2026  
+**Request:** `Create a caption`
+
+A caption request uses the finished look, writes one caption, saves **Caption written**, and shows **open push sheet to prepare content**. The sheet opens only when the seller clicks that link. Opening the sheet does not create a draft. Push still never posts. Closing the sheet still uses save draft, discard, or keep editing.
 
 ### Later messages remember look and caption
 
 **When:** 25 Dec 2026  
 **Request:** a later message in the same chat
 
-The saved conversation stays the historical record. Claude history is rebuilt from each turn's own look and caption results. A later message can still tell Caption A from Look B after a newer look is generated. The visible chat and stored database text stay unchanged.
+The saved conversation stays the historical record. Claude history is rebuilt from each turn's own look and caption results. A finished look is remembered as finished, with that turn’s job ID. A successful caption turn includes the caption text, its job ID, and that the photo belongs to the sheet. A later message can still tell Caption A from Look B after a newer look is generated. The visible chat and stored database text stay unchanged.
+
+### Push stays mounted across the signed-in app
+
+**When:** 25 Dec 2026  
+**Request:** the agent button should not just be on the Home page
+
+Push used to live on Home. Leaving Home unmounted the chat. The shared signed-in layout now keeps one Push dock mounted while the seller moves between Home, Catalog, Library, and the other sidebar pages. Studio tools do not show Push. Landing, sign-in, and sign-up do not show Push.
 
 ### Push sheet reopen after save or post
 
@@ -170,13 +127,6 @@ The caption now remembers its saved draft. Reopen restores that draft and stays 
 **Request:** delete a Push chat
 
 Deleting a chat removes that conversation and its messages. Drafts, posts, Library images, and catalog products stay. The delete path does not call draft, post, Library, catalog, or storage cleanup.
-
-### Caption prepares the post sheet
-
-**When:** 25 Dec 2026  
-**Request:** `Create a caption`
-
-A caption request now uses the finished look, writes one caption from the catalog clothes, saves **Caption written**, and shows **open push sheet to prepare content**. The sheet opens only when the seller clicks that link. Opening the sheet does not create a draft. Push still never posts.
 
 ### Lab and first live loop
 
@@ -331,7 +281,7 @@ Live and dummy now share `SELLER_AGENT_REPLIES`. Send saves the wait line when a
 
 #### Stale wait text stayed after the image was generated
 
-The row said **On-model image generated**, and the chat still kept the processing paragraph. `displayedAssistantReply` now hides wait text when the job is completed or failed, and shows the short wait line only while the job is running. The saved assistant content is still the wait sentence. Claude now receives a rebuilt finished-look line on the next turn.
+The row said **On-model image generated**, and the chat still kept the processing paragraph. `displayedAssistantReply` now hides wait text when the job is completed or failed, and shows the short wait line only while the job is running. The saved assistant content is still the wait sentence. Claude now receives the rebuilt finished-look history and the finished-look prompt on the next turn.
 
 #### A second look in the same chat showed the first look’s labels
 
