@@ -33,8 +33,8 @@ export function StudioHeaderNav() {
             className={cn(
               "cursor-pointer px-3 py-2 text-sm font-medium transition-colors sm:px-4 sm:text-base",
               active
-                ? "text-foreground"
-                : "text-muted hover:text-foreground",
+                ? "text-white"
+                : "text-white/75 hover:text-white",
             )}
           >
             {link.label}

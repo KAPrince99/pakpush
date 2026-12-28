@@ -11,7 +11,7 @@ export type AppHeaderVariant = "search" | "studio";
 
 function ShellToolTabsFallback() {
   return (
-    <div className="mx-auto h-10 min-w-0 w-full max-w-2xl flex-1 border border-border bg-surface" />
+    <div className="mx-auto h-10 min-w-0 w-full max-w-2xl flex-1 bg-white/12" />
   );
 }
 
@@ -21,12 +21,12 @@ export function AppHeader({
   variant?: AppHeaderVariant;
 }) {
   return (
-    <header className="shrink-0 border border-border bg-chrome">
+    <header className="app-header shrink-0 border border-[color:var(--header-border)] bg-[linear-gradient(90deg,var(--header-from)_0%,var(--header-mid)_48%,var(--header-to)_100%)]">
       <div className="flex w-full items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6 sm:py-3.5 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-7 lg:px-0">
         <div className="flex w-36 shrink-0 items-center sm:w-44 lg:w-auto lg:px-7">
           <Link
             href={APP_ROUTES.apps}
-            className="flex cursor-pointer items-center gap-1 text-base font-semibold tracking-tight text-foreground sm:text-lg"
+            className="flex cursor-pointer items-center gap-1 text-base font-semibold tracking-tight text-white sm:text-lg"
           >
             <PakpushMark className="size-8" />
             pakpush

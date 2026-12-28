@@ -18,7 +18,7 @@ export function PakpushMark({ className, title }: PakpushMarkProps) {
       {title ? <title>{title}</title> : null}
       <path
         d="M50 10 L90 50 L50 90 L10 50 Z"
-        className="stroke-foreground"
+        className="pakpush-mark-diamond stroke-foreground"
         strokeWidth="7"
         strokeLinejoin="round"
       />

@@ -21,6 +21,15 @@
   --push: var(--warning);
   --push-hover: #a88838;
   --push-panel: color-mix(in srgb, var(--warning) 42%, var(--background));
+  --header-from: #126499;
+  --header-mid: #1678b8;
+  --header-to: #2b94d0;
+  --header-border: color-mix(in srgb, #0d527f 72%, #1678b8);
+  --header-foreground: #ffffff;
+  --push-header-from: #8a6d2e;
+  --push-header-mid: #a88838;
+  --push-header-to: #c2a24a;
+  --push-header-border: #8a6d2e;
   color-scheme: light;
 }
 
@@ -64,6 +73,15 @@
   --push: var(--warning);
   --push-hover: #d4b45e;
   --push-panel: color-mix(in srgb, var(--warning) 42%, var(--background));
+  --header-from: #126499;
+  --header-mid: #1678b8;
+  --header-to: #2b94d0;
+  --header-border: color-mix(in srgb, #0d527f 72%, #1678b8);
+  --header-foreground: #ffffff;
+  --push-header-from: #8a6d2e;
+  --push-header-mid: #a88838;
+  --push-header-to: #c2a24a;
+  --push-header-border: #8a6d2e;
   color-scheme: dark;
 }
 
@@ -105,6 +123,27 @@ body {
   .font-display {
     font-family: var(--font-display), var(--font-geist-sans), sans-serif;
   }
+}
+
+/* Signed-in header fill. Tailwind on AppHeader paints the same gradient. */
+.app-header {
+  border-color: var(--header-border);
+  background-color: var(--header-mid);
+  background-image: linear-gradient(
+    90deg,
+    var(--header-from) 0%,
+    var(--header-mid) 48%,
+    var(--header-to) 100%
+  );
+  color: var(--header-foreground);
+}
+
+.app-header .pakpush-mark-diamond {
+  stroke: var(--header-foreground);
+}
+
+.app-header .pakpush-mark-accent {
+  stroke: var(--header-foreground);
 }
 
 /* App-wide blue scrollbars (Firefox + WebKit/Chromium) */
@@ -627,12 +666,24 @@ html[data-push-open="true"] aside :is(a, button)[aria-current] {
   color: var(--push);
 }
 
-html[data-push-open="true"] header .bg-accent {
-  background-color: var(--push);
+html[data-push-open="true"] header.app-header {
+  border-color: transparent;
+  background-color: var(--push-header-mid);
+  background-image: linear-gradient(
+    90deg,
+    var(--push-header-from) 0%,
+    var(--push-header-mid) 48%,
+    var(--push-header-to) 100%
+  );
+}
+
+html[data-push-open="true"] header .header-upgrade {
+  background-color: var(--accent);
+  color: #ffffff;
 }
 
 html[data-push-open="true"] header .pakpush-mark-accent {
-  stroke: var(--push);
+  stroke: var(--header-foreground);
 }
 
 html[data-push-open="true"],
@@ -652,30 +703,10 @@ html[data-push-open="true"] *::-webkit-scrollbar-thumb:hover {
   background: var(--push-hover);
 }
 
-@keyframes push-shell-glow {
-  0%,
-  100% {
-    border-color: var(--push);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--push) 45%, transparent),
-      0 0 14px color-mix(in srgb, var(--push) 22%, transparent);
-  }
-
-  50% {
-    border-color: color-mix(in srgb, var(--push) 72%, white);
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--push) 80%, transparent),
-      0 0 22px color-mix(in srgb, var(--push) 40%, transparent);
-  }
-}
-
 html[data-push-open="true"] header,
 html[data-push-open="true"] aside {
-  border-color: var(--push);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--push) 40%, transparent),
-    0 0 16px color-mix(in srgb, var(--push) 22%, transparent);
-  animation: push-shell-glow 1.2s ease-in-out 3;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 @keyframes push-box-in {
@@ -734,9 +765,7 @@ html[data-push-open="true"] aside {
   .buffer-post-frame-customise,
   .agent-reply-dot,
   .push-avatar-ring,
-  .push-box-in,
-  html[data-push-open="true"] header,
-  html[data-push-open="true"] aside {
+  .push-box-in {
     animation: none;
   }
 

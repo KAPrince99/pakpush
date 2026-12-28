@@ -41,7 +41,7 @@ export function HeaderPlanCredits({ className }: { className?: string }) {
       {showUpgrade ? (
         <button
           type="button"
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:opacity-90"
+          className="header-upgrade inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition hover:bg-link-hover"
           onClick={() => {
             posthog.capture("upgrade_credits_opened");
             setUpgradeOpen(true);

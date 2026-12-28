@@ -16,7 +16,7 @@ export const AppSidebar = memo(function AppSidebar() {
   const { agentMode } = useShellAgentMode();
 
   return (
-    <aside className="hidden min-h-0 w-72 shrink-0 overflow-y-auto overscroll-y-contain border border-border bg-chrome lg:block">
+    <aside className="scrollbar-none hidden min-h-0 w-72 shrink-0 overflow-y-auto overscroll-y-contain border border-border bg-chrome lg:block">
       <nav className="group/nav relative space-y-8 px-4 pb-6 pt-0">
         <SidebarNav items={DESTINATIONS} pathname={pathname} />
         {agentMode ? (
