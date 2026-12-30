@@ -1396,6 +1396,50 @@ describe("Home agent mode", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("refreshes a finished look chat once instead of refetching it in a loop", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: defaultDetail("On-model image created", {
+        jobId,
+        jobStatus: "completed",
+      }),
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("Dress Amani in the linen shirt"),
+    ).toBeInTheDocument();
+
+    const conversationGets = () =>
+      vi.mocked(fetch).mock.calls.filter(([input, init]) => {
+        const url = String(input);
+        return (
+          url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}` &&
+          (init as RequestInit | undefined)?.method !== "DELETE"
+        );
+      }).length;
+
+    await waitFor(() => {
+      expect(conversationGets()).toBeGreaterThanOrEqual(1);
+    });
+    const afterRefresh = conversationGets();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+    expect(conversationGets()).toBe(afterRefresh);
+    expect(conversationGets()).toBeLessThanOrEqual(2);
+  });
+
   it("hides a historical wait paragraph after the image is generated", async () => {
     const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     generationState.data = { status: "completed", error: null };

@@ -34,6 +34,7 @@ export function useAgentChat() {
   const sendMutation = useSendAgentChat();
   const continueMutation = useContinueAgentChat();
   const continuedJobId = useRef<string | null>(null);
+  const refreshedJobId = useRef<string | null>(null);
   const conversationQuery = useAgentConversation(
     agentMode ? conversationId : null,
   );
@@ -41,40 +42,48 @@ export function useAgentChat() {
   const generationQuery = useOnModelGeneration(agentMode ? jobId : null);
   const jobStatus =
     generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null;
+  const conversationMessages = conversationQuery.data?.messages ?? [];
+  const sellerMessage = lastUserMessage(conversationMessages);
+  const hasCaption = conversationHasCaption(conversationMessages);
+  const continueChat = continueMutation.mutateAsync;
+  const continuePending = continueMutation.isPending;
   useEffect(() => {
     if (!conversationId) {
       return;
     }
     const status = generationQuery.data?.status;
     if (status === "completed" || status === "failed") {
-      const messages = conversationQuery.data?.messages ?? [];
-      const sellerMessage = lastUserMessage(messages);
+      if (jobId && refreshedJobId.current !== jobId) {
+        refreshedJobId.current = jobId;
+        void queryClient.invalidateQueries({
+          queryKey: agentChatKeys.detail(conversationId),
+        });
+      }
       const shouldContinueCaption =
         status === "completed" &&
         Boolean(jobId) &&
         Boolean(sellerMessage) &&
         sellerAskedForCaption(sellerMessage ?? "") &&
-        !conversationHasCaption(messages) &&
+        !hasCaption &&
         !sendMutation.isPending &&
-        !continueMutation.isPending &&
+        !continuePending &&
         continuedJobId.current !== jobId;
-      void queryClient.invalidateQueries({
-        queryKey: agentChatKeys.detail(conversationId),
-      });
       if (shouldContinueCaption && jobId) {
         continuedJobId.current = jobId;
-        void continueMutation.mutateAsync(conversationId).catch(() => {
+        void continueChat(conversationId).catch(() => {
           continuedJobId.current = null;
         });
       }
     }
   }, [
-    continueMutation,
+    continueChat,
+    continuePending,
     conversationId,
-    conversationQuery.data?.messages,
     generationQuery.data?.status,
+    hasCaption,
     jobId,
     queryClient,
+    sellerMessage,
     sendMutation.isPending,
   ]);
   const jobError =
