@@ -173,6 +173,7 @@ describe("Buffer channel cache", () => {
     expect(source).toContain("staleTime: Infinity");
     expect(source).toContain("listBufferChannelsQuery(false)");
     expect(source).toContain("listBufferChannelsQuery(true)");
+    expect(source).not.toContain("fetchQuery");
   });
 
   it("forces live channel membership before publish", () => {

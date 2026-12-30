@@ -1,0 +1,2 @@
+{"sessionId":"050412","runId":"post-fix","hypothesisId":"E","location":"next.config.ts:tsconfigPath","message":"Next config selected TypeScript project","data":{"nodeEnv":"production","isProd":true,"tsconfigPath":"tsconfig.build.json"},"timestamp":1798670992496}
+{"sessionId":"050412","runId":"post-fix","hypothesisId":"E","location":"next.config.ts:tsconfigPath","message":"Next config selected TypeScript project","data":{"nodeEnv":"production","isProd":true,"tsconfigPath":"tsconfig.build.json"},"timestamp":1798670994342}

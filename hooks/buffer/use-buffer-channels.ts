@@ -40,11 +40,8 @@ export function useBufferChannels(enabled: boolean) {
   });
 
   const refresh = useCallback(async () => {
-    const data = await queryClient.fetchQuery({
-      queryKey: bufferKeys.channels(),
-      queryFn: () => listBufferChannelsQuery(true),
-      staleTime: Infinity,
-    });
+    const data = await listBufferChannelsQuery(true);
+    queryClient.setQueryData(bufferKeys.channels(), data);
 
     return { data, isError: false as const };
   }, [queryClient]);
