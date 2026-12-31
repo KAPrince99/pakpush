@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateProjectNameAction } from "@/actions/projects/update-project-name";
-import { libraryKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import type { UpdateProjectNameInput } from "@/schemas/projects/project.schema";
 
 export function useUpdateProjectName() {
@@ -19,7 +19,7 @@ export function useUpdateProjectName() {
       return result.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
     },
   });
 }

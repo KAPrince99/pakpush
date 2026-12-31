@@ -47,6 +47,7 @@ export function useDeleteCatalogItem() {
       queryClient.setQueryData<CatalogItem[]>(catalogKeys.list(), (current) =>
         current ? current.filter((entry) => entry.id !== id) : [],
       );
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.list() });
     },
   });
 }

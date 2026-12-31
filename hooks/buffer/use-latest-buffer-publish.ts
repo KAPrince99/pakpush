@@ -12,5 +12,8 @@ export function useLatestBufferPublish(imageUrls: string[]) {
     queryKey: bufferKeys.latestPublish(imageKey),
     queryFn: () => readLatestBufferPublishQuery(imageUrls),
     enabled: imageUrls.length > 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

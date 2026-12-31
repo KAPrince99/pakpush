@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { libraryKeys, onModelGenerationKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { onModelGenerationKeys } from "@/lib/query/keys";
 import type { OnModelGenerationView } from "@/types/on-model-generation";
 
 export const ON_MODEL_RETRY_MUTATION_KEY = [
@@ -64,7 +65,7 @@ export function useRetryOnModelGeneration() {
         onModelGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });

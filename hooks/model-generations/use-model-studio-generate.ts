@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useCreateModelGeneration } from "@/hooks/model-generations/use-create-model-generation";
 import { useModelGeneration } from "@/hooks/model-generations/use-model-generation";
+import { useInvalidateLibraryOnSettle } from "@/hooks/library/use-invalidate-library-on-settle";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { isGenerationActive } from "@/features/generations/utils";
 import {
   selectHasSource,
   useModelGenerationStore,
 } from "@/features/model-generation/store/model-generation-store";
-import { libraryKeys } from "@/lib/query/keys";
 
 export function useModelStudioGenerate() {
-  const queryClient = useQueryClient();
   const hasSource = useModelGenerationStore(selectHasSource);
   const sources = useModelGenerationStore((state) => state.sources);
   const changePrompt = useModelGenerationStore((state) => state.changePrompt);
@@ -25,6 +23,8 @@ export function useModelStudioGenerate() {
 
   const createGeneration = useCreateModelGeneration();
   const { data: activeGeneration } = useModelGeneration(activeGenerationId);
+  useInvalidateUsageOnSettle(activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||
@@ -32,12 +32,6 @@ export function useModelStudioGenerate() {
 
   const canStart = hasSource && !isGenerating;
   const userPrompt = changePrompt.trim() || undefined;
-
-  useEffect(() => {
-    if (activeGeneration?.status === "completed") {
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
-    }
-  }, [activeGeneration?.status, queryClient]);
 
   function startGeneration() {
     if (!canStart || sources.length === 0) {

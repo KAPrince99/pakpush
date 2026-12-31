@@ -51,6 +51,7 @@ export function useDeleteUserModel() {
         setUserModelCatalog(next.map(toCatalogModel));
         return next;
       });
+      void queryClient.invalidateQueries({ queryKey: userModelKeys.list() });
     },
   });
 }

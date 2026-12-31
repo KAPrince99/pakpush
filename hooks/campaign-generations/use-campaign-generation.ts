@@ -14,6 +14,9 @@ export function useCampaignGeneration(generationId: string | null) {
     queryKey: campaignGenerationKeys.detail(generationId ?? "none"),
     queryFn: () => getCampaignGenerationQuery(generationId!),
     enabled: isLoaded && isSignedIn && generationId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const status = query.state.data?.status;
 

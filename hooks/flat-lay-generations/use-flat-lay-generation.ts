@@ -14,6 +14,9 @@ export function useFlatLayGeneration(generationId: string | null) {
     queryKey: flatLayGenerationKeys.detail(generationId ?? "none"),
     queryFn: () => getFlatLayGenerationQuery(generationId!),
     enabled: isLoaded && isSignedIn && generationId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const status = query.state.data?.status;
 

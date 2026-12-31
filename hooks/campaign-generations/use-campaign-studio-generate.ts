@@ -2,6 +2,8 @@
 
 import { useCreateCampaignGeneration } from "@/hooks/campaign-generations/use-create-campaign-generation";
 import { useCampaignGeneration } from "@/hooks/campaign-generations/use-campaign-generation";
+import { useInvalidateLibraryOnSettle } from "@/hooks/library/use-invalidate-library-on-settle";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { isGenerationActive } from "@/features/generations/utils";
 import {
   selectCanGenerate,
@@ -26,6 +28,8 @@ export function useCampaignStudioGenerate() {
 
   const createGeneration = useCreateCampaignGeneration();
   const { data: activeGeneration } = useCampaignGeneration(activeGenerationId);
+  useInvalidateUsageOnSettle(activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||

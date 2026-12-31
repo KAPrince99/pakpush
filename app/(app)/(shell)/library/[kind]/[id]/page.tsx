@@ -4,6 +4,9 @@ import { LIBRARY_ITEM_KINDS } from "@/features/library/constants";
 import { libraryItemKindSchema } from "@/schemas/library/library-item.schema";
 import type { LibraryItemKind } from "@/features/library/types";
 
+/** Keep a Library item in the tab until a Library write refreshes it. */
+export const unstable_dynamicStaleTime = 31536000;
+
 const LIBRARY_ITEM_KIND_SET = new Set<LibraryItemKind>(LIBRARY_ITEM_KINDS);
 
 function isLibraryItemKind(value: string): value is LibraryItemKind {

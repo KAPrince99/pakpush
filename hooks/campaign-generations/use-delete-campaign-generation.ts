@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteCampaignGenerationAction } from "@/actions/campaign-generations/delete-campaign-generation";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import { campaignGenerationKeys, libraryKeys } from "@/lib/query/keys";
 
 export function useDeleteCampaignGeneration() {
@@ -24,7 +25,7 @@ export function useDeleteCampaignGeneration() {
       queryClient.removeQueries({
         queryKey: libraryKeys.detail("campaign", id),
       });
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
     },
   });
 }

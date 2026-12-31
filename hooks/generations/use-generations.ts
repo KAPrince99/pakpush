@@ -12,5 +12,8 @@ export function useGenerations(limit?: number) {
     queryKey: generationKeys.list(),
     queryFn: () => listGenerationsQuery(limit),
     enabled: isLoaded && isSignedIn,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

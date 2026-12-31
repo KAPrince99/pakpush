@@ -6,6 +6,7 @@ import posthog from "posthog-js";
 import { clerkLocalization } from "@/features/auth/clerk-localization";
 import { BrandDefaultsHydrator } from "@/features/brand/components/brand-defaults-hydrator";
 import { BufferConnectionWarmup } from "@/features/buffer/components/buffer-connection-warmup";
+import { ActiveGenerationCacheSync } from "@/features/generations/components/active-generation-cache-sync";
 import { QueryProvider } from "@/lib/query/provider";
 
 type AppProvidersProps = {
@@ -64,6 +65,7 @@ export function AppProviders({ children }: AppProvidersProps) {
       <QueryProvider>
         <BrandDefaultsHydrator />
         <BufferConnectionWarmup />
+        <ActiveGenerationCacheSync />
         {children}
       </QueryProvider>
     </ClerkProvider>

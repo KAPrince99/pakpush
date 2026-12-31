@@ -2,7 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createModelGenerationAction } from "@/actions/model-generations/create-model-generation";
-import { libraryKeys, modelGenerationKeys } from "@/lib/query/keys";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { modelGenerationKeys } from "@/lib/query/keys";
 import type { CreateModelGenerationActionInput } from "@/schemas/model-generation/model-generation.schema";
 
 export function useCreateModelGeneration() {
@@ -23,9 +25,8 @@ export function useCreateModelGeneration() {
         modelGenerationKeys.detail(generation.id),
         generation,
       );
-      if (generation.status === "completed") {
-        queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
-      }
+      invalidateLibrary(queryClient);
+      invalidateUsageSummary(queryClient);
     },
   });
 }

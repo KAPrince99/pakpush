@@ -22,7 +22,9 @@ export function useLibraryProjectGenerations(
     queryKey: libraryKeys.projectGenerations(kind, projectId ?? "none"),
     queryFn: () => listLibraryProjectGenerationsQuery(kind, projectId!),
     enabled,
-    staleTime: 30_000,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     retry: 1,
   });
 }

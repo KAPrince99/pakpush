@@ -27,6 +27,9 @@ export function useCatalogItems(enabled = true) {
   return useQuery({
     queryKey: catalogKeys.list(),
     enabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       try {
         return await fetchCatalogItems();

@@ -26,6 +26,9 @@ async function fetchUserModels(): Promise<UserModel[]> {
 export function useUserModels() {
   return useQuery({
     queryKey: userModelKeys.list(),
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       try {
         return await fetchUserModels();

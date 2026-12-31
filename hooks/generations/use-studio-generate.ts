@@ -2,6 +2,8 @@
 
 import { useCreateGeneration } from "@/hooks/generations/use-create-generation";
 import { useGeneration } from "@/hooks/generations/use-generation";
+import { useInvalidateLibraryOnSettle } from "@/hooks/library/use-invalidate-library-on-settle";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { isGenerationActive } from "@/features/generations/utils";
 import {
   selectCanGenerate,
@@ -23,6 +25,8 @@ export function useStudioGenerate() {
 
   const createGeneration = useCreateGeneration();
   const { data: activeGeneration } = useGeneration(activeGenerationId);
+  useInvalidateUsageOnSettle(activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||

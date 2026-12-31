@@ -8,6 +8,9 @@ export function useBrandSettings(enabled = true) {
   return useQuery({
     queryKey: brandKeys.settings(),
     enabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       const result = await getBrandSettingsAction();
 

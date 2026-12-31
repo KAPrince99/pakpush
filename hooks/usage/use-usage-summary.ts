@@ -9,6 +9,9 @@ export function useUsageSummary(period: UsagePeriod, enabled = true) {
   return useQuery({
     queryKey: usageKeys.summary(period),
     enabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       const result = await getUsageSummaryAction(period);
 

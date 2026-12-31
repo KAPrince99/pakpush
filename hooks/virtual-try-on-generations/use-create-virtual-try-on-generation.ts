@@ -7,7 +7,8 @@ import {
 } from "@/features/virtual-try-on/generation-input";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { libraryKeys, virtualTryOnGenerationKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { virtualTryOnGenerationKeys } from "@/lib/query/keys";
 import type { VirtualTryOnGenerationView } from "@/types/virtual-try-on-generation";
 
 export const VIRTUAL_TRY_ON_CREATE_MUTATION_KEY = [
@@ -66,7 +67,7 @@ export function useCreateVirtualTryOnGeneration() {
         virtualTryOnGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });

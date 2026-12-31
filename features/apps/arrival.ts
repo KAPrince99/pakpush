@@ -3,6 +3,29 @@ import { cn } from "@/lib/utils";
 
 const MAX_ARRIVAL_STEP = 12;
 
+let homeArrivalPlayed = false;
+
+/** First Home visit in this tab plays the fade-in. Later visits skip it. */
+export function homeArrivalPlayedOnClient() {
+  return homeArrivalPlayed;
+}
+
+export function homeArrivalPlayedOnServer() {
+  return false;
+}
+
+export function subscribeHomeArrival() {
+  return () => undefined;
+}
+
+export function markHomeArrivalPlayed() {
+  homeArrivalPlayed = true;
+}
+
+export function resetHomeArrivalPlayed() {
+  homeArrivalPlayed = false;
+}
+
 export function arrivalClass(step: number) {
   const delay = Math.min(Math.max(step, 0), MAX_ARRIVAL_STEP);
   return cn("apps-arrive", delay > 0 && `apps-arrive-${delay}`);

@@ -14,6 +14,9 @@ export function useVirtualTryOnGeneration(generationId: string | null) {
     queryKey: virtualTryOnGenerationKeys.detail(generationId ?? "none"),
     queryFn: () => getVirtualTryOnGenerationQuery(generationId!),
     enabled: isLoaded && isSignedIn && generationId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const status = query.state.data?.status;
 

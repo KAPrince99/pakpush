@@ -68,6 +68,7 @@ export function useUpdateCatalogItem() {
           ? current.map((entry) => (entry.id === item.id ? item : entry))
           : [item],
       );
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.list() });
     },
   });
 }

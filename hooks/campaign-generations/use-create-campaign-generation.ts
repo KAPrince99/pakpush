@@ -2,7 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createCampaignGenerationAction } from "@/actions/campaign-generations/create-campaign-generation";
-import { campaignGenerationKeys, libraryKeys } from "@/lib/query/keys";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { campaignGenerationKeys } from "@/lib/query/keys";
 import type { CreateCampaignGenerationActionInput } from "@/schemas/campaign/campaign-generation.schema";
 
 export function useCreateCampaignGeneration() {
@@ -23,7 +25,8 @@ export function useCreateCampaignGeneration() {
         campaignGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
+      invalidateUsageSummary(queryClient);
     },
   });
 }

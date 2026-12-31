@@ -27,6 +27,7 @@ export function useSaveApplyProfile() {
           defaults: current?.defaults ?? { fullName: resume.fullName, email: resume.email },
         }),
       );
+      void queryClient.invalidateQueries({ queryKey: applyAiKeys.profile() });
     },
   });
 }

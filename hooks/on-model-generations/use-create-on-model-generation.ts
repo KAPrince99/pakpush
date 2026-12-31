@@ -7,7 +7,8 @@ import {
 } from "@/features/on-model/generation-input";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { libraryKeys, onModelGenerationKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { onModelGenerationKeys } from "@/lib/query/keys";
 import type { OnModelGenerationView } from "@/types/on-model-generation";
 
 export const ON_MODEL_CREATE_MUTATION_KEY = [
@@ -66,7 +67,7 @@ export function useCreateOnModelGeneration() {
         onModelGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });

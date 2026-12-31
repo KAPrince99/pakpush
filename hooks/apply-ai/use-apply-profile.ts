@@ -12,5 +12,8 @@ export function useApplyProfile() {
     queryKey: applyAiKeys.profile(),
     queryFn: getApplyProfileQuery,
     enabled: isLoaded && isSignedIn,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

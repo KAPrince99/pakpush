@@ -12,5 +12,8 @@ export function useBufferConnection() {
     queryKey: bufferKeys.connection(),
     queryFn: getBufferConnectionStatus,
     enabled: isLoaded && Boolean(isSignedIn),
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

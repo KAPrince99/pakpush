@@ -12,5 +12,8 @@ export function useApplyCv(id: string) {
     queryKey: applyAiKeys.cv(id),
     queryFn: () => getApplyCvQuery(id),
     enabled: isLoaded && isSignedIn && id.length > 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

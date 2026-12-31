@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { AppsPage } from "@/features/apps";
 import { AppsSkeleton } from "@/features/apps/components/apps-skeleton";
 
+/** Home cards never change. Keep this page in the tab for a year. */
+export const unstable_dynamicStaleTime = 31536000;
+
 export default function AppsRoutePage() {
   return (
     <Suspense

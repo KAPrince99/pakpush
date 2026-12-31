@@ -15,6 +15,8 @@ import { useAgentConversation } from "@/hooks/apps/use-agent-conversation";
 import { useContinueAgentChat } from "@/hooks/apps/use-continue-agent-chat";
 import { useSendAgentChat } from "@/hooks/apps/use-send-agent-chat";
 import { useOnModelGeneration } from "@/hooks/on-model-generations/use-on-model-generation";
+import { useInvalidateLibraryOnSettle } from "@/hooks/library/use-invalidate-library-on-settle";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { AppError } from "@/lib/errors";
 import type { PrepareContentDraft } from "@/schemas/buffer/prepare-content-draft.schema";
 
@@ -42,6 +44,8 @@ export function useAgentChat() {
   const generationQuery = useOnModelGeneration(agentMode ? jobId : null);
   const jobStatus =
     generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null;
+  useInvalidateUsageOnSettle(agentMode ? jobStatus : null);
+  useInvalidateLibraryOnSettle(agentMode ? jobStatus : null);
   const conversationMessages = conversationQuery.data?.messages ?? [];
   const sellerMessage = lastUserMessage(conversationMessages);
   const hasCaption = conversationHasCaption(conversationMessages);

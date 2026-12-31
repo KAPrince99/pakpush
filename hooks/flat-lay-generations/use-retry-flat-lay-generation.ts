@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { flatLayGenerationKeys, libraryKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { flatLayGenerationKeys } from "@/lib/query/keys";
 import type { FlatLayGenerationView } from "@/types/flat-lay-generation";
 
 export const FLAT_LAY_RETRY_MUTATION_KEY = [
@@ -64,7 +65,7 @@ export function useRetryFlatLayGeneration() {
         flatLayGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });

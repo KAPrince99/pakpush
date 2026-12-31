@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteImageReferenceGenerationAction } from "@/actions/image-reference-generations/delete-image-reference-generation";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import { libraryKeys, imageReferenceGenerationKeys } from "@/lib/query/keys";
 
 export function useDeleteImageReferenceGeneration() {
@@ -24,7 +25,7 @@ export function useDeleteImageReferenceGeneration() {
       queryClient.removeQueries({
         queryKey: libraryKeys.detail("image-reference", id),
       });
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
     },
   });
 }

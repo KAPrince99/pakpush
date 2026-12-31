@@ -19,6 +19,8 @@ export function useLibraryItem(
     enabled: isLoaded && isSignedIn && id.length > 0,
     initialData: initialItem,
     // Keep warm when seeded from the Library list or a prior visit.
-    staleTime: 30_000,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

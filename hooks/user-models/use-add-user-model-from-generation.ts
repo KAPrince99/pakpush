@@ -67,6 +67,7 @@ export function useAddUserModelFromGeneration() {
           userModel,
         ];
       setUserModelCatalog(cached.map(toCatalogModel));
+      void queryClient.invalidateQueries({ queryKey: userModelKeys.list() });
     },
   });
 }

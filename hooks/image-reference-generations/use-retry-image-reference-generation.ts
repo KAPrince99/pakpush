@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { imageReferenceGenerationKeys, libraryKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { imageReferenceGenerationKeys } from "@/lib/query/keys";
 import type { ImageReferenceGenerationView } from "@/types/image-reference-generation";
 
 export const IMAGE_REFERENCE_RETRY_MUTATION_KEY = [
@@ -64,7 +65,7 @@ export function useRetryImageReferenceGeneration() {
         imageReferenceGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });

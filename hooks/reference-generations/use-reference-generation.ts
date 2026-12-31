@@ -14,6 +14,9 @@ export function useReferenceGeneration(generationId: string | null) {
     queryKey: referenceGenerationKeys.detail(generationId ?? "none"),
     queryFn: () => getReferenceGenerationQuery(generationId!),
     enabled: isLoaded && isSignedIn && generationId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const status = query.state.data?.status;
 

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteFlatLayGenerationAction } from "@/actions/flat-lay-generations/delete-flat-lay-generation";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import { flatLayGenerationKeys, libraryKeys } from "@/lib/query/keys";
 
 export function useDeleteFlatLayGeneration() {
@@ -40,7 +41,7 @@ export function useDeleteFlatLayGeneration() {
         });
       }
 
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
     },
   });
 }

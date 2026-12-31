@@ -14,6 +14,9 @@ export function useModelGeneration(generationId: string | null) {
     queryKey: modelGenerationKeys.detail(generationId ?? "none"),
     queryFn: () => getModelGenerationQuery(generationId!),
     enabled: isLoaded && isSignedIn && generationId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const status = query.state.data?.status;
 

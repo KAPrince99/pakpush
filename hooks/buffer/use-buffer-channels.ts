@@ -30,6 +30,8 @@ export function useBufferChannels(enabled: boolean) {
     queryFn: () => listBufferChannelsQuery(false),
     enabled,
     staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: (failureCount, error) => {
       if (isBufferRateLimited(error)) {
         return false;

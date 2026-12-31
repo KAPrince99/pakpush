@@ -28,6 +28,7 @@ import {
   formatPartialChargeNotice,
   joinGenerationNotices,
 } from "@/features/usage/partial-charge-copy";
+import { useInvalidateLibraryOnSettle } from "@/hooks/library/use-invalidate-library-on-settle";
 import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { useUsageSummary } from "@/hooks/usage/use-usage-summary";
 import { toSafeError } from "@/lib/errors";
@@ -111,6 +112,7 @@ export function useFlatLayStudioGenerate() {
     : activeGeneration?.status;
 
   useInvalidateUsageOnSettle(status);
+  useInvalidateLibraryOnSettle(status);
 
   const stage = isBatch
     ? (siblings.find((generation) => isGenerationActive(generation.status))

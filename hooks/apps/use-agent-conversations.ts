@@ -9,6 +9,9 @@ export function useAgentConversations(enabled = true) {
   return useQuery({
     queryKey: agentChatKeys.list(),
     enabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () =>
       agentConversationListSchema.parse(
         await fetchAgentChatData("/api/v1/agent/conversations"),

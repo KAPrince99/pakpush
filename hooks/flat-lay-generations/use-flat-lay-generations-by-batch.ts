@@ -14,6 +14,9 @@ export function useFlatLayGenerationsByBatch(batchId: string | null) {
     queryKey: flatLayGenerationKeys.batch(batchId ?? "none"),
     queryFn: () => listFlatLayGenerationsByBatchQuery(batchId!),
     enabled: isLoaded && isSignedIn && batchId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const siblings = query.state.data ?? [];
       const anyActive = siblings.some(

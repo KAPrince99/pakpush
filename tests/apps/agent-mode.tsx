@@ -225,6 +225,16 @@ function mockAgentFetch(options?: {
           conversationId: string;
           title: string;
         };
+        conversations = [
+          {
+            id: data.conversationId,
+            title: data.title,
+            updatedAt: "2026-12-23T12:00:02.000Z",
+          },
+          ...conversations.filter(
+            (conversation) => conversation.id !== data.conversationId,
+          ),
+        ];
         return ndjsonResponse([
           {
             type: "meta",
@@ -331,6 +341,16 @@ function mockAgentFetch(options?: {
           title: string;
           reply: string;
         };
+        conversations = [
+          {
+            id: data.conversationId,
+            title: data.title,
+            updatedAt: "2026-12-23T12:00:01.000Z",
+          },
+          ...conversations.filter(
+            (conversation) => conversation.id !== data.conversationId,
+          ),
+        ];
         detail = options?.postDetail ?? {
           ...(typeof detail === "object" && detail ? detail : defaultDetail()),
           id: data.conversationId,
@@ -611,6 +631,17 @@ describe("Home agent mode", () => {
       "/api/v1/agent",
       expect.objectContaining({ method: "POST" }),
     );
+    await waitFor(() => {
+      expect(
+        vi.mocked(fetch).mock.calls.filter(([input, init]) => {
+          const url = String(input);
+          return (
+            url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}` &&
+            (init as RequestInit | undefined)?.method !== "DELETE"
+          );
+        }).length,
+      ).toBeGreaterThanOrEqual(1);
+    });
     expect(
       await screen.findByRole("button", { name: "Dress Amani in the linen shirt" }),
     ).toBeInTheDocument();
@@ -712,7 +743,39 @@ describe("Home agent mode", () => {
           return new Promise(() => undefined);
         }
         if (url.startsWith("/api/v1/agent/conversations/")) {
-          return jsonResponse(defaultDetail(activityText));
+          const detail = defaultDetail(activityText);
+          const toolDone = activityText === "Linen shirt selected";
+          return jsonResponse({
+            ...detail,
+            messages: [
+              detail.messages[0],
+              {
+                ...detail.messages[1],
+                parts: [
+                  {
+                    type: "tool",
+                    id: "dummy-find-catalog",
+                    name: "find_catalog_items",
+                    status: toolDone ? "ok" : "running",
+                    input: { name: "linen shirt" },
+                    ...(toolDone
+                      ? {
+                          output: {
+                            outcome: "found",
+                            query: "linen shirt",
+                            match: {
+                              id: "cat_linen_shirt",
+                              name: "Linen shirt",
+                            },
+                            options: [],
+                          },
+                        }
+                      : {}),
+                  },
+                ],
+              },
+            ],
+          });
         }
         if (url === "/api/v1/agent" && init?.method === "POST") {
           return {
@@ -1190,6 +1253,15 @@ describe("Home agent mode", () => {
     expect(
       await screen.findByText("I can dress Amani in that shirt."),
     ).toBeInTheDocument();
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([input, init]) => {
+        const url = String(input);
+        return (
+          url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}` &&
+          (init as RequestInit | undefined)?.method !== "DELETE"
+        );
+      }).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("starts a fresh chat from New chat", async () => {
@@ -1661,6 +1733,121 @@ describe("Home agent mode", () => {
       `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
       expect.objectContaining({ method: "POST" }),
     );
+
+    const conversationGets = () =>
+      vi.mocked(fetch).mock.calls.filter(([input, init]) => {
+        const url = String(input);
+        return (
+          url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}` &&
+          (init as RequestInit | undefined)?.method !== "DELETE"
+        );
+      }).length;
+
+    const afterLoad = conversationGets();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+    expect(conversationGets()).toBe(afterLoad);
+  });
+
+  it("refreshes the chat after a caption continue finishes", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Amani in the linen shirt and write a caption",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+        ],
+      },
+      continuePost: {
+        conversationId: SAVED_CHAT_ID,
+        title: "Dress Amani in the linen shirt",
+        reply: "Draft is ready for your approval.",
+        draftId: DRAFT_ID,
+        draft: sampleDraft(),
+      },
+      continueDetail: {
+        ...defaultDetail(
+          "Completed",
+          {
+            jobId,
+            jobStatus: "completed",
+          },
+          sampleDraft(),
+        ),
+        messages: [
+          {
+            id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            role: "user",
+            content: "Dress Amani in the linen shirt and write a caption",
+            createdAt: "2026-12-23T12:00:00.000Z",
+            parts: [],
+          },
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "Draft is ready for your approval.",
+            createdAt: "2026-12-23T12:00:02.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "dummy-generate-caption",
+                name: "generate_caption",
+                status: "ok",
+                output: { jobId, caption: "Linen look", imageUrl: LIVE_LOOK },
+              },
+              {
+                type: "tool",
+                id: "dummy-prepare-draft",
+                name: "prepare_post_draft",
+                status: "ok",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("Draft is ready for your approval."),
+    ).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    const conversationGets = () =>
+      vi.mocked(fetch).mock.calls.filter(([input, init]) => {
+        const url = String(input);
+        return (
+          url === `/api/v1/agent/conversations/${SAVED_CHAT_ID}` &&
+          (init as RequestInit | undefined)?.method !== "DELETE"
+        );
+      }).length;
+
+    await waitFor(() => {
+      expect(conversationGets()).toBeGreaterThanOrEqual(2);
+    });
   });
 
   it("does not reopen the Buffer sheet when visiting a chat that already finished a draft", async () => {

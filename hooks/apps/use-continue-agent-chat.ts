@@ -3,9 +3,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { upsertConversationToolPart } from "@/features/apps/lib/agent-task-cards";
 import { postAgentContinueStream } from "@/hooks/apps/agent-chat-request";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { agentChatKeys } from "@/lib/query/keys";
 import type { AgentChatResponse } from "@/schemas/agent/agent-chat.schema";
-import type { AgentConversationDetail } from "@/schemas/agent/agent-conversation.schema";
+import type {
+  AgentConversationDetail,
+  AgentConversationSummary,
+} from "@/schemas/agent/agent-conversation.schema";
 
 export function useContinueAgentChat() {
   const queryClient = useQueryClient();
@@ -103,9 +107,25 @@ export function useContinueAgentChat() {
         },
       );
 
+      queryClient.setQueryData<AgentConversationSummary[]>(
+        agentChatKeys.list(),
+        (current) => [
+          {
+            id: data.conversationId,
+            title: data.title,
+            updatedAt: new Date().toISOString(),
+          },
+          ...(current ?? []).filter((item) => item.id !== data.conversationId),
+        ],
+      );
+
       void queryClient.invalidateQueries({
         queryKey: agentChatKeys.detail(data.conversationId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: agentChatKeys.list(),
+      });
+      invalidateUsageSummary(queryClient);
     },
   });
 }

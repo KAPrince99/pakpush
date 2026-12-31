@@ -10,6 +10,9 @@ import {
 import type { LibraryItemsPage } from "@/features/library/types";
 import { listLibraryItemsQuery } from "@/server/queries/library/list-library-items";
 
+/** Keep Library in the tab until a generation or Library write refreshes it. */
+export const unstable_dynamicStaleTime = 31536000;
+
 function LibraryPageFallback() {
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-white">

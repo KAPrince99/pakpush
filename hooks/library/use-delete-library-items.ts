@@ -14,6 +14,7 @@ import { deleteOnModelGenerationAction } from "@/actions/on-model-generations/de
 import { deleteReferenceGenerationAction } from "@/actions/reference-generations/delete-reference-generation";
 import { deleteVirtualTryOnGenerationAction } from "@/actions/virtual-try-on-generations/delete-virtual-try-on-generation";
 import type { LibraryItem } from "@/features/library/types";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import {
   campaignGenerationKeys,
   flatLayGenerationKeys,
@@ -132,7 +133,7 @@ export function useDeleteLibraryItems() {
         removeItemQueries(queryClient, item);
       }
 
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       queryClient.invalidateQueries({ queryKey: generationKeys.library() });
       queryClient.invalidateQueries({ queryKey: generationKeys.list() });
     },

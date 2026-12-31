@@ -12,5 +12,8 @@ export function useCurrentUser() {
     queryKey: userKeys.current(),
     queryFn: getCurrentUserQuery,
     enabled: isLoaded && isSignedIn,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

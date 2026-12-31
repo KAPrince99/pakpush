@@ -2,6 +2,8 @@
 
 import { useCreateReferenceGeneration } from "@/hooks/reference-generations/use-create-reference-generation";
 import { useReferenceGeneration } from "@/hooks/reference-generations/use-reference-generation";
+import { useInvalidateLibraryOnSettle } from "@/hooks/library/use-invalidate-library-on-settle";
+import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-on-settle";
 import { isGenerationActive } from "@/features/generations/utils";
 import {
   selectCanGenerate,
@@ -29,6 +31,8 @@ export function useReferenceStudioGenerate() {
 
   const createGeneration = useCreateReferenceGeneration();
   const { data: activeGeneration } = useReferenceGeneration(activeGenerationId);
+  useInvalidateUsageOnSettle(activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||

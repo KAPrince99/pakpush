@@ -55,7 +55,9 @@ export function useLibraryItems(
       lastPage.hasMore ? allPages.length * LIBRARY_PAGE_SIZE : undefined,
     enabled: isLoaded && isSignedIn,
     // Keep list warm across navigations whether or not the page SSR'd a page.
-    staleTime: 30_000,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     retry: 1,
   });
 

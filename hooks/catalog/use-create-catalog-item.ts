@@ -65,6 +65,7 @@ export function useCreateCatalogItem() {
       queryClient.setQueryData<CatalogItem[]>(catalogKeys.list(), (current) =>
         current ? [item, ...current] : [item],
       );
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.list() });
     },
   });
 }

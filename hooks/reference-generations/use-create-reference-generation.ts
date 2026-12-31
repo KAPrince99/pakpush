@@ -2,7 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createReferenceGenerationAction } from "@/actions/reference-generations/create-reference-generation";
-import { libraryKeys, referenceGenerationKeys } from "@/lib/query/keys";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { referenceGenerationKeys } from "@/lib/query/keys";
 import type { CreateReferenceGenerationActionInput } from "@/schemas/reference/reference-generation.schema";
 
 export function useCreateReferenceGeneration() {
@@ -23,7 +25,8 @@ export function useCreateReferenceGeneration() {
         referenceGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
+      invalidateUsageSummary(queryClient);
     },
   });
 }

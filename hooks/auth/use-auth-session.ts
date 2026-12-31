@@ -8,5 +8,8 @@ export function useAuthSession() {
   return useQuery({
     queryKey: authKeys.session(),
     queryFn: getAuthSessionQuery,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

@@ -12,5 +12,8 @@ export function useApplyCvs() {
     queryKey: applyAiKeys.cvs(),
     queryFn: listApplyCvsQuery,
     enabled: isLoaded && isSignedIn,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }

@@ -23,6 +23,7 @@ export function useDeleteAgentConversation() {
           current ? current.filter((conversation) => conversation.id !== id) : [],
       );
       queryClient.removeQueries({ queryKey: agentChatKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: agentChatKeys.list() });
     },
   });
 }

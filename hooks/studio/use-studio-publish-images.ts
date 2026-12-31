@@ -22,7 +22,9 @@ export function useStudioPublishImages() {
     getNextPageParam: (lastPage, allPages) =>
       lastPage.hasMore ? allPages.length * STUDIO_PUBLISH_IMAGE_PAGE_SIZE : undefined,
     enabled: isLoaded && isSignedIn,
-    staleTime: 30_000,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     retry: 1,
   });
 

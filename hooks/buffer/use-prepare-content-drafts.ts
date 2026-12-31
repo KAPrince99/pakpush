@@ -15,6 +15,9 @@ export function usePrepareContentDrafts(enabled = true) {
   return useQuery({
     queryKey: bufferKeys.prepareContentDrafts(),
     enabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       const result = await listPrepareContentDraftsAction();
       if (!result.success) {

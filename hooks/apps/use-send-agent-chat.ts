@@ -5,6 +5,7 @@ import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { postAgentChatStream } from "@/hooks/apps/agent-chat-request";
 import { agentChatKeys } from "@/lib/query/keys";
 import { upsertConversationToolPart } from "@/features/apps/lib/agent-task-cards";
+import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import type { AgentChatResponse } from "@/schemas/agent/agent-chat.schema";
 import type { AgentConversationDetail } from "@/schemas/agent/agent-conversation.schema";
 import type { AgentConversationSummary } from "@/schemas/agent/agent-conversation.schema";
@@ -247,6 +248,10 @@ export function useSendAgentChat() {
       void queryClient.invalidateQueries({
         queryKey: agentChatKeys.detail(data.conversationId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: agentChatKeys.list(),
+      });
+      invalidateUsageSummary(queryClient);
     },
   });
 }

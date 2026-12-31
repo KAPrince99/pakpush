@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteGenerationAction } from "@/actions/generations/delete-generation";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import { generationKeys, libraryKeys } from "@/lib/query/keys";
 
 export function useDeleteGeneration() {
@@ -22,7 +23,7 @@ export function useDeleteGeneration() {
       queryClient.removeQueries({
         queryKey: libraryKeys.detail("try-on", id),
       });
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       queryClient.invalidateQueries({ queryKey: generationKeys.library() });
       queryClient.invalidateQueries({ queryKey: generationKeys.list() });
     },

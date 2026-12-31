@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { libraryKeys, virtualTryOnGenerationKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { virtualTryOnGenerationKeys } from "@/lib/query/keys";
 import type { VirtualTryOnGenerationView } from "@/types/virtual-try-on-generation";
 
 export const VIRTUAL_TRY_ON_RETRY_MUTATION_KEY = [
@@ -64,7 +65,7 @@ export function useRetryVirtualTryOnGeneration() {
         virtualTryOnGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });

@@ -12,6 +12,9 @@ export function useAgentConversation(conversationId: string | null) {
   return useQuery({
     queryKey: agentChatKeys.detail(conversationId ?? "none"),
     enabled: conversationId !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     structuralSharing: (previous, incoming) => {
       const previousDetail = previous as AgentConversationDetail | undefined;
       const nextDetail = incoming as AgentConversationDetail;

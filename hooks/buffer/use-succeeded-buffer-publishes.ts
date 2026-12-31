@@ -13,6 +13,9 @@ export function useSucceededBufferPublishes(
   return useQuery({
     queryKey: bufferKeys.publishHistory(channelId),
     enabled: enabled && Boolean(channelId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       const result = await listSucceededBufferPublishesAction({
         channelId,

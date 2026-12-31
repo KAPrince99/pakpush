@@ -26,6 +26,7 @@ export function useUpsertBrandSettings() {
     onSuccess: (data) => {
       setBrandDefaultsCache(data);
       queryClient.setQueryData(brandKeys.settings(), data);
+      void queryClient.invalidateQueries({ queryKey: brandKeys.settings() });
     },
   });
 }

@@ -1,8 +1,15 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
-import { arrivalClass, buildArrivalSteps } from "@/features/apps/arrival";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  arrivalClass,
+  buildArrivalSteps,
+  homeArrivalPlayedOnClient,
+  homeArrivalPlayedOnServer,
+  markHomeArrivalPlayed,
+  subscribeHomeArrival,
+} from "@/features/apps/arrival";
 import { ToolResults } from "@/features/apps/components/tool-results";
 import {
   DEFAULT_TOOL_TAB,
@@ -19,13 +26,27 @@ export function AppsPage() {
   const [arrivalSteps] = useState(() =>
     buildArrivalSteps(filterShowcaseSections(APP_SHOWCASE_SECTIONS, tab)),
   );
+  const arrivalAlreadyPlayed = useSyncExternalStore(
+    subscribeHomeArrival,
+    homeArrivalPlayedOnClient,
+    homeArrivalPlayedOnServer,
+  );
+
+  useEffect(() => {
+    return () => {
+      markHomeArrivalPlayed();
+    };
+  }, []);
 
   const introArrival = useCallback(
     (id: string) => {
+      if (arrivalAlreadyPlayed) {
+        return undefined;
+      }
       const step = arrivalSteps.get(id);
       return step === undefined ? undefined : arrivalClass(step);
     },
-    [arrivalSteps],
+    [arrivalAlreadyPlayed, arrivalSteps],
   );
 
   return (

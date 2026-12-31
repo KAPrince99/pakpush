@@ -30,6 +30,7 @@ export function useDownloadApplyProfilePdf() {
           },
         }),
       );
+      void queryClient.invalidateQueries({ queryKey: applyAiKeys.profile() });
     },
   });
 }

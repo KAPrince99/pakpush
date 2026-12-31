@@ -33,6 +33,9 @@ export function useStudioTourPersistence(studioKey: StudioOnboardingKey) {
   const query = useQuery({
     queryKey: studioOnboardingKeys.studio(studioKey),
     enabled: queryEnabled,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async (): Promise<StudioOnboardingState> => {
       const result = await getStudioOnboardingAction(studioKey);
 
@@ -74,6 +77,9 @@ export function useStudioTourPersistence(studioKey: StudioOnboardingKey) {
     onSuccess: (data) => {
       queryClient.setQueryData(studioOnboardingKeys.studio(studioKey), data);
       writeLegacyTourDismissed(legacyKey);
+      void queryClient.invalidateQueries({
+        queryKey: studioOnboardingKeys.studio(studioKey),
+      });
     },
   });
 
@@ -90,6 +96,9 @@ export function useStudioTourPersistence(studioKey: StudioOnboardingKey) {
     onSuccess: (data) => {
       queryClient.setQueryData(studioOnboardingKeys.studio(studioKey), data);
       clearLegacyTourDismissed(legacyKey);
+      void queryClient.invalidateQueries({
+        queryKey: studioOnboardingKeys.studio(studioKey),
+      });
     },
   });
 

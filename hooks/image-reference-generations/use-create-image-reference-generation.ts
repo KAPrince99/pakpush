@@ -7,7 +7,8 @@ import {
 } from "@/features/image-reference/generation-input";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import { AppError, toSafeError } from "@/lib/errors";
-import { libraryKeys, imageReferenceGenerationKeys } from "@/lib/query/keys";
+import { invalidateLibrary } from "@/hooks/library/invalidate-library";
+import { imageReferenceGenerationKeys } from "@/lib/query/keys";
 import type { ImageReferenceGenerationView } from "@/types/image-reference-generation";
 
 export const IMAGE_REFERENCE_CREATE_MUTATION_KEY = [
@@ -66,7 +67,7 @@ export function useCreateImageReferenceGeneration() {
         imageReferenceGenerationKeys.detail(generation.id),
         generation,
       );
-      queryClient.invalidateQueries({ queryKey: libraryKeys.list() });
+      invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
   });
