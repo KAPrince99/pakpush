@@ -13,6 +13,7 @@ export function useAgentConversation(conversationId: string | null) {
     queryKey: agentChatKeys.detail(conversationId ?? "none"),
     enabled: conversationId !== null,
     staleTime: Infinity,
+    refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
     structuralSharing: (previous, incoming) => {

@@ -8,7 +8,10 @@ import {
   lastUserMessage,
   sellerAskedForCaption,
 } from "@/lib/agent/caption-request";
-import { agentChatKeys } from "@/lib/query/keys";
+import { agentOnModelJobId } from "@/lib/agent/tool-cards";
+import { agentChatKeys, onModelGenerationKeys } from "@/lib/query/keys";
+import type { AgentConversationDetail } from "@/schemas/agent/agent-conversation.schema";
+import type { AgentToolPart } from "@/schemas/agent/agent-chat.schema";
 import { useAgentChatStore } from "@/features/apps/store/agent-chat-store";
 import { useShellAgentMode } from "@/hooks/apps/use-shell-agent-mode";
 import { useAgentConversation } from "@/hooks/apps/use-agent-conversation";
@@ -28,6 +31,31 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof AppError ? error.message : fallback;
 }
 
+function lookJobIdFromConversation(
+  conversation: AgentConversationDetail | undefined,
+) {
+  if (!conversation) {
+    return null;
+  }
+
+  if (conversation.jobId) {
+    return conversation.jobId;
+  }
+
+  const cards = conversation.messages.flatMap((message) =>
+    message.parts.filter((part): part is AgentToolPart => part.type === "tool"),
+  );
+
+  for (const card of [...cards].reverse()) {
+    const jobId = agentOnModelJobId(card, cards);
+    if (jobId) {
+      return jobId;
+    }
+  }
+
+  return null;
+}
+
 export function useAgentChat() {
   const { agentMode } = useShellAgentMode();
   const queryClient = useQueryClient();
@@ -40,10 +68,16 @@ export function useAgentChat() {
   const conversationQuery = useAgentConversation(
     agentMode ? conversationId : null,
   );
-  const jobId = conversationQuery.data?.jobId ?? null;
+  const jobId = lookJobIdFromConversation(conversationQuery.data);
   const generationQuery = useOnModelGeneration(agentMode ? jobId : null);
-  const jobStatus =
-    generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null;
+  const openedLookKey = useRef<string | null>(null);
+  const lookGone =
+    Boolean(jobId) &&
+    generationQuery.isSuccess === true &&
+    generationQuery.data === null;
+  const jobStatus = lookGone
+    ? null
+    : (generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null);
   useInvalidateUsageOnSettle(
     agentMode ? jobId : null,
     agentMode ? jobStatus : null,
@@ -57,6 +91,22 @@ export function useAgentChat() {
   const hasCaption = conversationHasCaption(conversationMessages);
   const continueChat = continueMutation.mutateAsync;
   const continuePending = continueMutation.isPending;
+  useEffect(() => {
+    if (!agentMode || !conversationId || !jobId) {
+      openedLookKey.current = null;
+      return;
+    }
+
+    const lookKey = `${conversationId}:${jobId}`;
+    if (openedLookKey.current === lookKey) {
+      return;
+    }
+
+    openedLookKey.current = lookKey;
+    void queryClient.invalidateQueries({
+      queryKey: onModelGenerationKeys.detail(jobId),
+    });
+  }, [agentMode, conversationId, jobId, queryClient]);
   useEffect(() => {
     if (!conversationId) {
       return;
@@ -180,6 +230,7 @@ export function useAgentChat() {
       : null,
     jobId,
     jobStatus,
+    lookGone,
     draft: conversationQuery.data?.draft ?? null,
     sendMessage,
   };

@@ -95,6 +95,12 @@ function checkingStatusFromJob(
   return "running";
 }
 
+const MISSING_LOOK_ERROR = "This look is no longer available.";
+
+function isMissingLook(error: unknown) {
+  return error instanceof AppError && error.code === "NOT_FOUND";
+}
+
 async function hydrateCheckingLooksForActor(
   actor: Actor,
   messages: AgentConversationMessage[],
@@ -105,6 +111,7 @@ async function hydrateCheckingLooksForActor(
     string,
     NonNullable<AgentConversationDetail["jobStatus"]>
   >();
+  const goneJobIds = new Set<string>();
   if (activeJobId && activeJobStatus) {
     statuses.set(activeJobId, activeJobStatus);
   }
@@ -130,7 +137,11 @@ async function hydrateCheckingLooksForActor(
       try {
         const generation = await getOnModelGenerationForActor(actor, jobId);
         statuses.set(jobId, toOnModelGenerationView(generation).status);
-      } catch {
+      } catch (error) {
+        if (isMissingLook(error)) {
+          statuses.set(jobId, "failed");
+          goneJobIds.add(jobId);
+        }
         // Keep the saved checking row when that look cannot be loaded.
       }
     }),
@@ -159,8 +170,17 @@ async function hydrateCheckingLooksForActor(
                 ...(part.output as Record<string, unknown>),
                 jobId,
                 status: jobStatus,
+                ...(jobId && goneJobIds.has(jobId)
+                  ? { error: MISSING_LOOK_ERROR }
+                  : {}),
               }
-            : { jobId, status: jobStatus };
+            : {
+                jobId,
+                status: jobStatus,
+                ...(jobId && goneJobIds.has(jobId)
+                  ? { error: MISSING_LOOK_ERROR }
+                  : {}),
+              };
         return {
           ...part,
           status: checkingStatusFromJob(jobStatus),

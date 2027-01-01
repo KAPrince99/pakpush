@@ -65,6 +65,14 @@ describe("Event-driven cache", () => {
     expect(continueChat).toContain("agentChatKeys.list()");
     expect(chat).toContain("refreshedJobId.current !== jobId");
     expect(chat).toContain("agentChatKeys.detail(conversationId)");
+    expect(chat).toContain("lookJobIdFromConversation");
+    expect(chat).toContain("onModelGenerationKeys.detail(jobId)");
+    expect(readSource("hooks/apps/use-agent-conversation.ts")).toContain(
+      'refetchOnMount: "always"',
+    );
+    expect(
+      readSource("hooks/on-model-generations/use-on-model-generation.ts"),
+    ).toContain('refetchOnMount: "always"');
     expect(deleteChat).toContain("removeQueries");
     expect(deleteChat).toContain("agentChatKeys.detail(id)");
     expect(deleteChat).toContain("agentChatKeys.list()");

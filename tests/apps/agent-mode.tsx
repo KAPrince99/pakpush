@@ -17,11 +17,13 @@ const generationState = vi.hoisted(() => ({
     status: "pending" | "processing" | "completed" | "failed";
     error: string | null;
   } | null,
+  isSuccess: false,
 }));
 
 vi.mock("@/hooks/on-model-generations/use-on-model-generation", () => ({
   useOnModelGeneration: (generationId: string | null) => ({
     data: generationId ? generationState.data : null,
+    isSuccess: Boolean(generationId) && generationState.isSuccess,
   }),
 }));
 
@@ -465,6 +467,7 @@ describe("Home agent mode", () => {
     writePersistedAgentMode(false);
     writePersistedAgentChatId(null);
     generationState.data = null;
+    generationState.isSuccess = false;
     useAgentChatStore.setState({ conversationId: null, hydrated: false });
     vi.stubGlobal(
       "matchMedia",
@@ -1495,7 +1498,204 @@ describe("Home agent mode", () => {
       setTimeout(resolve, 250);
     });
     expect(conversationGets()).toBe(afterRefresh);
-    expect(conversationGets()).toBeLessThanOrEqual(2);
+    expect(conversationGets()).toBeLessThanOrEqual(3);
+  });
+
+  it("reopens a finished look chat instead of staying on creating", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const creatingDetail = {
+      ...defaultDetail("Creating the on-model image", {
+        jobId,
+        jobStatus: "processing",
+      }),
+      messages: [
+        ...defaultDetail().messages.slice(0, 1),
+        {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          role: "assistant",
+          content: "The on-model image is being created.",
+          createdAt: "2026-12-23T12:00:01.000Z",
+          parts: [
+            {
+              type: "tool",
+              id: "checking-image-status",
+              name: "get_generation_status",
+              status: "running",
+              output: { jobId, status: "processing" },
+            },
+          ],
+        },
+      ],
+    };
+    const finishedDetail = {
+      ...defaultDetail("On-model image created", {
+        jobId,
+        jobStatus: "completed",
+      }),
+      messages: [
+        ...defaultDetail().messages.slice(0, 1),
+        {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          role: "assistant",
+          content: "The on-model image is being created.",
+          createdAt: "2026-12-23T12:00:01.000Z",
+          parts: [
+            {
+              type: "tool",
+              id: "checking-image-status",
+              name: "get_generation_status",
+              status: "ok",
+              output: { jobId, status: "completed" },
+            },
+          ],
+        },
+      ],
+    };
+
+    generationState.data = { status: "processing", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: creatingDetail,
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByText("The on-model image is being created."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close Push" }));
+
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:02.000Z",
+        },
+      ],
+      detail: finishedDetail,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Push" }));
+
+    expect(
+      await screen.findByLabelText("On-model image generated done"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The on-model image is being created."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", {
+        name: "On-model image generation started",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("checks the look from the checking row when the chat lost the look id", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = { status: "completed", error: null };
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Creating the on-model image"),
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "running",
+                output: { jobId, status: "processing" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(
+      await screen.findByLabelText("On-model image generated done"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The on-model image is being created."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stops creating when the look is no longer there", async () => {
+    const jobId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    generationState.data = null;
+    generationState.isSuccess = true;
+    mockAgentFetch({
+      conversations: [
+        {
+          id: SAVED_CHAT_ID,
+          title: "Dress Amani in the linen shirt",
+          updatedAt: "2026-12-23T12:00:01.000Z",
+        },
+      ],
+      detail: {
+        ...defaultDetail("Caption written", {
+          jobId,
+          jobStatus: "processing",
+        }),
+        jobStatus: null,
+        messages: [
+          ...defaultDetail().messages.slice(0, 1),
+          {
+            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            role: "assistant",
+            content: "The on-model image is being created.",
+            createdAt: "2026-12-23T12:00:01.000Z",
+            parts: [
+              {
+                type: "tool",
+                id: "checking-image-status",
+                name: "get_generation_status",
+                status: "running",
+                output: { jobId, status: "processing" },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    writePersistedAgentChatId(SAVED_CHAT_ID);
+    navigation.searchParams = new URLSearchParams("mode=agent");
+    renderApps(<AppsPage />);
+
+    expect(await screen.findByText("On-model image failed")).toBeInTheDocument();
+    expect(
+      screen.queryByText("The on-model image is being created."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", {
+        name: "On-model image generation started",
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("hides a historical wait paragraph after the image is generated", async () => {
@@ -2680,6 +2880,7 @@ describe("Persistent Push dock", () => {
     writePersistedAgentMode(false);
     writePersistedAgentChatId(null);
     generationState.data = null;
+    generationState.isSuccess = false;
     useAgentChatStore.setState({ conversationId: null, hydrated: false });
     vi.stubGlobal(
       "matchMedia",

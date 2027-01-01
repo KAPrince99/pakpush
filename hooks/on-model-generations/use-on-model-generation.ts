@@ -15,6 +15,7 @@ export function useOnModelGeneration(generationId: string | null) {
     queryFn: () => getOnModelGenerationQuery(generationId!),
     enabled: isLoaded && isSignedIn && generationId !== null,
     staleTime: Infinity,
+    refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
     refetchInterval: (query) => {

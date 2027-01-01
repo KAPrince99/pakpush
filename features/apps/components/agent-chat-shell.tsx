@@ -57,6 +57,7 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
     jobFailureReason,
     jobId,
     jobStatus,
+    lookGone,
     draft: conversationDraft,
     sendMessage,
   } = useAgentChat();
@@ -280,7 +281,10 @@ export function AgentChatShell({ onClose }: { onClose: () => void }) {
                           return card;
                         }
                         return (
-                          withGenerationStatusCard([card], jobStatus)[0] ?? card
+                          withGenerationStatusCard(
+                            [card],
+                            lookGone ? "failed" : jobStatus,
+                          )[0] ?? card
                         );
                       });
                     const checking = cards.find(
