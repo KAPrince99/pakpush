@@ -158,6 +158,16 @@ describe("Event-driven cache", () => {
     }
   });
 
+  it("refreshes the Flat Lay batch list after retrying one sibling", () => {
+    const retry = readSource(
+      "hooks/flat-lay-generations/use-retry-flat-lay-generation.ts",
+    );
+
+    expect(retry).toContain("generation.batchId");
+    expect(retry).toContain("flatLayGenerationKeys.batch(generation.batchId)");
+    expect(retry).toContain("invalidateQueries");
+  });
+
   it("invalidates models, brand, tours, and Apply AI after writes", () => {
     expect(readSource("hooks/user-models/use-add-user-model-from-generation.ts")).toContain(
       "userModelKeys.list()",

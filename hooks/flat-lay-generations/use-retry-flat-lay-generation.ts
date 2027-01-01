@@ -65,6 +65,31 @@ export function useRetryFlatLayGeneration() {
         flatLayGenerationKeys.detail(generation.id),
         generation,
       );
+
+      if (generation.batchId) {
+        queryClient.setQueryData<FlatLayGenerationView[]>(
+          flatLayGenerationKeys.batch(generation.batchId),
+          (siblings) => {
+            if (!siblings) {
+              return siblings;
+            }
+
+            const exists = siblings.some(
+              (sibling) => sibling.id === generation.id,
+            );
+
+            return exists
+              ? siblings.map((sibling) =>
+                  sibling.id === generation.id ? generation : sibling,
+                )
+              : [...siblings, generation];
+          },
+        );
+        void queryClient.invalidateQueries({
+          queryKey: flatLayGenerationKeys.batch(generation.batchId),
+        });
+      }
+
       invalidateLibrary(queryClient);
       invalidateUsageSummary(queryClient);
     },
