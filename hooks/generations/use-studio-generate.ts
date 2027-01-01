@@ -25,8 +25,8 @@ export function useStudioGenerate() {
 
   const createGeneration = useCreateGeneration();
   const { data: activeGeneration } = useGeneration(activeGenerationId);
-  useInvalidateUsageOnSettle(activeGeneration?.status);
-  useInvalidateLibraryOnSettle(activeGeneration?.status);
+  useInvalidateUsageOnSettle(activeGenerationId, activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGenerationId, activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||

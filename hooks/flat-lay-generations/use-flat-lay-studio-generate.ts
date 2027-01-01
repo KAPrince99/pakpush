@@ -111,8 +111,9 @@ export function useFlatLayStudioGenerate() {
           : activeGeneration?.status
     : activeGeneration?.status;
 
-  useInvalidateUsageOnSettle(status);
-  useInvalidateLibraryOnSettle(status);
+  const settleId = activeBatchId ?? activeGenerationId;
+  useInvalidateUsageOnSettle(settleId, status);
+  useInvalidateLibraryOnSettle(settleId, status);
 
   const stage = isBatch
     ? (siblings.find((generation) => isGenerationActive(generation.status))

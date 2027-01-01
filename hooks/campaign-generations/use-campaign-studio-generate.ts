@@ -28,8 +28,8 @@ export function useCampaignStudioGenerate() {
 
   const createGeneration = useCreateCampaignGeneration();
   const { data: activeGeneration } = useCampaignGeneration(activeGenerationId);
-  useInvalidateUsageOnSettle(activeGeneration?.status);
-  useInvalidateLibraryOnSettle(activeGeneration?.status);
+  useInvalidateUsageOnSettle(activeGenerationId, activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGenerationId, activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||

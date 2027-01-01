@@ -1,34 +1,32 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { isGenerationActive } from "@/features/generations/utils";
+import { useEffect } from "react";
+import { shouldRefreshSettledGeneration } from "@/hooks/generations/generation-settle";
 import { invalidateLibrary } from "@/hooks/library/invalidate-library";
 import type { GenerationStatus } from "@/types/generation";
 
+const settledLibraryGenerationIds = new Set<string>();
+
 /**
- * When a polled generation leaves an active status (completed/failed),
- * refresh Library and the publish image picker.
+ * When a look finishes, including a look that is already done on the first
+ * check, refresh Library and the publish image picker.
  */
 export function useInvalidateLibraryOnSettle(
+  generationId: string | null | undefined,
   status: GenerationStatus | null | undefined,
 ) {
   const queryClient = useQueryClient();
-  const previousStatusRef = useRef<GenerationStatus | null | undefined>(status);
 
   useEffect(() => {
-    const previous = previousStatusRef.current;
-    previousStatusRef.current = status;
-
-    if (!previous || !status || previous === status) {
-      return;
-    }
-
     if (
-      isGenerationActive(previous) &&
-      (status === "completed" || status === "failed")
+      shouldRefreshSettledGeneration(
+        generationId,
+        status,
+        settledLibraryGenerationIds,
+      )
     ) {
       invalidateLibrary(queryClient);
     }
-  }, [queryClient, status]);
+  }, [generationId, queryClient, status]);
 }

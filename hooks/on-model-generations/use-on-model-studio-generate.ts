@@ -69,8 +69,8 @@ export function useOnModelStudioGenerate() {
     useIsMutating({ mutationKey: ON_MODEL_RETRY_MUTATION_KEY }) > 0;
 
   const status = activeGeneration?.status;
-  useInvalidateUsageOnSettle(status);
-  useInvalidateLibraryOnSettle(status);
+  useInvalidateUsageOnSettle(activeGenerationId, status);
+  useInvalidateLibraryOnSettle(activeGenerationId, status);
   const stage = activeGeneration?.stage ?? "preparing";
   const isGenerating =
     creating || retrying || (status ? isGenerationActive(status) : false);

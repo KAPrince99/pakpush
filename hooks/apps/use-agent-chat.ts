@@ -44,8 +44,14 @@ export function useAgentChat() {
   const generationQuery = useOnModelGeneration(agentMode ? jobId : null);
   const jobStatus =
     generationQuery.data?.status ?? conversationQuery.data?.jobStatus ?? null;
-  useInvalidateUsageOnSettle(agentMode ? jobStatus : null);
-  useInvalidateLibraryOnSettle(agentMode ? jobStatus : null);
+  useInvalidateUsageOnSettle(
+    agentMode ? jobId : null,
+    agentMode ? jobStatus : null,
+  );
+  useInvalidateLibraryOnSettle(
+    agentMode ? jobId : null,
+    agentMode ? jobStatus : null,
+  );
   const conversationMessages = conversationQuery.data?.messages ?? [];
   const sellerMessage = lastUserMessage(conversationMessages);
   const hasCaption = conversationHasCaption(conversationMessages);

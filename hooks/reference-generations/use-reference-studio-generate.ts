@@ -31,8 +31,8 @@ export function useReferenceStudioGenerate() {
 
   const createGeneration = useCreateReferenceGeneration();
   const { data: activeGeneration } = useReferenceGeneration(activeGenerationId);
-  useInvalidateUsageOnSettle(activeGeneration?.status);
-  useInvalidateLibraryOnSettle(activeGeneration?.status);
+  useInvalidateUsageOnSettle(activeGenerationId, activeGeneration?.status);
+  useInvalidateLibraryOnSettle(activeGenerationId, activeGeneration?.status);
 
   const isGenerating =
     createGeneration.isPending ||

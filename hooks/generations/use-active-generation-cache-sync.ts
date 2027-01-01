@@ -25,9 +25,12 @@ import { useInvalidateUsageOnSettle } from "@/hooks/usage/use-invalidate-usage-o
 import { useVirtualTryOnGeneration } from "@/hooks/virtual-try-on-generations/use-virtual-try-on-generation";
 import type { GenerationStatus } from "@/types/generation";
 
-function useSettleCaches(status: GenerationStatus | null | undefined) {
-  useInvalidateUsageOnSettle(status);
-  useInvalidateLibraryOnSettle(status);
+function useSettleCaches(
+  generationId: string | null | undefined,
+  status: GenerationStatus | null | undefined,
+) {
+  useInvalidateUsageOnSettle(generationId, status);
+  useInvalidateLibraryOnSettle(generationId, status);
 }
 
 /**
@@ -95,13 +98,13 @@ export function useActiveGenerationCacheSync() {
           : flatLay.data?.status
     : flatLay.data?.status;
 
-  useSettleCaches(tryOn.data?.status);
-  useSettleCaches(studioOnModel.data?.status);
-  useSettleCaches(agentOnModel.data?.status);
-  useSettleCaches(imageReference.data?.status);
-  useSettleCaches(virtualTryOn.data?.status);
-  useSettleCaches(flatLayStatus);
-  useSettleCaches(model.data?.status);
-  useSettleCaches(reference.data?.status);
-  useSettleCaches(campaign.data?.status);
+  useSettleCaches(tryOnId, tryOn.data?.status);
+  useSettleCaches(onModelId, studioOnModel.data?.status);
+  useSettleCaches(agentJobId, agentOnModel.data?.status);
+  useSettleCaches(imageReferenceId, imageReference.data?.status);
+  useSettleCaches(virtualTryOnId, virtualTryOn.data?.status);
+  useSettleCaches(flatLayBatchId ?? flatLayId, flatLayStatus);
+  useSettleCaches(modelId, model.data?.status);
+  useSettleCaches(referenceId, reference.data?.status);
+  useSettleCaches(campaignId, campaign.data?.status);
 }

@@ -1,34 +1,32 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { isGenerationActive } from "@/features/generations/utils";
+import { useEffect } from "react";
+import { shouldRefreshSettledGeneration } from "@/hooks/generations/generation-settle";
 import { invalidateUsageSummary } from "@/hooks/usage/invalidate-usage-summary";
 import type { GenerationStatus } from "@/types/generation";
 
+const settledUsageGenerationIds = new Set<string>();
+
 /**
- * When a polled generation leaves an active status (completed/failed),
- * refresh header/Usage credits (settle or release may have run).
+ * When a look finishes, including a look that is already done on the first
+ * check, refresh header/Usage credits (settle or release may have run).
  */
 export function useInvalidateUsageOnSettle(
+  generationId: string | null | undefined,
   status: GenerationStatus | null | undefined,
 ) {
   const queryClient = useQueryClient();
-  const previousStatusRef = useRef<GenerationStatus | null | undefined>(status);
 
   useEffect(() => {
-    const previous = previousStatusRef.current;
-    previousStatusRef.current = status;
-
-    if (!previous || !status || previous === status) {
-      return;
-    }
-
     if (
-      isGenerationActive(previous) &&
-      (status === "completed" || status === "failed")
+      shouldRefreshSettledGeneration(
+        generationId,
+        status,
+        settledUsageGenerationIds,
+      )
     ) {
       invalidateUsageSummary(queryClient);
     }
-  }, [queryClient, status]);
+  }, [generationId, queryClient, status]);
 }

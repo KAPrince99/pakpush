@@ -121,9 +121,28 @@ describe("Event-driven cache", () => {
     ];
 
     for (const relativePath of settleCallers) {
-      expect(readSource(relativePath)).toContain("useInvalidateUsageOnSettle");
-      expect(readSource(relativePath)).toContain("useInvalidateLibraryOnSettle");
+      const source = readSource(relativePath);
+
+      expect(source).toContain("useInvalidateUsageOnSettle");
+      expect(source).toContain("useInvalidateLibraryOnSettle");
+      expect(source).toMatch(
+        /useInvalidateUsageOnSettle\(\s*[\s\S]*?,\s*[\s\S]*?\)/,
+      );
+      expect(source).toMatch(
+        /useInvalidateLibraryOnSettle\(\s*[\s\S]*?,\s*[\s\S]*?\)/,
+      );
     }
+
+    expect(readSource("hooks/apps/use-agent-chat.ts")).toContain("jobId");
+    expect(
+      readSource("hooks/flat-lay-generations/use-flat-lay-studio-generate.ts"),
+    ).toContain("activeBatchId ?? activeGenerationId");
+    expect(
+      readSource("hooks/library/use-invalidate-library-on-settle.ts"),
+    ).toContain("shouldRefreshSettledGeneration");
+    expect(
+      readSource("hooks/usage/use-invalidate-usage-on-settle.ts"),
+    ).toContain("shouldRefreshSettledGeneration");
   });
 
   it("invalidates Library after create, retry, delete, rename, and job settle", () => {
@@ -221,6 +240,8 @@ describe("Event-driven cache", () => {
     expect(providers).toContain("ActiveGenerationCacheSync");
     expect(watcher).toContain("useInvalidateLibraryOnSettle");
     expect(watcher).toContain("useInvalidateUsageOnSettle");
+    expect(watcher).toContain("useSettleCaches(agentJobId");
+    expect(watcher).toContain("flatLayBatchId ?? flatLayId");
     expect(watcher).toContain("useOnModelGeneration");
     expect(watcher).toContain("agentJobId");
   });
