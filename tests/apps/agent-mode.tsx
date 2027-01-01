@@ -217,9 +217,9 @@ function mockAgentFetch(options?: {
         }
         const continuePost = options?.continuePost ?? {
           ...defaultPost(),
-          reply: "Draft is ready for your approval.",
-          draftId: DRAFT_ID,
-          draft: sampleDraft(),
+          reply: "Caption written",
+          draftId: null,
+          draft: null,
         };
         const data = continuePost as {
           conversationId: string;
@@ -259,25 +259,11 @@ function mockAgentFetch(options?: {
             name: "generate_caption",
             status: "ok",
           },
-          {
-            type: "tool",
-            id: "dummy-prepare-draft",
-            name: "prepare_post_draft",
-            status: "running",
-          },
-          {
-            type: "tool",
-            id: "dummy-prepare-draft",
-            name: "prepare_post_draft",
-            status: "ok",
-          },
           ...(
             options?.continueStatuses ?? [
               "On-model image created",
               "Writing caption",
               "Caption written",
-              "Preparing the draft",
-              "Completed",
             ]
           ).map((text) => ({ type: "status", text })),
           { type: "done", data: continuePost },
@@ -1779,19 +1765,15 @@ describe("Home agent mode", () => {
       continuePost: {
         conversationId: SAVED_CHAT_ID,
         title: "Dress Amani in the linen shirt",
-        reply: "Draft is ready for your approval.",
-        draftId: DRAFT_ID,
-        draft: sampleDraft(),
+        reply: "Caption written",
+        draftId: null,
+        draft: null,
       },
       continueDetail: {
-        ...defaultDetail(
-          "Completed",
-          {
-            jobId,
-            jobStatus: "completed",
-          },
-          sampleDraft(),
-        ),
+        ...defaultDetail("On-model image created", {
+          jobId,
+          jobStatus: "completed",
+        }),
         messages: [
           {
             id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -1803,7 +1785,7 @@ describe("Home agent mode", () => {
           {
             id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
             role: "assistant",
-            content: "Draft is ready for your approval.",
+            content: "Caption written",
             createdAt: "2026-12-23T12:00:02.000Z",
             parts: [
               {
@@ -1812,12 +1794,6 @@ describe("Home agent mode", () => {
                 name: "generate_caption",
                 status: "ok",
                 output: { jobId, caption: "Linen look", imageUrl: LIVE_LOOK },
-              },
-              {
-                type: "tool",
-                id: "dummy-prepare-draft",
-                name: "prepare_post_draft",
-                status: "ok",
               },
             ],
           },
@@ -1828,9 +1804,15 @@ describe("Home agent mode", () => {
     navigation.searchParams = new URLSearchParams("mode=agent");
     renderApps(<AppsPage />);
 
+    expect((await screen.findAllByText("Caption written")).length).toBeGreaterThan(
+      0,
+    );
     expect(
-      await screen.findByText("Draft is ready for your approval."),
+      screen.getByRole("button", { name: "open push sheet to prepare content" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Post to Buffer" }),
+    ).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       `/api/v1/agent/conversations/${SAVED_CHAT_ID}/continue`,
       expect.objectContaining({ method: "POST" }),

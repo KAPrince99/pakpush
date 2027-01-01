@@ -130,7 +130,7 @@ export async function continueAgentChatForActor(
   };
 
   const result = isAgentPushDummyEnabled()
-    ? await runDummySellerAgentContinue(actor, hooks)
+    ? await runDummySellerAgentContinue(actor, conversation.jobId, hooks)
     : await runSellerAgentForActor(
         actor,
         {
@@ -147,7 +147,7 @@ export async function continueAgentChatForActor(
   const captionSucceeded = toolPartsFromMessageParts(parts).some(
     (part) => part.name === "generate_caption" && part.status === "ok",
   );
-  const keepCaptionOnly = captionSucceeded && !isAgentPushDummyEnabled();
+  const keepCaptionOnly = captionSucceeded;
   const reply = keepCaptionOnly
     ? SELLER_AGENT_REPLIES.captionWritten
     : result.draftId

@@ -2,8 +2,6 @@ import "server-only";
 
 import {
   AGENT_PUSH_DUMMY_CAPTION,
-  AGENT_PUSH_DUMMY_CHANNELS,
-  AGENT_PUSH_DUMMY_DRAFT_IMAGE_URL,
   AGENT_PUSH_DUMMY_LOOK_URL,
   AGENT_PUSH_DUMMY_TIMING,
   agentPushDummyWaitMs,
@@ -22,10 +20,9 @@ import {
 import { AGENT_ACTIVITY } from "@/services/agent/seller-agent-activity";
 import { SELLER_AGENT_REPLIES } from "@/services/agent/seller-agent-replies";
 import type { SellerAgentToolHooks } from "@/services/agent/seller-agent-tools";
-import { savePrepareContentDraftForActor } from "@/services/buffer";
 
 export const DUMMY_PUSH_SEND_REPLY = SELLER_AGENT_REPLIES.onModelProcessing;
-export const DUMMY_PUSH_CONTINUE_REPLY = SELLER_AGENT_REPLIES.draftReady;
+export const DUMMY_PUSH_CONTINUE_REPLY = SELLER_AGENT_REPLIES.captionWritten;
 
 const DUMMY_CATALOG_FIND = {
   input: { name: "linen shirt" },
@@ -99,30 +96,6 @@ async function runDummyTool(
   for (const line of endLines) {
     await emitActivity(hooks, line);
   }
-}
-
-export async function saveDummyPushDraftForActor(actor: Actor) {
-  const channelPayload = Object.fromEntries(
-    AGENT_PUSH_DUMMY_CHANNELS.map((channel) => [
-      channel.id,
-      {
-        imageUrls: [AGENT_PUSH_DUMMY_DRAFT_IMAGE_URL],
-        caption: AGENT_PUSH_DUMMY_CAPTION,
-        format: "post" as const,
-        music: false,
-        firstComment: "",
-        collaborators: "",
-        mode: "now" as const,
-        scheduledAt: "",
-      },
-    ]),
-  );
-
-  return savePrepareContentDraftForActor(actor, {
-    selectedChannelIds: AGENT_PUSH_DUMMY_CHANNELS.map((channel) => channel.id),
-    editSeparately: false,
-    channels: channelPayload,
-  });
 }
 
 export async function runDummySellerAgentSend(
@@ -202,6 +175,7 @@ export async function runDummySellerAgentSend(
 
 export async function runDummySellerAgentContinue(
   actor: Actor,
+  jobId: string,
   hooks?: SellerAgentToolHooks,
 ): Promise<AgentChatRunResult> {
   if (actor.kind !== "agent") {
@@ -223,38 +197,25 @@ export async function runDummySellerAgentContinue(
 
   await runDummyTool(
     hooks,
-    { id: "dummy-generate-caption", name: "generate_caption", input: {} },
+    {
+      id: "dummy-generate-caption",
+      name: "generate_caption",
+      input: { jobId },
+    },
     AGENT_PUSH_DUMMY_TIMING.captionMs,
     [AGENT_ACTIVITY.writingCaption],
     [AGENT_ACTIVITY.captionWritten],
-    { caption: AGENT_PUSH_DUMMY_CAPTION, sharedAcrossChannels: true },
-  );
-
-  await emitTool(hooks, {
-    type: "tool",
-    id: "dummy-prepare-draft",
-    name: "prepare_post_draft",
-    status: "running",
-    input: { caption: AGENT_PUSH_DUMMY_CAPTION },
-  });
-  await emitActivity(hooks, AGENT_ACTIVITY.preparingDraft);
-  await waitForDummyPush(AGENT_PUSH_DUMMY_TIMING.draftMs);
-  const draft = await saveDummyPushDraftForActor(actor);
-  await emitTool(hooks, {
-    type: "tool",
-    id: "dummy-prepare-draft",
-    name: "prepare_post_draft",
-    status: "ok",
-    input: { caption: AGENT_PUSH_DUMMY_CAPTION },
-    output: {
-      status: "waiting_for_approval",
-      draftId: draft.id,
+    {
+      jobId,
+      caption: AGENT_PUSH_DUMMY_CAPTION,
+      imageUrl: AGENT_PUSH_DUMMY_LOOK_URL,
+      sharedAcrossChannels: true,
     },
-  });
+  );
 
   return {
     reply: DUMMY_PUSH_CONTINUE_REPLY,
-    draftId: draft.id,
-    draft,
+    draftId: null,
+    draft: null,
   };
 }

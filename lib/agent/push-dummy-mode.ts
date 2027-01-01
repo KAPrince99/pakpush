@@ -1,7 +1,7 @@
-export const AGENT_PUSH_DUMMY_LOOK_URL = "/dummy/front.jpeg";
-
 export const AGENT_PUSH_DUMMY_DRAFT_IMAGE_URL =
   "https://placehold.co/1024x1280/f5f0e8/333333.jpeg?text=On-Model+dummy";
+
+export const AGENT_PUSH_DUMMY_LOOK_URL = AGENT_PUSH_DUMMY_DRAFT_IMAGE_URL;
 
 export const AGENT_PUSH_DUMMY_CAPTION =
   "Dummy rehearsal look. Review this draft before posting.";
